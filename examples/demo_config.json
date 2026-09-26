@@ -1,5 +1,5 @@
 {
-  "app_version": "0.1.0",
+  "app_version": "0.3.0",
   "created_at": "",
   "title": "First-line afatinib versus platinum-based chemotherapy in EGFR-mutated advanced NSCLC (simulated data)",
   "data": {
@@ -223,7 +223,8 @@
     "confidence_level": 0.95,
     "km_conf_type": "log-log",
     "ph_transform": "km",
-    "stratify_by_center": false
+    "stratify_by_center": false,
+    "cluster_by_center": false
   },
   "center": {
     "variable": "center",
@@ -281,6 +282,19 @@
         "exploratory": true
       }
     ]
+  },
+  "multiverse": {
+    "enabled": false,
+    "weighting_methods": [],
+    "truncations": [],
+    "trimming_levels": [],
+    "optional_covariates": [],
+    "optional_criteria": [],
+    "missing_strategies": [],
+    "horizons": [],
+    "stratify_center": [],
+    "max_specifications": 300,
+    "seed": 20240101
   },
   "report": {
     "language": "es",

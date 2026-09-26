@@ -26,7 +26,7 @@ from ttf.design.population import FlowStep
 from ttf.outcome.analysis import PointOutcomeAnalysis, SurvivalAnalysis, analyze_point_outcome, analyze_survival
 from ttf.outcome.bootstrap import BootstrapResult, bootstrap
 from ttf.validation import ValidationReport, cohort_checks, make_report
-from ttf.version import __version__
+from ttf.version import RELEASE_NAME, VERSION_LABEL, __version__
 
 
 @dataclass
@@ -125,7 +125,7 @@ def software_versions() -> dict:
     import scipy
     import statsmodels
 
-    return {"ttf": __version__, "python": platform.python_version(), "numpy": np.__version__,
+    return {"ttf": __version__, "ttf_release": RELEASE_NAME, "python": platform.python_version(), "numpy": np.__version__,
             "pandas": pd.__version__, "scipy": scipy.__version__, "statsmodels": statsmodels.__version__}
 
 
@@ -141,6 +141,8 @@ def run_analysis(df: pd.DataFrame, config: StudyConfig, run_bootstrap: Optional[
     meta = {
         "app": "Target Trial Facilitator (TTF)",
         "app_version": __version__,
+        "app_release": RELEASE_NAME,
+        "app_version_label": VERSION_LABEL,
         "analysis_datetime": started.isoformat(timespec="seconds"),
         "data_file": config.data.filename,
         "data_sha256": config.data.sha256,

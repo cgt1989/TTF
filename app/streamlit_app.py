@@ -19,7 +19,7 @@ import streamlit as st
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
-from ttf import __version__, branding, welcome  # noqa: E402
+from ttf import VERSION_LABEL, branding, welcome  # noqa: E402
 from ttf import settings as user_settings  # noqa: E402
 from ttf.audit import CRITICAL, INFORMATION, WARNING, issues_frame  # noqa: E402
 from ttf.config import (COVARIATE_TIMING, COVARIATE_TYPES, CRITERION_OPERATORS, ESTIMANDS, METHOD_ESTIMAND,  # noqa: E402
@@ -201,7 +201,7 @@ if "welcome_done" not in ss:
 
 with st.sidebar:
     st.image(branding.asset_path("ttf_icon.png"), width=84)
-    st.markdown("### Target Trial Facilitator\n<span style='color:#8b8a85'>v" + __version__ + " · Target Trial Emulation</span>",
+    st.markdown("### Target Trial Facilitator\n<span style='color:#8b8a85'>" + VERSION_LABEL + "<br>Target Trial Emulation</span>",
                 unsafe_allow_html=True)
     # Options are the stable step keys; only the displayed label (with its status icon) changes,
     # so the widget keeps its identity and no click is lost when a status changes.

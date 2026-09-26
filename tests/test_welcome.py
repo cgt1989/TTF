@@ -19,3 +19,11 @@ def test_do_not_show_again_is_persisted(tmp_path, monkeypatch):
     settings.save(show_welcome=False)
     assert settings.show_welcome() is False
     assert os.path.exists(settings.settings_path())
+
+
+def test_version_label_is_shown_everywhere():
+    from ttf import VERSION_LABEL, __version__
+    from ttf.welcome import html_panel
+
+    assert VERSION_LABEL == f"v{__version__} (September Release)"
+    assert VERSION_LABEL in html_panel()

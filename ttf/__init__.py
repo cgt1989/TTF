@@ -16,6 +16,6 @@ Every analytical function receives a structured configuration object
 (:class:`ttf.config.StudyConfig`) and returns structured results.
 """
 
-from ttf.version import __version__, APP_NAME, APP_ACRONYM
+from ttf.version import __version__, APP_NAME, APP_ACRONYM, RELEASE_NAME, VERSION_LABEL
 
-__all__ = ["__version__", "APP_NAME", "APP_ACRONYM"]
+__all__ = ["__version__", "APP_NAME", "APP_ACRONYM", "RELEASE_NAME", "VERSION_LABEL"]
