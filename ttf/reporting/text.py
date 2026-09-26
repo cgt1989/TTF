@@ -15,6 +15,7 @@ from ttf.config import METHOD_ESTIMAND, TRUNCATION_PERCENTILES
 from ttf.design.population import criterion_text
 from ttf.reporting.references import Citer
 from ttf.reporting.tables import fmt, fmt_p
+from ttf.i18n import tr
 
 UNITS = {
     "es": {"days": "días", "weeks": "semanas", "months": "meses", "years": "años"},
@@ -33,10 +34,11 @@ T0_LABELS = {
 METHOD_LABELS = {
     "es": {"iptw": "ponderación por el inverso de la probabilidad de tratamiento (IPTW)",
            "stabilized_iptw": "IPTW estabilizada", "overlap": "ponderación por solapamiento (overlap weighting)",
-           "att": "ponderación para el efecto en los tratados (pesos ATT)", "none": "sin ponderación"},
+           "att": "ponderación para el efecto en los tratados (pesos ATT)", "matching": "emparejamiento por propensity score",
+           "none": "sin ponderación"},
     "en": {"iptw": "inverse probability of treatment weighting (IPTW)", "stabilized_iptw": "stabilized IPTW",
            "overlap": "overlap weighting", "att": "weighting for the average treatment effect in the treated (ATT weights)",
-           "none": "no weighting"},
+           "matching": "propensity score matching", "none": "no weighting"},
 }
 
 ESTIMAND_TEXT = {
@@ -90,6 +92,49 @@ def _ci(lang: str, est, lo, hi, d=2) -> str:
 def _labels(cfg) -> tuple[str, str]:
     t = cfg.treatment
     return (t.treated_label or str(t.treated_level)), (t.comparator_label or str(t.comparator_level))
+
+
+def _matching_methods(cfg, res, lang: str, cite: Citer, lt: str, lc: str) -> list[str]:
+    """Methods paragraphs for propensity score matching."""
+    wc = cfg.weighting
+    k = int(wc.matching_ratio)
+    rep = bool(wc.matching_replacement)
+    order = {"largest": _t(lang, "en orden decreciente del propensity score", "in descending order of the propensity score"),
+             "smallest": _t(lang, "en orden creciente del propensity score", "in ascending order of the propensity score"),
+             "data": _t(lang, "en el orden de la base de datos", "in the order of the data set")}.get(wc.matching_order, wc.matching_order)
+    n_ctrl = _t(lang, f"{k} participantes" if k > 1 else "un participante", f"{k} participants" if k > 1 else "one participant")
+    cal = (_t(lang, f"dentro de un caliper de {fmt(wc.matching_caliper, 2)} desviaciones estándar combinadas del logit del propensity "
+                    f"score {cite('austin2011cal')}",
+              f"within a caliper of {fmt(wc.matching_caliper, 2)} pooled standard deviations of the logit of the propensity score "
+              f"{cite('austin2011cal')}")
+           if wc.matching_caliper else _t(lang, "sin caliper", "without a caliper"))
+    p = [_t(lang,
+            f"El ajuste por confusión se realizó mediante emparejamiento por propensity score {cite('austin2011intro', 'stuart2010')}. "
+            f"Cada participante que inició {lt} se emparejó con {n_ctrl} que inici{'aron' if k > 1 else 'ó'} {lc} mediante el algoritmo "
+            f"voraz del vecino más cercano sobre el logit del propensity score, {'con' if rep else 'sin'} reemplazo y {cal}. Los "
+            f"participantes tratados se procesaron {order}, con los empates resueltos según el orden de las filas, lo que hace "
+            "reproducible el emparejamiento. En la muestra emparejada, cada tratado recibió peso 1 y cada comparador un peso igual a la "
+            "suma de 1/k en los conjuntos a los que fue asignado, siendo k el número de comparadores del conjunto; los participantes no "
+            "emparejados recibieron peso 0. El estimando corresponde al efecto promedio en los tratados emparejados, que coincide con el "
+            "efecto en los tratados solo cuando todos ellos encuentran un comparador.",
+            f"Confounding adjustment used propensity score matching {cite('austin2011intro', 'stuart2010')}. Each participant who "
+            f"initiated {lt} was matched to {n_ctrl} who initiated {lc} with greedy nearest-neighbour matching on the logit of the "
+            f"propensity score, {'with' if rep else 'without'} replacement and {cal}. Treated participants were processed {order}, "
+            "with ties resolved by row order, which makes the matching reproducible. In the matched sample each treated participant "
+            "received weight 1 and each comparator a weight equal to the sum of 1/k over the sets to which it was assigned, k being the "
+            "number of comparators in the set; unmatched participants received weight 0. The estimand is the average effect in the "
+            "matched treated participants, which equals the effect in the treated only when every treated participant finds a match.")]
+    if rep:
+        boot = cfg.survival.variance == "bootstrap" or res.bootstrap is not None
+        p.append(_t(lang,
+                    "Como un mismo comparador puede formar parte de varios conjuntos, la varianza robusta individual no considera su uso "
+                    f"repetido {cite('austin2020')}; " + ("por ello, la inferencia se basó también en intervalos bootstrap que repiten el "
+                                                          "emparejamiento en cada réplica." if boot else
+                                                          "se recomienda complementar la inferencia con intervalos bootstrap."),
+                    "Because a comparator may belong to several sets, the individual robust variance does not account for its repeated "
+                    f"use {cite('austin2020')}; " + ("inference was therefore also based on bootstrap intervals that repeat the matching in "
+                                                     "each replicate." if boot else "bootstrap intervals are recommended as a complement.")))
+    return p
 
 
 def methods(res, lang: str, cite: Citer) -> list[tuple[str, list[str]]]:
@@ -291,13 +336,17 @@ def methods(res, lang: str, cite: Citer) -> list[tuple[str, list[str]]]:
     }
     refs = {"iptw": cite("austin2015"), "stabilized_iptw": cite("austin2015", "cole2008"),
             "overlap": cite("li2018", "thomas2020"), "att": cite("austin2015")}
-    if m != "none":
+    if m == "matching":
+        p = _matching_methods(cfg, res, lang, cite, lt, lc)
+    elif m != "none":
         p = [_t(lang, f"El ajuste por confusión se realizó mediante {ml} {refs.get(m, '')}; los pesos fueron {formulas.get(m, '')}.",
                 f"Confounding adjustment used {ml} {refs.get(m, '')}; weights were {formulas.get(m, '')}.")]
     else:
         p = [_t(lang, "El análisis principal no se ajustó por confusión.", "The primary analysis was not adjusted for confounding.")]
     pct = TRUNCATION_PERCENTILES.get(wc.truncation) if wc.truncation != "custom" else (wc.truncation_lower, wc.truncation_upper)
-    if wc.truncation != "none" and pct:
+    if m == "matching":
+        pass
+    elif wc.truncation != "none" and pct:
         p.append(_t(lang, f"Los pesos se truncaron en los percentiles {pct[0]:g} y {pct[1]:g} de su distribución {cite('cole2008')}; "
                           "esta decisión fue explícita y se evaluó en los análisis de sensibilidad.",
                     f"Weights were truncated at the {pct[0]:g}th and {pct[1]:g}th percentiles of their distribution {cite('cole2008')}; "
@@ -311,28 +360,48 @@ def methods(res, lang: str, cite: Citer) -> list[tuple[str, list[str]]]:
                           "lo que modifica la población objetivo; el propensity score no se reestimó tras la exclusión.",
                     f"Participants with propensity scores outside [{b[0]:g}, {b[1]:g}] were excluded (trimming), which changes the "
                     "target population; the propensity score was not re-estimated after exclusion."))
-    sections.append((_t(lang, "Método de ponderación", "Weighting method"), p))
+    sections.append((_t(lang, "Emparejamiento por propensity score", "Propensity score matching") if m == "matching" else
+                     _t(lang, "Método de ponderación", "Weighting method"), p))
     # Diagnostics
     th = cfg.thresholds
-    p = [_t(lang,
-            f"El balance de covariables se evaluó mediante diferencias de medias estandarizadas (SMD) antes y después de la ponderación "
-            f"{cite('austin2009', 'austin2015')}. Para las variables categóricas se calculó la SMD de cada categoría como proporción. "
-            "El denominador se calculó en la muestra no ponderada (desviación estándar combinada de ambos grupos, o la del grupo tratado "
-            f"para el ATT) y fue el mismo antes y después del ajuste. Se utilizó |SMD| < {th.smd_threshold:g} como referencia de balance "
-            "adecuado; no se utilizaron pruebas de hipótesis para evaluar el balance. La positividad se examinó mediante la distribución "
-            "del propensity score por grupo, la región de soporte común, la distribución de los pesos y el tamaño muestral efectivo de Kish.",
-            f"Covariate balance was assessed with standardized mean differences (SMD) before and after weighting "
-            f"{cite('austin2009', 'austin2015')}. For categorical variables the SMD of each category was computed as a proportion. The "
-            "denominator was computed in the unweighted sample (pooled standard deviation of both groups, or that of the treated group "
-            f"for the ATT) and was the same before and after adjustment. |SMD| < {th.smd_threshold:g} was used as the reference for "
-            "adequate balance; hypothesis tests were not used to assess balance. Positivity was examined through the distribution of the "
-            "propensity score by group, the region of common support, the distribution of weights and Kish's effective sample size.")]
-    sections.append((_t(lang, "Diagnóstico de balance y positividad", "Balance and positivity diagnostics"), p))
+    if m == "matching":
+        p = [_t(lang,
+                f"El balance de covariables se evaluó mediante diferencias de medias estandarizadas (SMD) antes y después del "
+                f"emparejamiento {cite('austin2009')}. Para las variables categóricas se calculó la SMD de cada categoría como proporción. "
+                "El denominador fue la desviación estándar del grupo tratado en la muestra antes del emparejamiento y fue el mismo antes y "
+                f"después del ajuste. Se utilizó |SMD| < {th.smd_threshold:g} como referencia de balance adecuado; no se utilizaron pruebas "
+                "de hipótesis para evaluar el balance. La positividad se examinó mediante la distribución del propensity score por grupo, "
+                "la región de soporte común, el número de tratados sin comparador dentro del caliper y, con reemplazo, la reutilización de "
+                "los comparadores.",
+                f"Covariate balance was assessed with standardized mean differences (SMD) before and after matching {cite('austin2009')}. "
+                "For categorical variables the SMD of each category was computed as a proportion. The denominator was the standard "
+                "deviation of the treated group in the sample before matching and was the same before and after adjustment. "
+                f"|SMD| < {th.smd_threshold:g} was used as the reference for adequate balance; hypothesis tests were not used to assess "
+                "balance. Positivity was examined through the distribution of the propensity score by group, the region of common "
+                "support, the number of treated participants without a comparator within the caliper and, with replacement, the reuse "
+                "of comparators.")]
+        sections.append((_t(lang, "Diagnóstico de balance y positividad", "Balance and positivity diagnostics"), p))
+    else:
+        p = [_t(lang,
+                f"El balance de covariables se evaluó mediante diferencias de medias estandarizadas (SMD) antes y después de la ponderación "
+                f"{cite('austin2009', 'austin2015')}. Para las variables categóricas se calculó la SMD de cada categoría como proporción. "
+                "El denominador se calculó en la muestra no ponderada (desviación estándar combinada de ambos grupos, o la del grupo tratado "
+                f"para el ATT) y fue el mismo antes y después del ajuste. Se utilizó |SMD| < {th.smd_threshold:g} como referencia de balance "
+                "adecuado; no se utilizaron pruebas de hipótesis para evaluar el balance. La positividad se examinó mediante la distribución "
+                "del propensity score por grupo, la región de soporte común, la distribución de los pesos y el tamaño muestral efectivo de Kish.",
+                f"Covariate balance was assessed with standardized mean differences (SMD) before and after weighting "
+                f"{cite('austin2009', 'austin2015')}. For categorical variables the SMD of each category was computed as a proportion. The "
+                "denominator was computed in the unweighted sample (pooled standard deviation of both groups, or that of the treated group "
+                f"for the ATT) and was the same before and after adjustment. |SMD| < {th.smd_threshold:g} was used as the reference for "
+                "adequate balance; hypothesis tests were not used to assess balance. Positivity was examined through the distribution of the "
+                "propensity score by group, the region of common support, the distribution of weights and Kish's effective sample size.")]
+        sections.append((_t(lang, "Diagnóstico de balance y positividad", "Balance and positivity diagnostics"), p))
     # Outcome analysis
     sc = cfg.survival
     if o.type == "time_to_event":
         ties = _t(lang, "el método de Efron" if sc.ties == "efron" else "el método de Breslow", "Efron's method" if sc.ties == "efron" else "Breslow's method")
         conf = {"log-log": "log(−log)", "log": "log", "plain": _t(lang, "lineal", "linear")}[sc.km_conf_type]
+        psm = cfg.weighting.method == "matching"
         p = [_t(lang,
                 f"Se estimaron curvas de Kaplan-Meier por estrategia, sin ponderar y ponderadas {cite('xie2005')}, con intervalos de confianza "
                 f"del {100 * sc.confidence_level:g}% en escala {conf}. La varianza se estimó con la fórmula de Greenwood para las curvas sin "
@@ -343,22 +412,46 @@ def methods(res, lang: str, cite: Citer) -> list[tuple[str, list[str]]]:
                 "the infinitesimal jackknife (robust variance treating weights as fixed) for weighted curves. Median survival and its "
                 "confidence interval were obtained from the curves and their confidence bands.")]
         strat = _t(lang, ", estratificado por centro", ", stratified by center") if sc.stratify_by_center else ""
-        p.append(_t(lang,
-                    f"El hazard ratio marginal se estimó con un modelo de riesgos proporcionales de Cox ponderado{strat}, con la estrategia "
-                    f"como única covariable, {ties} para los empates y varianza robusta de tipo sándwich {cite('linwei1989')}. El supuesto de "
-                    f"riesgos proporcionales se evaluó con la prueba de Grambsch y Therneau basada en los residuos de Schoenfeld escalados "
-                    f"(transformación del tiempo: {sc.ph_transform}) y mediante inspección gráfica {cite('grambsch1994')}. Dado que el hazard "
-                    f"ratio resume un efecto que puede variar en el tiempo {cite('hernan2010')}, se estimó además la diferencia en el RMST "
-                    f"{cite('royston2013')} como área bajo las curvas de Kaplan-Meier hasta τ = "
-                    f"{', '.join(f'{x:g}' for x in cfg.horizon.rmst_tau) or 'no definido'} {u}; esta diferencia se interpreta como la "
-                    "diferencia promedio en el tiempo libre del evento dentro de ese horizonte.",
-                    f"The marginal hazard ratio was estimated with a weighted Cox proportional hazards model{strat}, with the strategy as the "
-                    f"only covariate, {ties} for ties and a robust sandwich variance {cite('linwei1989')}. The proportional hazards assumption "
-                    f"was assessed with the Grambsch and Therneau test based on scaled Schoenfeld residuals (time transform: {sc.ph_transform}) "
-                    f"and graphically {cite('grambsch1994')}. Because the hazard ratio summarises an effect that may change over time "
-                    f"{cite('hernan2010')}, the difference in RMST {cite('royston2013')} was also estimated as the area under the Kaplan-Meier "
-                    f"curves up to τ = {', '.join(f'{x:g}' for x in cfg.horizon.rmst_tau) or 'not defined'} {u}; it is interpreted as the "
-                    "average difference in event-free time within that horizon."))
+        if psm:
+            clus = (_t(lang, "agrupada por centro", "clustered by center") if (sc.cluster_by_center and cfg.center.variable) else
+                    _t(lang, "individual", "at the individual level") if cfg.weighting.matching_replacement else
+                    _t(lang, "agrupada por conjunto emparejado", "clustered by matched set"))
+            p.append(_t(lang,
+                        f"Las curvas ponderadas corresponden a la muestra emparejada. El hazard ratio marginal se estimó con un modelo de "
+                        f"riesgos proporcionales de Cox en la muestra emparejada{strat} {cite('austin2014')}, con la estrategia como única "
+                        f"covariable, los pesos del emparejamiento, {ties} para los empates y varianza robusta de tipo sándwich {clus} "
+                        f"{cite('linwei1989')}. El supuesto de riesgos proporcionales se evaluó con la prueba de Grambsch y Therneau basada "
+                        f"en los residuos de Schoenfeld escalados (transformación del tiempo: {sc.ph_transform}) y mediante inspección "
+                        f"gráfica {cite('grambsch1994')}. Dado que el hazard ratio resume un efecto que puede variar en el tiempo "
+                        f"{cite('hernan2010')}, se estimó además la diferencia en el RMST {cite('royston2013')} como área bajo las curvas de "
+                        f"Kaplan-Meier de la muestra emparejada hasta τ = {', '.join(f'{x:g}' for x in cfg.horizon.rmst_tau) or 'no definido'} "
+                        f"{u}; esta diferencia se interpreta como la diferencia promedio en el tiempo libre del evento dentro de ese horizonte.",
+                        f"Weighted curves correspond to the matched sample. The marginal hazard ratio was estimated with a Cox proportional "
+                        f"hazards model in the matched sample{strat} {cite('austin2014')}, with the strategy as the only covariate, the "
+                        f"matching weights, {ties} for ties and a robust sandwich variance {clus} {cite('linwei1989')}. The proportional "
+                        f"hazards assumption was assessed with the Grambsch and Therneau test based on scaled Schoenfeld residuals (time "
+                        f"transform: {sc.ph_transform}) and graphically {cite('grambsch1994')}. Because the hazard ratio summarises an "
+                        f"effect that may change over time {cite('hernan2010')}, the difference in RMST {cite('royston2013')} was also "
+                        f"estimated as the area under the Kaplan-Meier curves of the matched sample up to τ = "
+                        f"{', '.join(f'{x:g}' for x in cfg.horizon.rmst_tau) or 'not defined'} {u}; it is interpreted as the average "
+                        "difference in event-free time within that horizon."))
+        else:
+            p.append(_t(lang,
+                        f"El hazard ratio marginal se estimó con un modelo de riesgos proporcionales de Cox ponderado{strat}, con la estrategia "
+                        f"como única covariable, {ties} para los empates y varianza robusta de tipo sándwich {cite('linwei1989')}. El supuesto de "
+                        f"riesgos proporcionales se evaluó con la prueba de Grambsch y Therneau basada en los residuos de Schoenfeld escalados "
+                        f"(transformación del tiempo: {sc.ph_transform}) y mediante inspección gráfica {cite('grambsch1994')}. Dado que el hazard "
+                        f"ratio resume un efecto que puede variar en el tiempo {cite('hernan2010')}, se estimó además la diferencia en el RMST "
+                        f"{cite('royston2013')} como área bajo las curvas de Kaplan-Meier hasta τ = "
+                        f"{', '.join(f'{x:g}' for x in cfg.horizon.rmst_tau) or 'no definido'} {u}; esta diferencia se interpreta como la "
+                        "diferencia promedio en el tiempo libre del evento dentro de ese horizonte.",
+                        f"The marginal hazard ratio was estimated with a weighted Cox proportional hazards model{strat}, with the strategy as the "
+                        f"only covariate, {ties} for ties and a robust sandwich variance {cite('linwei1989')}. The proportional hazards assumption "
+                        f"was assessed with the Grambsch and Therneau test based on scaled Schoenfeld residuals (time transform: {sc.ph_transform}) "
+                        f"and graphically {cite('grambsch1994')}. Because the hazard ratio summarises an effect that may change over time "
+                        f"{cite('hernan2010')}, the difference in RMST {cite('royston2013')} was also estimated as the area under the Kaplan-Meier "
+                        f"curves up to τ = {', '.join(f'{x:g}' for x in cfg.horizon.rmst_tau) or 'not defined'} {u}; it is interpreted as the "
+                        "average difference in event-free time within that horizon."))
     else:
         p = [_t(lang, "Las medidas de efecto se estimaron como diferencias (y razones) de medias ponderadas por estrategia, con errores "
                       "estándar basados en la función de influencia, que tratan los pesos como fijos.",
@@ -368,9 +461,14 @@ def methods(res, lang: str, cite: Citer) -> list[tuple[str, list[str]]]:
         nb = res.bootstrap.n_requested if res.bootstrap else sc.n_bootstrap
         p.append(_t(lang,
                     f"Se construyeron además intervalos de confianza bootstrap por percentiles ({nb} réplicas, semilla {sc.bootstrap_seed}) "
-                    f"que reestiman el propensity score y los pesos en cada réplica {cite('austin2016')}.",
+                    + ("que reestiman el propensity score y repiten el emparejamiento en cada réplica." if cfg.weighting.method == "matching" else
+                       f"que reestiman el propensity score y los pesos en cada réplica {cite('austin2016')}."),
                     f"Percentile bootstrap confidence intervals ({nb} replicates, seed {sc.bootstrap_seed}) that re-estimate the propensity "
-                    f"score and the weights in every replicate were also computed {cite('austin2016')}."))
+                    + ("score and repeat the matching in every replicate were also computed." if cfg.weighting.method == "matching" else
+                       f"score and the weights in every replicate were also computed {cite('austin2016')}.")))
+    elif cfg.weighting.method == "matching":
+        p.append(_t(lang, "La varianza robusta no incorpora la incertidumbre de la estimación del propensity score ni la del emparejamiento.",
+                    "The robust variance does not incorporate the uncertainty of the estimated propensity score or of the matching."))
     else:
         p.append(_t(lang,
                     "La varianza robusta no incorpora la incertidumbre de la estimación del propensity score; en ponderaciones para el ATE "
@@ -477,24 +575,52 @@ def results(res, lang: str) -> list[tuple[str, list[str]]]:
     if adj is not None and adj.balance_summary:
         b = adj.balance_summary
         pos = adj.positivity
-        p = [_t(lang,
+        psm = adj.matching is not None
+        p = []
+        if psm:
+            mt = adj.matching
+            p.append(_t(lang,
+                        f"Se emparejaron {mt.n_treated_matched} de los {mt.n_treated} participantes que iniciaron {lt} "
+                        f"({fmt(100 * mt.n_treated_matched / max(mt.n_treated, 1), 1)}%) con {mt.n_comparator_matched} participantes "
+                        f"distintos que iniciaron {lc}" + (" (con reemplazo)." if mt.replace else ".")
+                        + (f" {mt.n_treated_unmatched} tratados no tuvieron un comparador dentro del caliper y quedaron fuera del análisis "
+                           "emparejado." if mt.n_treated_unmatched else ""),
+                        f"{mt.n_treated_matched} of the {mt.n_treated} participants who initiated {lt} "
+                        f"({fmt(100 * mt.n_treated_matched / max(mt.n_treated, 1), 1)}%) were matched to {mt.n_comparator_matched} distinct "
+                        f"participants who initiated {lc}" + (" (with replacement)." if mt.replace else ".")
+                        + (f" {mt.n_treated_unmatched} treated participants had no comparator within the caliper and were excluded from "
+                           "the matched analysis." if mt.n_treated_unmatched else "")))
+        after_es, after_en = ("Después del emparejamiento", "After matching") if psm else ("Después de la ponderación", "After weighting")
+        p += [_t(lang,
                 f"Antes del ajuste, la SMD absoluta máxima fue {fmt(b['max_smd_before'], 3)} y {b['n_imbalanced_before']} de "
-                f"{b['n_items']} términos superaban {b['threshold']:g}. Después de la ponderación, la SMD absoluta máxima fue "
+                f"{b['n_items']} términos superaban {b['threshold']:g}. {after_es}, la SMD absoluta máxima fue "
                 f"{fmt(b['max_smd_after'], 3)} y " + (f"{b['n_imbalanced_after']} términos superaban el umbral" if b['n_imbalanced_after'] else "ningún término superó el umbral")
                 + (f" ({', '.join(b.get('imbalanced_after', []))})." if b['n_imbalanced_after'] else "."),
                 f"Before adjustment, the maximum absolute SMD was {fmt(b['max_smd_before'], 3)} and {b['n_imbalanced_before']} of "
-                f"{b['n_items']} terms exceeded {b['threshold']:g}. After weighting, the maximum absolute SMD was {fmt(b['max_smd_after'], 3)} "
+                f"{b['n_items']} terms exceeded {b['threshold']:g}. {after_en}, the maximum absolute SMD was {fmt(b['max_smd_after'], 3)} "
                 + ("and " + (f"{b['n_imbalanced_after']} terms exceeded the threshold" if b['n_imbalanced_after'] else "no term exceeded the threshold"))
                 + (f" ({', '.join(b.get('imbalanced_after', []))})." if b['n_imbalanced_after'] else "."))]
-        p.append(_t(lang,
-                    f"La región de soporte común del propensity score fue [{fmt(pos['common_support_lower'], 3)}, "
-                    f"{fmt(pos['common_support_upper'], 3)}] y {pos['n_outside_common_support']} participantes quedaron fuera de ella. "
-                    f"El peso máximo fue {fmt(pos['max_weight'], 2)} y el tamaño muestral efectivo fue {fmt(pos['ess_treated'], 1)} en el "
-                    f"grupo {lt} y {fmt(pos['ess_comparator'], 1)} en el grupo {lc}.",
-                    f"The region of common support of the propensity score was [{fmt(pos['common_support_lower'], 3)}, "
-                    f"{fmt(pos['common_support_upper'], 3)}] and {pos['n_outside_common_support']} participants fell outside it. The "
-                    f"maximum weight was {fmt(pos['max_weight'], 2)} and the effective sample size was {fmt(pos['ess_treated'], 1)} in the "
-                    f"{lt} group and {fmt(pos['ess_comparator'], 1)} in the {lc} group."))
+        wtxt = ("" if psm and not adj.matching.replace else
+                (_t(lang, f" El peso máximo de un comparador fue {pos['max_weight']:g}.", f" The maximum weight of a comparator was "
+                          f"{pos['max_weight']:g}.") if psm else None))
+        if wtxt is not None:
+            p.append(_t(lang,
+                        f"La región de soporte común del propensity score fue [{fmt(pos['common_support_lower'], 3)}, "
+                        f"{fmt(pos['common_support_upper'], 3)}] y {pos['n_outside_common_support']} participantes quedaron fuera de ella."
+                        + wtxt,
+                        f"The region of common support of the propensity score was [{fmt(pos['common_support_lower'], 3)}, "
+                        f"{fmt(pos['common_support_upper'], 3)}] and {pos['n_outside_common_support']} participants fell outside it."
+                        + wtxt))
+        else:
+            p.append(_t(lang,
+                        f"La región de soporte común del propensity score fue [{fmt(pos['common_support_lower'], 3)}, "
+                        f"{fmt(pos['common_support_upper'], 3)}] y {pos['n_outside_common_support']} participantes quedaron fuera de ella. "
+                        f"El peso máximo fue {fmt(pos['max_weight'], 2)} y el tamaño muestral efectivo fue {fmt(pos['ess_treated'], 1)} en el "
+                        f"grupo {lt} y {fmt(pos['ess_comparator'], 1)} en el grupo {lc}.",
+                        f"The region of common support of the propensity score was [{fmt(pos['common_support_lower'], 3)}, "
+                        f"{fmt(pos['common_support_upper'], 3)}] and {pos['n_outside_common_support']} participants fell outside it. The "
+                        f"maximum weight was {fmt(pos['max_weight'], 2)} and the effective sample size was {fmt(pos['ess_treated'], 1)} in the "
+                        f"{lt} group and {fmt(pos['ess_comparator'], 1)} in the {lc} group."))
         out.append((_t(lang, "Balance y positividad", "Balance and positivity"), p))
     if s is not None:
         fo = s.followup["Overall"]
@@ -512,6 +638,8 @@ def results(res, lang: str) -> list[tuple[str, list[str]]]:
         lo_col = "median_weighted_lower" if s.weighted else "median_lower"
         hi_col = "median_weighted_upper" if s.weighted else "median_upper"
         w_txt = _t(lang, "ponderada " if s.weighted else "", "weighted " if s.weighted else "")
+        if cfg.weighting.method == "matching":
+            w_txt = _t(lang, "en la muestra emparejada ", "matched-sample ")
         p.append(_t(lang,
                     f"La mediana de supervivencia {w_txt}fue {_ci(lang, ev.loc[lt, col], ev.loc[lt, lo_col], ev.loc[lt, hi_col], 1)} {u} con "
                     f"{lt} y {_ci(lang, ev.loc[lc, col], ev.loc[lc, lo_col], ev.loc[lc, hi_col], 1)} {u} con {lc}. "
@@ -743,8 +871,15 @@ def interpretation(res, lang: str) -> list[str]:
         caveats.append(_t(lang, "hubo indicios de heterogeneidad del efecto entre centros",
                           "there were signs of heterogeneity of the effect between centers"))
     if "BAL_INSUFFICIENT" in codes:
-        caveats.append(_t(lang, "persistió desbalance en algunas covariables después de la ponderación",
-                          "some covariates remained imbalanced after weighting"))
+        caveats.append(_t(lang, "persistió desbalance en algunas covariables después del ajuste",
+                          "some covariates remained imbalanced after adjustment"))
+    if "PSM_REUSED_COMPARATORS" in codes:
+        caveats.append(_t(lang, "con el emparejamiento con reemplazo, unos pocos comparadores representaron a muchos tratados",
+                          "with matching with replacement, a few comparators represented many treated participants"))
+    if "PSM_UNMATCHED_TREATED" in codes:
+        caveats.append(_t(lang, "no todos los tratados encontraron un comparador, por lo que la estimación se refiere a los tratados "
+                                "emparejados", "not every treated participant found a comparator, so the estimate refers to the matched "
+                                "treated participants"))
     adj = core.adjustment
     if "POS_NO_COMMON_SUPPORT" in codes and adj is not None:
         k = adj.positivity.get("n_outside_common_support", 0)

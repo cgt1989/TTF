@@ -17,7 +17,7 @@ from ttf.audit import CRITICAL, INFORMATION, WARNING, Issue
 from ttf.i18n import tr
 from ttf.config import StudyConfig
 from ttf.design.cohort import CENTER, EVENT, TIME, TREAT, Y
-from ttf.adjustment.adjust import W
+from ttf.adjustment.adjust import MATCH_SET, W
 from ttf.outcome.cox import CoxResult, fit_cox
 from ttf.outcome.effects import binary_effect, continuous_effect
 from ttf.outcome.ph import PHTest, ph_test
@@ -77,10 +77,16 @@ def analyze_survival(df: pd.DataFrame, config: StudyConfig) -> SurvivalAnalysis:
     a = df[TREAT].to_numpy(float)
     w = df[W].to_numpy(float) if W in df else np.ones_like(time)
     weighted = config.weighting.method != "none"
+    matching = config.weighting.method == "matching"
+    # Weighted analyses use the participants with positive weight (with matching, the matched sample);
+    # unweighted analyses always use the whole analytic cohort.
+    pos = w > 0 if weighted else np.ones_like(time, bool)
+    tw, ew, aw, ww = time[pos], event[pos], a[pos], w[pos]
     arms = {lt: a == 1, lc: a == 0}
     cl, ct = sc.confidence_level, sc.km_conf_type
     km = {k: kaplan_meier(time[m], event[m], conf_level=cl, conf_type=ct) for k, m in arms.items()}
-    km_w = {k: kaplan_meier(time[m], event[m], w[m], conf_level=cl, conf_type=ct) for k, m in arms.items()} if weighted else None
+    km_w = ({k: kaplan_meier(tw[aw == v], ew[aw == v], ww[aw == v], conf_level=cl, conf_type=ct) for k, v in ((lt, 1.0), (lc, 0.0))}
+            if weighted else None)
     ev_t, ev_c = int(event[a == 1].sum()), int(event[a == 0].sum())
     th = config.thresholds
     if ev_t + ev_c == 0:
@@ -127,8 +133,16 @@ def analyze_survival(df: pd.DataFrame, config: StudyConfig) -> SurvivalAnalysis:
             issues.append(Issue(WARNING, "SURV_NO_CENTER", "survival",
                                 tr("Clustering by center requested but no center variable is defined.",
                                    "Se solicitó agrupar por centro, pero no hay una variable de centro definida.")))
-    if min(ev_t, ev_c) > 0:
-        cox = fit_cox(time, event, a, weights=w if weighted else None, strata=strata, cluster=cluster, names=["treatment"],
+    strata_w, cluster_w = (strata[pos] if strata is not None else None), (cluster[pos] if cluster is not None else None)
+    if matching and cluster is None and not config.weighting.matching_replacement and MATCH_SET in df:
+        cluster_w = df[MATCH_SET].to_numpy(float)[pos]  # robust variance accounting for the matched sets
+    ev_tw, ev_cw = int(ew[aw == 1].sum()), int(ew[aw == 0].sum())
+    if min(ev_t, ev_c) > 0 and weighted and min(ev_tw, ev_cw) == 0:
+        issues.append(Issue(CRITICAL, "SURV_NO_EVENTS_GROUP", "survival",
+                            tr(f"One strategy has no events in the weighted (matched) sample (treatment {ev_tw}, comparator {ev_cw}).",
+                               f"Una estrategia no tiene eventos en la muestra ponderada (emparejada) (tratamiento {ev_tw}, comparador {ev_cw}).")))
+    if min(ev_t, ev_c) > 0 and (not weighted or min(ev_tw, ev_cw) > 0):
+        cox = fit_cox(tw, ew, aw, weights=ww if weighted else None, strata=strata_w, cluster=cluster_w, names=["treatment"],
                       ties=sc.ties, robust=True, conf_level=cl)
         cox_u = fit_cox(time, event, a, strata=strata, cluster=cluster, names=["treatment"], ties=sc.ties, robust=True,
                         conf_level=cl)
@@ -149,7 +163,7 @@ def analyze_survival(df: pd.DataFrame, config: StudyConfig) -> SurvivalAnalysis:
                                                                                    f"No pudo calcularse la prueba de riesgos proporcionales: {exc}")))
     # RMST
     rm, rm_u = [], []
-    max_t, max_c = float(time[a == 1].max()), float(time[a == 0].max())
+    max_t, max_c = float(tw[aw == 1].max()), float(tw[aw == 0].max())
     for tau in config.horizon.rmst_tau:
         if tau is None or tau <= 0:
             continue
@@ -162,7 +176,7 @@ def analyze_survival(df: pd.DataFrame, config: StudyConfig) -> SurvivalAnalysis:
                                 recommendation=tr(f"Choose τ ≤ {min(max_t, max_c):.1f} {config.outcome.time_unit}.",
                                                   f"Elija τ ≤ {min(max_t, max_c):.1f} {_UNIT_ES.get(config.outcome.time_unit, config.outcome.time_unit)}.")))
             continue
-        rm.append(rmst_difference(time, event, a, tau, w if weighted else None, cl, cluster))
+        rm.append(rmst_difference(tw, ew, aw, tau, ww if weighted else None, cl, cluster_w))
         rm_u.append(rmst_difference(time, event, a, tau, None, cl, cluster))
     # Survival probabilities at time points
     rows = []
@@ -199,6 +213,9 @@ def analyze_survival(df: pd.DataFrame, config: StudyConfig) -> SurvivalAnalysis:
                         "median_survival_weighted": km_w[arm].median if km_w else np.nan,
                         "median_weighted_lower": km_w[arm].median_lower if km_w else np.nan,
                         "median_weighted_upper": km_w[arm].median_upper if km_w else np.nan})
+        if matching:
+            v = 1.0 if arm == lt else 0.0
+            ev_rows[-1].update({"n_matched": int((aw == v).sum()), "events_matched": int(ew[aw == v].sum())})
     return SurvivalAnalysis(km, km_w, cox, cox_u, ph, rm, rm_u, surv_at, fu, pd.DataFrame(ev_rows), weighted, issues)
 
 

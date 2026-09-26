@@ -230,11 +230,12 @@ def figure_set(res, lang: Optional[str] = None) -> dict[str, bytes]:
     out["flow"] = F.to_png(F.flow_diagram(flow, core.cohort.n_initial, int((a == 1).sum()), int((a == 0).sum()), (lt, lc), lang))
     if adj is not None and adj.ps_model is not None:
         w = adj.weights if cfg.weighting.method != "none" else None
-        out["ps"] = F.to_png(F.ps_distribution(data["ttf_ps"].to_numpy(), a, (lt, lc), w, lang))
-        if cfg.weighting.method != "none":
+        matched = cfg.weighting.method == "matching"
+        out["ps"] = F.to_png(F.ps_distribution(data["ttf_ps"].to_numpy(), a, (lt, lc), w, lang, matched=matched))
+        if cfg.weighting.method != "none" and not (matched and not cfg.weighting.matching_replacement):
             out["weights"] = F.to_png(F.weight_distribution(adj.weights, a, (lt, lc), lang))
         if not adj.balance.empty:
-            out["love"] = F.to_png(F.love_plot(adj.balance, cfg.thresholds.smd_threshold, lang))
+            out["love"] = F.to_png(F.love_plot(adj.balance, cfg.thresholds.smd_threshold, lang, matched=matched))
     s = core.survival
     if s is not None:
         unit = cfg.outcome.time_unit
@@ -243,7 +244,9 @@ def figure_set(res, lang: Optional[str] = None) -> dict[str, bytes]:
         risk_u = _risk_table(s.km, pts)
         out["km"] = F.to_png(F.km_plot(s.km, unit, None, risk_u, pts, xmax, lang=lang))
         if s.km_weighted:
-            out["km_weighted"] = F.to_png(F.km_plot(s.km_weighted, unit, None, risk_u, pts, xmax, weighted=True, lang=lang))
+            psm = cfg.weighting.method == "matching"
+            risk_w = _risk_table(s.km_weighted, pts) if psm else risk_u
+            out["km_weighted"] = F.to_png(F.km_plot(s.km_weighted, unit, None, risk_w, pts, xmax, weighted=True, lang=lang, matched=psm))
         if s.ph is not None:
             out["schoenfeld"] = F.to_png(F.schoenfeld_plot(s.ph, float(s.cox.coef[0]), lang=lang))
             out["loglog"] = F.to_png(F.loglog_plot(s.km_weighted or s.km, unit, lang))
@@ -339,8 +342,11 @@ def build_report(res, lang: Optional[str] = None, figures: Optional[dict[str, by
     w = adj.weights if (adj is not None and cfg.weighting.method != "none") else None
     add("Tabla 1. Características basales por estrategia" if es else "Table 1. Baseline characteristics by strategy",
         table=_table(T.table1(data, cfg, a, w, adj.balance if adj is not None else None, (lt, lc)), lang),
-        text=("Valores ponderados en la pseudopoblación creada por los pesos. SMD: diferencia de medias estandarizada." if es else
-              "Weighted values refer to the pseudo-population created by the weights. SMD: standardized mean difference."))
+        text=(("Valores de la muestra emparejada (ponderados por los pesos del emparejamiento). SMD: diferencia de medias estandarizada."
+               if es else "Values of the matched sample (weighted by the matching weights). SMD: standardized mean difference.")
+              if cfg.weighting.method == "matching" else
+              ("Valores ponderados en la pseudopoblación creada por los pesos. SMD: diferencia de medias estandarizada." if es else
+               "Weighted values refer to the pseudo-population created by the weights. SMD: standardized mean difference.")))
     add("Datos faltantes por estrategia" if es else "Missing data by strategy",
         table=_table(T.missing_table(core.cohort.data, cfg, (lt, lc)), lang))
     if adj is not None and adj.ps_model is not None:
@@ -354,9 +360,29 @@ def build_report(res, lang: Optional[str] = None, figures: Optional[dict[str, by
                   "for description only and were not used to select covariates. A high C statistic indicates separation between groups, "
                   "not better confounding control."))
         add("Distribución del propensity score" if es else "Propensity score distribution", "ps",
-            "Histogramas especulares por estrategia; la línea negra muestra la pseudopoblación ponderada." if es else
-            "Mirrored histograms by strategy; the black line shows the weighted pseudo-population.",
+            (("Histogramas especulares por estrategia; la línea negra muestra la muestra emparejada." if es else
+              "Mirrored histograms by strategy; the black line shows the matched sample.") if cfg.weighting.method == "matching" else
+             ("Histogramas especulares por estrategia; la línea negra muestra la pseudopoblación ponderada." if es else
+              "Mirrored histograms by strategy; the black line shows the weighted pseudo-population.")),
             _table(adj.ps_summary.round(4), lang))
+        if adj.matching is not None:
+            mt = adj.matching
+            rows = [(("Tratados emparejados" if es else "Matched treated"), f"{mt.n_treated_matched} / {mt.n_treated}"),
+                    (("Comparadores emparejados (distintos)" if es else "Matched comparators (distinct)"), f"{mt.n_comparator_matched} / {mt.n_comparator}"),
+                    (("Razón" if es else "Ratio"), f"1:{mt.ratio}"),
+                    (("Caliper (logit del PS)" if es else "Caliper (logit PS)"),
+                     ("ninguno" if es else "none") if mt.caliper_width is None else
+                     f"{cfg.weighting.matching_caliper:g} × {mt.sd_logit:.3f} = {mt.caliper_width:.4f}"),
+                    (("Reemplazo" if es else "Replacement"), ("sí" if es else "yes") if mt.replace else "no"),
+                    (("Orden" if es else "Order"), {"largest": "PS decreciente" if es else "descending PS",
+                                                    "smallest": "PS creciente" if es else "ascending PS",
+                                                    "data": "orden de los datos" if es else "data order"}[mt.order])]
+            add("Emparejamiento por propensity score" if es else "Propensity score matching",
+                table=_table(pd.DataFrame(rows, columns=["Característica" if es else "Characteristic", "Valor" if es else "Value"]), lang),
+                text=("Vecino más cercano voraz sobre el logit del propensity score. Los participantes no emparejados permanecen en la "
+                      "descripción previa al ajuste y en el análisis sin ajustar, con peso 0 en el análisis emparejado." if es else
+                      "Greedy nearest-neighbour matching on the logit of the propensity score. Unmatched participants remain in the "
+                      "pre-adjustment description and in the crude analysis, with weight 0 in the matched analysis."))
         pos = adj.positivity
         add("Diagnóstico de positividad y pesos" if es else "Positivity and weight diagnostics", "weights",
             "Distribución de los pesos por estrategia (línea vertical: mediana)." if es else "Distribution of weights by strategy (vertical line: median).",
@@ -379,9 +405,16 @@ def build_report(res, lang: Optional[str] = None, figures: Optional[dict[str, by
             "Bandas: IC 95%. Marcas verticales: censuras. Tabla inferior: número en riesgo." if es else
             "Bands: 95% CI. Tick marks: censored observations. Lower table: number at risk.")
         if s.km_weighted:
-            add("Curvas de Kaplan-Meier ponderadas" if es else "Weighted Kaplan-Meier curves", "km_weighted",
-                "Curvas en la pseudopoblación ponderada; IC 95% con varianza robusta. El número en riesgo mostrado es el observado (sin ponderar)." if es else
-                "Curves in the weighted pseudo-population; 95% CI with robust variance. The number at risk shown is observed (unweighted).")
+            if cfg.weighting.method == "matching":
+                add("Curvas de Kaplan-Meier en la muestra emparejada" if es else "Kaplan-Meier curves in the matched sample", "km_weighted",
+                    "Curvas ponderadas por los pesos del emparejamiento; IC 95% con varianza robusta. El número en riesgo corresponde a los "
+                    "participantes distintos de la muestra emparejada." if es else
+                    "Curves weighted by the matching weights; 95% CI with robust variance. The number at risk refers to the distinct "
+                    "participants of the matched sample.")
+            else:
+                add("Curvas de Kaplan-Meier ponderadas" if es else "Weighted Kaplan-Meier curves", "km_weighted",
+                    "Curvas en la pseudopoblación ponderada; IC 95% con varianza robusta. El número en riesgo mostrado es el observado (sin ponderar)." if es else
+                    "Curves in the weighted pseudo-population; 95% CI with robust variance. The number at risk shown is observed (unweighted).")
         add("Probabilidades de supervivencia" if es else "Survival probabilities", table=_table(T.survival_display(s.survival_at), lang))
         ev = s.events.copy()
         add("Eventos, tasas y medianas" if es else "Events, rates and medians", table=_table(ev.round(3), lang))

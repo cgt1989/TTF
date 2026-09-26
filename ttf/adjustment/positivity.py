@@ -93,7 +93,7 @@ def positivity_diagnostics(ps: np.ndarray, a: np.ndarray, w: np.ndarray, method:
                                                   "o una población objetivo revisada. Informe la decisión."),
                                 n_affected=int((w > th.max_weight_warning).sum())))
     for label, frac in (("treatment", diag["ess_fraction_treated"]), ("comparator", diag["ess_fraction_comparator"])):
-        if method != "none" and frac < th.ess_fraction_warning:
+        if method not in ("none", "matching") and frac < th.ess_fraction_warning:
             issues.append(Issue(WARNING, "POS_LOW_ESS", "diagnostics",
                                 tr(f"The effective sample size of the {label} group is {100 * frac:.0f}% of its actual size.",
                                    f"El tamaño muestral efectivo del grupo {'tratamiento' if label == 'treatment' else 'comparador'} es el "

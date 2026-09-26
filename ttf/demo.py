@@ -139,3 +139,28 @@ def demo_config(filename: str = "demo_nsclc.csv") -> StudyConfig:
         ]),
         report=ReportConfig(language="es", title="Afatinib versus quimioterapia en CPNM EGFR+ (datos simulados)"),
     )
+
+
+def demo_psm_config(filename: str = "demo_nsclc.csv") -> StudyConfig:
+    """Demonstration analysis with propensity score matching as the primary adjustment method.
+
+    The simulated cohort has almost two treated participants per comparator, so 1:1 matching without
+    replacement would leave about half of the treated participants unmatched. Matching is therefore done
+    with replacement (caliper 0.2 SD of the logit of the PS) and inference relies on the bootstrap, which
+    repeats the matching in every replicate.
+    """
+    c = demo_config(filename)
+    w = c.weighting
+    w.method, w.estimand = "matching", "ATT"
+    w.matching_ratio, w.matching_caliper, w.matching_replacement, w.matching_order = 1, 0.2, True, "largest"
+    c.survival.variance = "bootstrap"
+    c.sensitivity.analyses = [
+        SensitivitySpec("Sin ajustar", "unadjusted"),
+        SensitivitySpec("Pesos ATT (mismo estimando)", "weighting_method", {"method": "att"}),
+        SensitivitySpec("IPTW estabilizada (ATE)", "weighting_method", {"method": "stabilized_iptw"}),
+        SensitivitySpec("Horizonte de 36 meses", "horizon", {"max_followup": 36}),
+        SensitivitySpec("Cox estratificado por centro", "stratify_center"),
+        SensitivitySpec("Subgrupos por sexo", "subgroup", {"variable": "sex", "levels": ["Female", "Male"]}, True),
+    ]
+    c.report.title = "Afatinib versus quimioterapia en CPNM EGFR+ con emparejamiento por propensity score (datos simulados)"
+    return c
