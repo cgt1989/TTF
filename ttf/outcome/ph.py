@@ -18,6 +18,7 @@ from scipy import stats
 
 from ttf.outcome.cox import CoxResult
 from ttf.outcome.survival import kaplan_meier
+from ttf.i18n import tr
 
 
 @dataclass
@@ -102,6 +103,7 @@ def ph_test(fit: CoxResult, transform: str = "km") -> PHTest:
     resid.insert(0, "time", info["time"].to_numpy())
     resid.insert(1, "g", info["g"].to_numpy())
     resid.insert(2, "weight", info["weight"].to_numpy())
-    note = ("Weights treated as fixed; with inverse probability weights the test is approximate."
+    note = (tr("Weights treated as fixed; with inverse probability weights the test is approximate.",
+               "Pesos tratados como fijos; con pesos de probabilidad inversa la prueba es aproximada.")
             if not np.allclose(fit.internals["w"], 1.0) else "")
     return PHTest(table, transform, resid, float(table.iloc[-1]["p_value"]), note)

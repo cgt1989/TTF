@@ -17,6 +17,7 @@ from typing import Optional, Sequence
 import numpy as np
 import pandas as pd
 from scipy import stats
+from ttf.i18n import tr
 
 
 @dataclass
@@ -236,7 +237,8 @@ def cox_ph(time, event, X, weights=None, strata=None, cluster=None, names: Optio
         try:
             step = np.linalg.solve(I, U)
         except np.linalg.LinAlgError:
-            warn.append("Singular information matrix; the model may be over-parameterised or show separation.")
+            warn.append(tr("Singular information matrix; the model may be over-parameterised or show separation.",
+                              "Matriz de información singular; el modelo puede estar sobreparametrizado o presentar separación."))
             break
         new = beta + step
         ll_new, U_new, I_new, sts_new = evaluate(new)
@@ -252,9 +254,11 @@ def cox_ph(time, event, X, weights=None, strata=None, cluster=None, names: Optio
             converged = True
             break
     if not converged:
-        warn.append("The Cox model did not converge; estimates may be unreliable (possible monotone likelihood).")
+        warn.append(tr("The Cox model did not converge; estimates may be unreliable (possible monotone likelihood).",
+                          "El modelo de Cox no convergió; las estimaciones pueden no ser fiables (posible verosimilitud monótona)."))
     if np.any(np.abs(beta) > 15):
-        warn.append("Very large coefficient: possible monotone likelihood (no events in one group).")
+        warn.append(tr("Very large coefficient: possible monotone likelihood (no events in one group).",
+                          "Coeficiente muy grande: posible verosimilitud monótona (sin eventos en un grupo)."))
     try:
         V = np.linalg.inv(I)
     except np.linalg.LinAlgError:

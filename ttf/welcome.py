@@ -12,8 +12,6 @@ import os
 
 from ttf.version import APP_ACRONYM, APP_NAME, VERSION_LABEL
 
-WINDOW_TITLE = f"Bienvenido a {APP_ACRONYM}"
-HEADLINE = "Emulación de ensayos objetivo con datos observacionales"
 AUTHORS = (
     "Carlos González-Torres",
     "Eva Madrid",
@@ -21,19 +19,61 @@ AUTHORS = (
     "Leonel Muñoz",
 )
 INSTITUTION = "Universidad de Valparaíso"
-CODE_NOTE = "Código: github.com/cgt1989/TTF"
-FEATURES = (
-    ("Diseño", "Población elegible, tiempo cero, estrategias de tratamiento y desenlace definidos de forma explícita, "
-               "con detección de tiempo inmortal."),
-    ("Ajuste", "Propensity score, IPTW, IPTW estabilizada, ponderación por solapamiento y pesos ATT, con balance "
-               "por SMD y diagnóstico de positividad."),
-    ("Supervivencia", "Kaplan-Meier ponderado, Cox con varianza robusta, residuos de Schoenfeld y RMST."),
-    ("Validación", "Quince comprobaciones automáticas que detienen el análisis ante problemas críticos."),
-    ("Informe", "Métodos, resultados e interpretación prudente, con la lista de chequeo TARGET."),
-    ("Exportación", "Scripts reproducibles en Python, R y Stata."),
-)
-DONT_SHOW = "No volver a mostrar"
-ENTER = "Entrar  →"
+
+#: Texts of the window in each language of the interface.
+TEXTS = {
+    "es": {
+        "title": f"Bienvenido a {APP_ACRONYM}",
+        "headline": "Emulación de ensayos objetivo con datos observacionales",
+        "authors": "AUTORES",
+        "code": "Código: github.com/cgt1989/TTF",
+        "features": (
+            ("Diseño", "Población elegible, tiempo cero, estrategias de tratamiento y desenlace definidos de forma explícita, "
+                       "con detección de tiempo inmortal."),
+            ("Ajuste", "Propensity score, IPTW, IPTW estabilizada, ponderación por solapamiento y pesos ATT, con balance "
+                       "por SMD y diagnóstico de positividad."),
+            ("Supervivencia", "Kaplan-Meier ponderado, Cox con varianza robusta, residuos de Schoenfeld y RMST."),
+            ("Validación", "Quince comprobaciones automáticas que detienen el análisis ante problemas críticos."),
+            ("Informe", "Métodos, resultados e interpretación prudente, con la lista de chequeo TARGET."),
+            ("Exportación", "Scripts reproducibles en Python, R y Stata."),
+        ),
+        "dont_show": "No volver a mostrar",
+        "enter": "Entrar  →",
+        "icon_alt": "Icono de TTF",
+    },
+    "en": {
+        "title": f"Welcome to {APP_ACRONYM}",
+        "headline": "Target trial emulation with observational data",
+        "authors": "AUTHORS",
+        "code": "Code: github.com/cgt1989/TTF",
+        "features": (
+            ("Design", "Eligible population, time zero, treatment strategies and outcome defined explicitly, "
+                       "with detection of immortal time."),
+            ("Adjustment", "Propensity score, IPTW, stabilized IPTW, overlap weighting and ATT weights, with SMD balance "
+                           "and positivity diagnostics."),
+            ("Survival", "Weighted Kaplan-Meier, Cox model with robust variance, Schoenfeld residuals and RMST."),
+            ("Validation", "Fifteen automatic checks that stop the analysis when critical problems are found."),
+            ("Report", "Methods, results and cautious interpretation, with the TARGET checklist."),
+            ("Export", "Reproducible scripts in Python, R and Stata."),
+        ),
+        "dont_show": "Do not show again",
+        "enter": "Enter  →",
+        "icon_alt": "TTF icon",
+    },
+}
+
+
+def texts(lang: str = "es") -> dict:
+    return TEXTS.get(lang, TEXTS["es"])
+
+
+# Spanish texts under their historical names.
+WINDOW_TITLE = TEXTS["es"]["title"]
+HEADLINE = TEXTS["es"]["headline"]
+CODE_NOTE = TEXTS["es"]["code"]
+FEATURES = TEXTS["es"]["features"]
+DONT_SHOW = TEXTS["es"]["dont_show"]
+ENTER = TEXTS["es"]["enter"]
 
 # Palette of the window (left panel, accents, text).
 NAVY = "#16324f"
@@ -60,11 +100,12 @@ def _data_uri(path: str) -> str:
         return "data:image/png;base64," + base64.b64encode(fh.read()).decode("ascii")
 
 
-def html_panel() -> str:
+def html_panel(lang: str = "es") -> str:
     """Two-panel welcome card for the web interface (same layout as the desktop window)."""
     e = html.escape
+    t = texts(lang)
     authors = "".join(f'<div class="ttfw-author">{e(a)}</div>' for a in AUTHORS)
-    feats = "".join(f'<p><span class="ttfw-lab">{e(k)}</span> {e(v)}</p>' for k, v in FEATURES)
+    feats = "".join(f'<p><span class="ttfw-lab">{e(k)}</span> {e(v)}</p>' for k, v in t["features"])
     logo = (f'<img class="ttfw-logo" src="{_data_uri(FALP_LOGO_PNG)}" alt="Fundación Arturo López Pérez (FALP)">'
             if os.path.exists(FALP_LOGO_PNG) else "")
     return f"""
@@ -89,17 +130,17 @@ def html_panel() -> str:
 </style>
 <div class="ttfw">
   <div class="ttfw-left">
-    <img src="{_data_uri(ICON_96_PNG if os.path.exists(ICON_96_PNG) else ICON_PNG)}" alt="Icono de TTF">
+    <img src="{_data_uri(ICON_96_PNG if os.path.exists(ICON_96_PNG) else ICON_PNG)}" alt="{e(t['icon_alt'])}">
     <div class="ttfw-name">{e(APP_ACRONYM)}</div>
     <div class="ttfw-full">{e(APP_NAME)}</div>
     <div class="ttfw-ver">{e(VERSION_LABEL)}</div>
-    <div class="ttfw-h">AUTORES</div>
+    <div class="ttfw-h">{e(t['authors'])}</div>
     {authors}
     <div class="ttfw-inst">{e(INSTITUTION)}</div>
-    <div class="ttfw-code">{e(CODE_NOTE)}</div>
+    <div class="ttfw-code">{e(t['code'])}</div>
   </div>
   <div class="ttfw-right">
-    <div class="ttfw-title">{e(HEADLINE)}</div>
+    <div class="ttfw-title">{e(t['headline'])}</div>
     {feats}
     {logo}
   </div>
