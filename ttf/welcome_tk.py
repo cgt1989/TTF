@@ -32,7 +32,8 @@ def show_welcome(on_close=None) -> bool:
         root = tk.Tk()
     except tk.TclError:
         return False  # no graphical display (for example, a server or continuous integration)
-    root.title(W.WINDOW_TITLE)
+    t = W.texts(settings.language())
+    root.title(t["title"])
     root.configure(bg="#ffffff")
     root.resizable(False, False)
     ico = W.asset("ttf_icon.ico")
@@ -64,25 +65,25 @@ def show_welcome(on_close=None) -> bool:
     tk.Label(left, text=W.APP_ACRONYM, bg=W.NAVY, fg=W.NAVY_TEXT, font=(fam, 40, "bold")).pack(anchor="w", padx=pad - 3)
     tk.Label(left, text=W.APP_NAME, bg=W.NAVY, fg="#dbe6f2", font=(fam, 13)).pack(anchor="w", padx=pad)
     tk.Label(left, text=W.VERSION_LABEL, bg=W.NAVY, fg=W.NAVY_MUTED, font=(fam, 11)).pack(anchor="w", padx=pad, pady=(6, 22))
-    tk.Label(left, text="AUTORES", bg=W.NAVY, fg=W.NAVY_ACCENT, font=(fam, 10, "bold")).pack(anchor="w", padx=pad, pady=(0, 4))
+    tk.Label(left, text=t["authors"], bg=W.NAVY, fg=W.NAVY_ACCENT, font=(fam, 10, "bold")).pack(anchor="w", padx=pad, pady=(0, 4))
     for a in W.AUTHORS:
         tk.Label(left, text=a, bg=W.NAVY, fg=W.NAVY_TEXT, font=(fam, 12)).pack(anchor="w", padx=pad)
     tk.Label(left, text=W.INSTITUTION, bg=W.NAVY, fg=W.NAVY_MUTED, font=(fam, 11)).pack(anchor="w", padx=pad, pady=(12, 0))
-    tk.Label(left, text=W.CODE_NOTE, bg=W.NAVY, fg=W.NAVY_MUTED, font=(fam, 9), justify="left",
+    tk.Label(left, text=t["code"], bg=W.NAVY, fg=W.NAVY_MUTED, font=(fam, 9), justify="left",
              wraplength=left_w - 2 * pad).pack(side="bottom", anchor="w", padx=pad, pady=(0, 24))
 
     # ---- right panel --------------------------------------------------------------
     right = tk.Frame(root, bg="#ffffff")
     right.pack(side="left", fill="both", expand=True)
     rp = 30
-    tk.Label(right, text=W.HEADLINE, bg="#ffffff", fg=W.TITLE, font=(fam, 17, "bold"), justify="left",
+    tk.Label(right, text=t["headline"], bg="#ffffff", fg=W.TITLE, font=(fam, 17, "bold"), justify="left",
              wraplength=width - left_w - 2 * rp).pack(anchor="w", padx=rp, pady=(30, 10))
     tk.Frame(right, bg=W.RULE, height=1).pack(fill="x", padx=rp)
 
     bottom = tk.Frame(right, bg="#ffffff")
     bottom.pack(side="bottom", fill="x", padx=rp, pady=(8, 24))
     dont_show = tk.BooleanVar(value=False)
-    tk.Checkbutton(bottom, text=W.DONT_SHOW, variable=dont_show, bg="#ffffff", activebackground="#ffffff",
+    tk.Checkbutton(bottom, text=t["dont_show"], variable=dont_show, bg="#ffffff", activebackground="#ffffff",
                    font=(fam, 11), bd=0, highlightthickness=0).pack(side="left")
 
     def enter(*_):
@@ -90,7 +91,7 @@ def show_welcome(on_close=None) -> bool:
             settings.save(show_welcome=False)
         root.destroy()
 
-    tk.Button(bottom, text=W.ENTER, command=enter, font=(fam, 11), width=14, relief="groove", bg="#ffffff",
+    tk.Button(bottom, text=t["enter"], command=enter, font=(fam, 11), width=14, relief="groove", bg="#ffffff",
               activebackground="#eef3f9", cursor="hand2").pack(side="right")
     if os.path.exists(W.FALP_LOGO_PNG):
         logo = tk.PhotoImage(file=W.FALP_LOGO_PNG)
@@ -100,7 +101,7 @@ def show_welcome(on_close=None) -> bool:
     text = tk.Text(right, bg="#ffffff", fg=W.BODY, bd=0, highlightthickness=0, wrap="word", font=(fam, 11),
                    padx=0, pady=0, cursor="arrow", height=14, spacing1=2, spacing3=10)
     text.tag_configure("lab", foreground=W.LABEL, font=(fam, 11, "bold"))
-    for label, desc in W.FEATURES:
+    for label, desc in t["features"]:
         text.insert("end", label, "lab")
         text.insert("end", "  " + desc + "\n")
     text.configure(state="disabled")

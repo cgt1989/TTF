@@ -14,13 +14,19 @@ pip install -e .
 streamlit run app/streamlit_app.py          # interfaz tipo wizard
 ```
 
-En la interfaz, el botón *Load simulated demonstration data* carga una cohorte simulada de cáncer de pulmón EGFR+ (afatinib frente a quimioterapia) con una configuración completa.
+En la interfaz, el botón *Cargar datos de demostración* carga una cohorte simulada de cáncer de pulmón EGFR+ (afatinib frente a quimioterapia) con una configuración completa.
 
 ### Ventana de bienvenida
 
 Al abrir TTF, por cualquiera de sus vías, se muestra una ventana de bienvenida con los autores y las capacidades de la aplicación: una ventana nativa al abrir `TTF.exe` y un diálogo en la interfaz web al usar `streamlit run`. La casilla *No volver a mostrar* guarda la preferencia en el perfil del usuario (`%APPDATA%\TTF\settings.json` en Windows, `~/.config/ttf/settings.json` en otros sistemas) y el botón *Acerca de TTF* de la barra lateral la vuelve a abrir.
 
 <p align="center"><img src="docs/screenshots/welcome_exe.png" width="620" alt="Ventana de bienvenida de TTF"></p>
+
+### Idioma
+
+La interfaz está disponible en español y en inglés. El selector de la esquina superior derecha cambia el idioma de las etiquetas, los mensajes de validación, las tablas y las figuras sin perder la configuración del análisis; la elección se guarda en el mismo archivo de preferencias y se aplica también a las ventanas de bienvenida. El idioma del informe se elige por separado en el paso 12 y, por defecto, coincide con el de la interfaz.
+
+<p align="center"><img src="docs/screenshots/language.png" width="300" alt="Selector de idioma"></p>
 
 ### Ejecutable para Windows
 
@@ -133,6 +139,7 @@ Véase [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) y la descripción de método
 ttf/
   config.py          configuración estructurada (JSON): única fuente de las decisiones analíticas
   audit.py           problemas de validación (Critical, Warning, Information) y registro de procesamiento
+  i18n.py            textos bilingües (español e inglés) de mensajes, tablas y registro
   data/              importación y perfil de variables                      (Data processing)
   design/            población, tiempo cero, tratamiento, desenlace, censura (Study design)
   adjustment/        propensity score, pesos, balance, positividad          (Confounding adjustment)

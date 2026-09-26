@@ -14,6 +14,7 @@ import numpy as np
 import pandas as pd
 
 from ttf.audit import CRITICAL, INFORMATION, WARNING, Issue
+from ttf.i18n import tr
 from ttf.config import StudyConfig
 from ttf.design.cohort import CENTER, EVENT, TIME, TREAT, Y
 from ttf.adjustment.adjust import W
@@ -21,6 +22,8 @@ from ttf.outcome.cox import CoxResult, fit_cox
 from ttf.outcome.effects import binary_effect, continuous_effect
 from ttf.outcome.ph import PHTest, ph_test
 from ttf.outcome.survival import KMResult, RMSTDifference, kaplan_meier, reverse_km_median_followup, rmst_difference
+
+_UNIT_ES = {"days": "días", "weeks": "semanas", "months": "meses", "years": "años"}
 
 
 @dataclass
@@ -81,25 +84,30 @@ def analyze_survival(df: pd.DataFrame, config: StudyConfig) -> SurvivalAnalysis:
     ev_t, ev_c = int(event[a == 1].sum()), int(event[a == 0].sum())
     th = config.thresholds
     if ev_t + ev_c == 0:
-        issues.append(Issue(CRITICAL, "SURV_NO_EVENTS", "survival", "There are no events; survival effects cannot be estimated."))
+        issues.append(Issue(CRITICAL, "SURV_NO_EVENTS", "survival", tr("There are no events; survival effects cannot be estimated.",
+                                                                              "No hay eventos; no pueden estimarse efectos sobre la supervivencia.")))
     elif min(ev_t, ev_c) == 0:
         issues.append(Issue(CRITICAL, "SURV_NO_EVENTS_GROUP", "survival",
-                            f"One strategy has no events (treatment {ev_t}, comparator {ev_c}); the hazard ratio is not estimable."))
+                            tr(f"One strategy has no events (treatment {ev_t}, comparator {ev_c}); the hazard ratio is not estimable.",
+                               f"Una estrategia no tiene eventos (tratamiento {ev_t}, comparador {ev_c}); el hazard ratio no es estimable.")))
     else:
         if ev_t + ev_c < th.min_events_total:
-            issues.append(Issue(WARNING, "SURV_FEW_EVENTS", "survival", f"Only {ev_t + ev_c} events in total; estimates are imprecise."))
+            issues.append(Issue(WARNING, "SURV_FEW_EVENTS", "survival", tr(f"Only {ev_t + ev_c} events in total; estimates are imprecise.",
+                                                                                 f"Solo {ev_t + ev_c} eventos en total; las estimaciones son imprecisas.")))
         if min(ev_t, ev_c) < th.min_events_per_group:
             issues.append(Issue(WARNING, "SURV_FEW_EVENTS_GROUP", "survival",
-                                f"Few events in one strategy (treatment {ev_t}, comparator {ev_c})."))
+                                tr(f"Few events in one strategy (treatment {ev_t}, comparator {ev_c}).",
+                                   f"Pocos eventos en una estrategia (tratamiento {ev_t}, comparador {ev_c}).")))
     if (1 - event).sum() == 0:
-        issues.append(Issue(INFORMATION, "SURV_NO_CENSORING", "survival", "No participant was censored."))
+        issues.append(Issue(INFORMATION, "SURV_NO_CENSORING", "survival", tr("No participant was censored.", "Ningún participante fue censurado.")))
     cox = cox_u = ph = None
     strata = None
     if sc.stratify_by_center:
         if CENTER in df:
             strata = df[CENTER].to_numpy()
         else:
-            issues.append(Issue(WARNING, "SURV_NO_CENTER", "survival", "Stratification by center requested but no center variable is defined."))
+            issues.append(Issue(WARNING, "SURV_NO_CENTER", "survival", tr("Stratification by center requested but no center variable is defined.",
+                                                                              "Se solicitó estratificar por centro, pero no hay una variable de centro definida.")))
     cluster = None
     if sc.cluster_by_center:
         if CENTER in df:
@@ -107,13 +115,18 @@ def analyze_survival(df: pd.DataFrame, config: StudyConfig) -> SurvivalAnalysis:
             n_cl = int(pd.Series(cluster).nunique())
             if n_cl < 30:
                 issues.append(Issue(WARNING, "CENTER_CLUSTER_FEW", "survival",
-                                    f"Cluster-robust variance with only {n_cl} centers.",
-                                    detail="With few clusters the sandwich estimator tends to underestimate the variance.",
-                                    recommendation="Interpret clustered confidence intervals with caution and compare them with "
-                                                   "the subject-level robust variance and with the Cox model stratified by center."))
+                                    tr(f"Cluster-robust variance with only {n_cl} centers.",
+                                       f"Varianza robusta agrupada con solo {n_cl} centros."),
+                                    detail=tr("With few clusters the sandwich estimator tends to underestimate the variance.",
+                                              "Con pocos conglomerados, el estimador sándwich tiende a subestimar la varianza."),
+                                    recommendation=tr("Interpret clustered confidence intervals with caution and compare them with "
+                                                      "the subject-level robust variance and with the Cox model stratified by center.",
+                                                      "Interprete con cautela los intervalos de confianza agrupados y compárelos con la varianza "
+                                                      "robusta individual y con el modelo de Cox estratificado por centro.")))
         else:
             issues.append(Issue(WARNING, "SURV_NO_CENTER", "survival",
-                                "Clustering by center requested but no center variable is defined."))
+                                tr("Clustering by center requested but no center variable is defined.",
+                                   "Se solicitó agrupar por centro, pero no hay una variable de centro definida.")))
     if min(ev_t, ev_c) > 0:
         cox = fit_cox(time, event, a, weights=w if weighted else None, strata=strata, cluster=cluster, names=["treatment"],
                       ties=sc.ties, robust=True, conf_level=cl)
@@ -125,11 +138,15 @@ def analyze_survival(df: pd.DataFrame, config: StudyConfig) -> SurvivalAnalysis:
             ph = ph_test(cox, sc.ph_transform)
             if ph.global_p < th.ph_alpha:
                 issues.append(Issue(WARNING, "PH_VIOLATION", "survival",
-                                    f"Evidence against proportional hazards (Grambsch-Therneau test p = {ph.global_p:.3g}).",
-                                    detail="The hazard ratio then summarises a time-varying effect with weights that depend on the censoring pattern.",
-                                    recommendation="Interpret the hazard ratio with caution and give priority to survival curves and RMST differences."))
+                                    tr(f"Evidence against proportional hazards (Grambsch-Therneau test p = {ph.global_p:.3g}).",
+                                       f"Evidencia en contra de los riesgos proporcionales (prueba de Grambsch-Therneau, p = {ph.global_p:.3g})."),
+                                    detail=tr("The hazard ratio then summarises a time-varying effect with weights that depend on the censoring pattern.",
+                                              "En ese caso, el hazard ratio resume un efecto que varía en el tiempo con pesos que dependen del patrón de censura."),
+                                    recommendation=tr("Interpret the hazard ratio with caution and give priority to survival curves and RMST differences.",
+                                                      "Interprete el hazard ratio con cautela y dé prioridad a las curvas de supervivencia y a las diferencias de RMST.")))
         except Exception as exc:  # pragma: no cover
-            issues.append(Issue(WARNING, "PH_TEST_FAILED", "survival", f"Proportional hazards test could not be computed: {exc}"))
+            issues.append(Issue(WARNING, "PH_TEST_FAILED", "survival", tr(f"Proportional hazards test could not be computed: {exc}",
+                                                                                   f"No pudo calcularse la prueba de riesgos proporcionales: {exc}")))
     # RMST
     rm, rm_u = [], []
     max_t, max_c = float(time[a == 1].max()), float(time[a == 0].max())
@@ -138,9 +155,12 @@ def analyze_survival(df: pd.DataFrame, config: StudyConfig) -> SurvivalAnalysis:
             continue
         if tau > min(max_t, max_c):
             issues.append(Issue(CRITICAL if tau == config.horizon.primary_tau else WARNING, "RMST_TAU_TOO_LARGE", "survival",
-                                f"τ = {tau:g} exceeds the maximum follow-up of one strategy (treatment {max_t:.1f}, comparator {max_c:.1f}); "
-                                "the RMST is not identifiable beyond the last observation.",
-                                recommendation=f"Choose τ ≤ {min(max_t, max_c):.1f} {config.outcome.time_unit}."))
+                                tr(f"τ = {tau:g} exceeds the maximum follow-up of one strategy (treatment {max_t:.1f}, comparator {max_c:.1f}); "
+                                   "the RMST is not identifiable beyond the last observation.",
+                                   f"τ = {tau:g} supera el seguimiento máximo de una estrategia (tratamiento {max_t:.1f}, comparador {max_c:.1f}); "
+                                   "el RMST no es identificable más allá de la última observación."),
+                                recommendation=tr(f"Choose τ ≤ {min(max_t, max_c):.1f} {config.outcome.time_unit}.",
+                                                  f"Elija τ ≤ {min(max_t, max_c):.1f} {_UNIT_ES.get(config.outcome.time_unit, config.outcome.time_unit)}.")))
             continue
         rm.append(rmst_difference(time, event, a, tau, w if weighted else None, cl, cluster))
         rm_u.append(rmst_difference(time, event, a, tau, None, cl, cluster))
@@ -202,6 +222,7 @@ def analyze_point_outcome(df: pd.DataFrame, config: StudyConfig) -> PointOutcome
     if config.outcome.type == "binary":
         issues = []
         if y[a == 1].sum() == 0 or y[a == 0].sum() == 0:
-            issues.append(Issue(WARNING, "BIN_NO_EVENTS_GROUP", "survival", "One strategy has no outcome events; ratio measures are not estimable."))
+            issues.append(Issue(WARNING, "BIN_NO_EVENTS_GROUP", "survival", tr("One strategy has no outcome events; ratio measures are not estimable.",
+                                                                                     "Una estrategia no tiene eventos del desenlace; las medidas de razón no son estimables.")))
         return PointOutcomeAnalysis("binary", binary_effect(y, a, w if weighted else None, cl), binary_effect(y, a, None, cl), issues)
     return PointOutcomeAnalysis("continuous", continuous_effect(y, a, w if weighted else None, cl), continuous_effect(y, a, None, cl))

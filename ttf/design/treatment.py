@@ -9,6 +9,7 @@ import numpy as np
 import pandas as pd
 
 from ttf.audit import CRITICAL, INFORMATION, WARNING, Issue
+from ttf.i18n import tr
 from ttf.config import TreatmentConfig, ValidationThresholds
 
 
@@ -69,15 +70,18 @@ def summarize_treatment(df: pd.DataFrame, cfg: TreatmentConfig,
                         th: ValidationThresholds = ValidationThresholds()) -> TreatmentSummary:
     issues: list[Issue] = []
     if not cfg.variable or cfg.variable not in df.columns:
-        issues.append(Issue(CRITICAL, "TRT_UNDEFINED", "treatment", "The treatment variable is not defined."))
+        issues.append(Issue(CRITICAL, "TRT_UNDEFINED", "treatment", tr("The treatment variable is not defined.",
+                                                                        "La variable de tratamiento no está definida.")))
         return TreatmentSummary(0, 0, 0, 0, issues)
     if cfg.treated_level is None or cfg.comparator_level is None:
         issues.append(Issue(CRITICAL, "TRT_LEVELS_UNDEFINED", "treatment",
-                            "The treatment and comparator categories must both be defined."))
+                            tr("The treatment and comparator categories must both be defined.",
+                               "Deben definirse tanto la categoría de tratamiento como la de comparación.")))
         return TreatmentSummary(0, 0, 0, 0, issues)
     if str(cfg.treated_level) == str(cfg.comparator_level):
         issues.append(Issue(CRITICAL, "TRT_SAME_LEVEL", "treatment",
-                            "The treatment and comparator categories are identical."))
+                            tr("The treatment and comparator categories are identical.",
+                               "Las categorías de tratamiento y de comparación son idénticas.")))
     a = treatment_indicator(df, cfg)
     n1 = int((a == 1).sum())
     n0 = int((a == 0).sum())
@@ -85,24 +89,32 @@ def summarize_treatment(df: pd.DataFrame, cfg: TreatmentConfig,
     n_other = int(len(df) - n1 - n0 - n_missing)
     if n1 == 0 or n0 == 0:
         issues.append(Issue(CRITICAL, "TRT_EMPTY_GROUP", "treatment",
-                            f"One strategy has no participants (treatment n={n1}, comparator n={n0})."))
+                            tr(f"One strategy has no participants (treatment n={n1}, comparator n={n0}).",
+                               f"Una estrategia no tiene participantes (tratamiento n={n1}, comparador n={n0}).")))
     else:
         if min(n1, n0) < th.min_group_size:
             issues.append(Issue(WARNING, "TRT_SMALL_GROUP", "treatment",
-                                f"Small group size (treatment n={n1}, comparator n={n0}); estimates may be unstable.",
-                                recommendation="Consider whether the target trial is feasible with the available data."))
+                                tr(f"Small group size (treatment n={n1}, comparator n={n0}); estimates may be unstable.",
+                                   f"Tamaño de grupo pequeño (tratamiento n={n1}, comparador n={n0}); las estimaciones pueden ser inestables."),
+                                recommendation=tr("Consider whether the target trial is feasible with the available data.",
+                                                  "Evalúe si el ensayo objetivo es factible con los datos disponibles.")))
         ratio = max(n1, n0) / min(n1, n0)
         if ratio > th.group_ratio_warning:
             issues.append(Issue(WARNING, "TRT_IMBALANCED_GROUPS", "treatment",
-                                f"Marked disproportion between groups (ratio {ratio:.1f}:1).",
-                                recommendation="Inspect positivity carefully; extreme weights are more likely."))
+                                tr(f"Marked disproportion between groups (ratio {ratio:.1f}:1).",
+                                   f"Marcada desproporción entre los grupos (razón {ratio:.1f}:1)."),
+                                recommendation=tr("Inspect positivity carefully; extreme weights are more likely.",
+                                                  "Revise con cuidado la positividad; los pesos extremos son más probables.")))
     if n_other:
         issues.append(Issue(INFORMATION, "TRT_OTHER_LEVELS", "treatment",
-                            f"{n_other} eligible participants received other strategies and are excluded from this comparison.",
+                            tr(f"{n_other} eligible participants received other strategies and are excluded from this comparison.",
+                               f"{n_other} participantes elegibles recibieron otras estrategias y quedan fuera de esta comparación."),
                             n_affected=n_other))
     if n_missing:
         issues.append(Issue(WARNING, "TRT_MISSING", "treatment",
-                            f"{n_missing} eligible participants have missing treatment information and are excluded.",
-                            recommendation="Missing treatment status may introduce selection bias; document the reason.",
+                            tr(f"{n_missing} eligible participants have missing treatment information and are excluded.",
+                               f"{n_missing} participantes elegibles no tienen información de tratamiento y se excluyen."),
+                            recommendation=tr("Missing treatment status may introduce selection bias; document the reason.",
+                                              "La ausencia del estado de tratamiento puede introducir sesgo de selección; documente el motivo."),
                             n_affected=n_missing))
     return TreatmentSummary(n1, n0, n_other, n_missing, issues)

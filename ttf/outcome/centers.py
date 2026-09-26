@@ -21,6 +21,7 @@ import pandas as pd
 from scipy import stats
 
 from ttf.audit import INFORMATION, WARNING, Issue
+from ttf.i18n import tr
 from ttf.config import StudyConfig
 from ttf.design.cohort import CENTER, EVENT, TIME, TREAT
 from ttf.adjustment.adjust import W
@@ -170,14 +171,21 @@ def center_effects(df: pd.DataFrame, config: StudyConfig) -> Optional[CenterEffe
     n_not = int((~tab["estimable"]).sum())
     if n_not:
         issues.append(Issue(INFORMATION, "CENTER_HR_NOT_ESTIMABLE", "survival",
-                            f"The hazard ratio could not be estimated in {n_not} centers "
-                            f"({', '.join(tab.loc[~tab['estimable'], 'center'])}).",
-                            recommendation="These centers are excluded from the heterogeneity analysis."))
+                            tr(f"The hazard ratio could not be estimated in {n_not} centers "
+                               f"({', '.join(tab.loc[~tab['estimable'], 'center'])}).",
+                               f"El hazard ratio no pudo estimarse en {n_not} centros ({', '.join(tab.loc[~tab['estimable'], 'center'])})."),
+                            recommendation=tr("These centers are excluded from the heterogeneity analysis.",
+                                              "Estos centros se excluyen del análisis de heterogeneidad.")))
     if len(est) >= 2 and het["p_value"] < 0.05:
         issues.append(Issue(WARNING, "CENTER_HETEROGENEITY", "survival",
-                            f"Heterogeneity of the hazard ratio between centers (Q = {het['Q']:.2f}, df = {het['df']}, "
-                            f"p = {het['p_value']:.3g}, I² = {het['I2']:.0f}%).",
-                            detail="Exploratory analysis with low power; differences may reflect case mix, practice or chance.",
-                            recommendation="Examine center characteristics and consider whether a common effect is plausible."))
-    note = "Center-specific models use the weights of the primary propensity score model."
+                            tr(f"Heterogeneity of the hazard ratio between centers (Q = {het['Q']:.2f}, df = {het['df']}, "
+                               f"p = {het['p_value']:.3g}, I² = {het['I2']:.0f}%).",
+                               f"Heterogeneidad del hazard ratio entre centros (Q = {het['Q']:.2f}, gl = {het['df']}, "
+                               f"p = {het['p_value']:.3g}, I² = {het['I2']:.0f}%)."),
+                            detail=tr("Exploratory analysis with low power; differences may reflect case mix, practice or chance.",
+                                      "Análisis exploratorio con baja potencia; las diferencias pueden reflejar la casuística, la práctica o el azar."),
+                            recommendation=tr("Examine center characteristics and consider whether a common effect is plausible.",
+                                              "Examine las características de los centros y valore si es plausible un efecto común.")))
+    note = tr("Center-specific models use the weights of the primary propensity score model.",
+              "Los modelos por centro usan los pesos del modelo de propensity score principal.")
     return CenterEffects(tab, strat, pooled, het, inter, weighted, note, issues)

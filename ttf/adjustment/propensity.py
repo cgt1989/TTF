@@ -16,6 +16,9 @@ import pandas as pd
 from scipy import stats
 
 from ttf.config import CovariateSpec
+from ttf.i18n import tr
+
+_NOT_CONVERGED = tr("The propensity score model did not converge.", "El modelo de propensity score no convergió.")
 
 MISSING_LEVEL = "Missing"
 
@@ -186,7 +189,8 @@ def fit_logistic_ps(a: pd.Series, design: DesignMatrix, conf_level: float = 0.95
                 keep.append(c)
             else:
                 dropped.append(c)
-                warn.append(f"Column '{c}' is collinear with other covariates and was removed.")
+                warn.append(tr(f"Column '{c}' is collinear with other covariates and was removed.",
+                               f"La columna '{c}' es colineal con otras covariables y se eliminó."))
         Xc = Xc[keep]
     y = a.astype(float).to_numpy()
     with warnings.catch_warnings(record=True) as caught:
@@ -200,12 +204,14 @@ def fit_logistic_ps(a: pd.Series, design: DesignMatrix, conf_level: float = 0.95
     for w in caught:
         msg = str(w.message)
         if "separation" in msg.lower():
-            warn.append("Perfect or quasi-complete separation detected: some covariate pattern predicts treatment "
-                        "perfectly (positivity violation).")
+            warn.append(tr("Perfect or quasi-complete separation detected: some covariate pattern predicts treatment "
+                           "perfectly (positivity violation).",
+                           "Se detectó separación completa o cuasi completa: algún patrón de covariables predice perfectamente el "
+                           "tratamiento (violación de la positividad)."))
         elif "converge" in msg.lower():
-            warn.append("The propensity score model did not converge.")
+            warn.append(_NOT_CONVERGED)
     if not converged:
-        warn.append("The propensity score model did not converge.")
+        warn.append(_NOT_CONVERGED)
     params = np.asarray(res.params)
     bse = np.asarray(res.bse)
     z = stats.norm.ppf(0.5 + conf_level / 2)
