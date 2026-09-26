@@ -58,7 +58,8 @@ def svg(size: int = 256) -> str:
     return "".join(parts)
 
 
-def draw_png(path: str, size: int = 256) -> str:
+def draw_png(path: str, size: int = 256, weight: float = 1.0) -> str:
+    """Render the icon as PNG. ``weight`` thickens strokes for very small sizes."""
     import matplotlib
 
     matplotlib.use("Agg")
@@ -70,7 +71,7 @@ def draw_png(path: str, size: int = 256) -> str:
     ax.set_xlim(0, 100)
     ax.set_ylim(100, 0)
     ax.set_axis_off()
-    scale = size / 100 * 0.72  # stroke width in points per canvas unit
+    scale = size / 100 * 0.72 * weight  # stroke width in points per canvas unit
     ax.add_patch(FancyBboxPatch((3 + 8.5, 3 + 8.5), 94 - 17, 94 - 17, boxstyle="round,pad=8.5", fc=PAPER, ec=INK, lw=3.2 * scale))
     for x0, y_top, w, h, rising in PANELS:
         sw = (1.2 + 0.035 * w) * scale
@@ -79,7 +80,7 @@ def draw_png(path: str, size: int = 256) -> str:
         for poly, col in _curves(x0, y_top, w, h, rising):
             xs, ys = zip(*poly)
             ax.plot(xs, ys, color=col, lw=sw * 1.05, solid_capstyle="round", solid_joinstyle="round")
-    ax.text(77, 87, "TTF", ha="center", va="baseline", fontsize=17 * scale * 1.0, fontweight="bold", color=INK,
+    ax.text(77, 87, "TTF", ha="center", va="baseline", fontsize=17 * size / 100 * 0.72, fontweight="bold", color=INK,
             family="DejaVu Sans")
     fig.savefig(path, dpi=100, transparent=True)
     plt.close(fig)
@@ -90,12 +91,70 @@ def asset_path(name: str) -> str:
     return os.path.join(os.path.dirname(__file__), "assets", name)
 
 
+ICO_SIZES = (16, 24, 32, 48, 64, 128, 256)
+
+
+def draw_ico(path: str) -> str:
+    """Windows icon with every standard size. Small sizes use thicker strokes to stay legible."""
+    import tempfile
+
+    from PIL import Image
+
+    frames = []
+    with tempfile.TemporaryDirectory() as tmp:
+        for s in ICO_SIZES:
+            weight = {16: 2.4, 24: 1.9, 32: 1.5, 48: 1.2}.get(s, 1.0)
+            src = os.path.join(tmp, f"icon_{s}.png")
+            draw_png(src, 8 * s, weight)  # render large, then downsample for anti-aliasing
+            frames.append(Image.open(src).convert("RGBA").resize((s, s), Image.LANCZOS))
+    frames[-1].save(path, format="ICO", sizes=[(s, s) for s in ICO_SIZES], append_images=frames[:-1])
+    return path
+
+
+def _font(size: int, bold: bool = False):
+    from PIL import ImageFont
+
+    import matplotlib
+
+    name = "DejaVuSans-Bold.ttf" if bold else "DejaVuSans.ttf"
+    path = os.path.join(matplotlib.get_data_path(), "fonts", "ttf", name)
+    try:
+        return ImageFont.truetype(path, size)
+    except OSError:
+        return ImageFont.load_default()
+
+
+def draw_splash(path: str) -> str:
+    """Loading image shown by the executable while it unpacks."""
+    from PIL import Image, ImageDraw
+
+    from ttf.version import APP_ACRONYM, APP_NAME, __version__
+
+    w, h = 520, 260
+    img = Image.new("RGB", (w, h), "#16324f")
+    d = ImageDraw.Draw(img)
+    icon_path = asset_path("ttf_icon_96.png")
+    if not os.path.exists(icon_path):
+        draw_png(icon_path, 96)
+    icon = Image.open(icon_path).convert("RGBA")
+    img.paste(icon, (34, (h - 96) // 2 - 16), icon)
+    d.text((154, 62), APP_ACRONYM, font=_font(44, True), fill="#ffffff")
+    d.text((156, 118), APP_NAME, font=_font(17), fill="#dbe6f2")
+    d.text((156, 146), f"versión {__version__}", font=_font(13), fill="#a9bfd8")
+    d.text((34, h - 40), "Iniciando la aplicación...", font=_font(13), fill="#a9bfd8")
+    img.save(path)
+    return path
+
+
 def write_assets() -> None:
     os.makedirs(os.path.dirname(asset_path("x")), exist_ok=True)
     with open(asset_path("ttf_icon.svg"), "w", encoding="utf-8") as fh:
         fh.write(svg())
     draw_png(asset_path("ttf_icon.png"), 256)
     draw_png(asset_path("ttf_favicon.png"), 64)
+    draw_png(asset_path("ttf_icon_96.png"), 96)
+    draw_ico(asset_path("ttf_icon.ico"))
+    draw_splash(asset_path("ttf_splash.png"))
 
 
 if __name__ == "__main__":
