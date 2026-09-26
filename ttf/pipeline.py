@@ -86,6 +86,9 @@ class AnalysisResult:
     sensitivity: Optional[pd.DataFrame] = None
     sensitivity_issues: list[Issue] = field(default_factory=list)
     centers: Optional[pd.DataFrame] = None
+    center_curves: Optional[object] = None
+    center_effects: Optional[object] = None
+    multiverse: Optional[object] = None
 
     @property
     def cohort(self) -> Cohort:
@@ -128,7 +131,9 @@ def software_versions() -> dict:
 
 def run_analysis(df: pd.DataFrame, config: StudyConfig, run_bootstrap: Optional[bool] = None,
                  run_sensitivity: bool = True, raise_on_critical: bool = True,
-                 progress: Optional[Callable[[str, float], None]] = None) -> AnalysisResult:
+                 progress: Optional[Callable[[str, float], None]] = None,
+                 multiverse_result: Optional[object] = None) -> AnalysisResult:
+    """Run the complete analysis. ``multiverse_result`` reuses a multiverse already computed with this configuration."""
     started = _dt.datetime.now()
     report, core = validate(df, config)
     if report.blocked and raise_on_critical:
@@ -154,6 +159,21 @@ def run_analysis(df: pd.DataFrame, config: StudyConfig, run_bootstrap: Optional[
         result.bootstrap = bootstrap(core.cohort.data, config, codings, taus, progress=cb)
     if config.center.variable and CENTER in core.cohort.data:
         result.centers = center_table(core, config)
+        if config.outcome.type == "time_to_event" and core.adjustment is not None:
+            from ttf.outcome.centers import center_curves, center_effects
+
+            result.center_curves = center_curves(core.adjustment.data, config)
+            result.center_effects = center_effects(core.adjustment.data, config)
+            if result.center_effects is not None:
+                result.sensitivity_issues.extend(result.center_effects.issues)
+    if config.multiverse.enabled and config.outcome.type == "time_to_event":
+        from ttf.multiverse import run_multiverse
+
+        if multiverse_result is not None:
+            result.multiverse = multiverse_result
+        else:
+            cb = (lambda f: progress("multiverse", f)) if progress else None
+            result.multiverse = run_multiverse(df, config, progress=cb)
     if run_sensitivity and config.sensitivity.analyses:
         from ttf.sensitivity import run_sensitivity_analyses
 
@@ -276,4 +296,8 @@ def results_to_dict(res: AnalysisResult) -> dict:
         out["sensitivity"] = _df(res.sensitivity)
     if res.centers is not None:
         out["centers"] = _df(res.centers)
+    if res.center_effects is not None:
+        out["center_effects"] = res.center_effects.to_dict()
+    if res.multiverse is not None:
+        out["multiverse"] = res.multiverse.to_dict()
     return _to_jsonable(out)

@@ -76,7 +76,23 @@ Capturas de la interfaz con los datos de demostración: [docs/screenshots](docs/
 | 11 | Sensitivity analysis | Métodos alternativos, truncamiento, *trimming*, especificación del PS, horizontes, subgrupos exploratorios y análisis por centro |
 | 12 | Report | Análisis final, informe automático (español o inglés), lista TARGET, configuración, resultados y scripts |
 
+| 11b | Multiverse (opcional) | Multiverso de ensayos objetivo: variación conjunta de decisiones metodológicas y curva de especificación |
+
 La barra lateral indica el estado de cada etapa (✓ completada, ⚠ advertencia, ✕ error, ○ pendiente). Las etapas se pueden revisar en cualquier orden sin perder la configuración.
+
+## Datos multicéntricos
+
+Al definir la variable centro (paso 11), TTF ofrece:
+
+* Descripción por centro (tamaño, proporción en cada estrategia, eventos y seguimiento) con alertas para centros pequeños, con pocos eventos o con una sola estrategia.
+* Curvas de Kaplan-Meier y de hazard acumulado de Nelson-Aalen por centro y estrategia, sin ponderar y ponderadas.
+* Hazard ratio por centro (Cox ponderado dentro de cada centro) con forest plot, Q de Cochran, I² y prueba de interacción tratamiento × centro en un modelo estratificado, identificados como exploratorios.
+* Cox estratificado por centro y errores estándar agrupados por centro (con advertencia cuando hay menos de 30 centros).
+* Análisis de sensibilidad excluyendo un centro cada vez o restringidos a determinados centros.
+
+## Multiverso de ensayos objetivo (opcional)
+
+El paso 11b permite variar conjuntamente decisiones metodológicas defendibles: método de ponderación, truncamiento, *trimming*, covariables opcionales, criterios de elegibilidad opcionales, manejo de datos faltantes, horizonte temporal y estratificación por centro. Cada combinación se analiza con el proceso completo y los resultados se muestran como una curva de especificación, junto con la distribución de los hazard ratios, la proporción de especificaciones cuyo intervalo excluye el valor nulo, el cociente entre la varianza atribuible a las especificaciones y la varianza muestral, y el cambio promedio del log hazard ratio asociado a cada decisión. El multiverso describe la dependencia del resultado respecto de las decisiones analíticas; no es una prueba de hipótesis ni se usa para elegir una especificación.
 
 ## Principios metodológicos incorporados
 
@@ -97,7 +113,9 @@ Los estimadores se implementaron de forma transparente en `ttf/outcome` y se con
 * RMST sin ponderar idéntico a la fórmula de `survRM2`.
 * El script R exportado reproduce el HR, su IC, la prueba de riesgos proporcionales y las diferencias de RMST del motor de la aplicación (`tests/test_pipeline.py`).
 
-El do-file de Stata sigue los mismos pasos, pero no se ejecutó en el entorno de pruebas.
+* Hazard acumulado de Nelson-Aalen (con y sin pesos), Cox con errores agrupados por centro, hazard ratios por centro, Q de Cochran, I² y prueba de interacción tratamiento × centro: idénticos a R.
+
+El do-file de Stata sigue los mismos pasos, pero no se ejecutó en el entorno de pruebas. El multiverso se reproduce con el script de Python.
 
 ## Arquitectura
 
@@ -141,7 +159,10 @@ Carlos González-Torres, Eva Madrid, Jean-Gabriel Minonzio y Leonel Muñoz (Univ
 3. Cashin AG, Hansford HJ, Hernán MA, Swanson SA, Lee H, Jones MD, et al. Transparent reporting of observational studies emulating a target trial: the TARGET statement. JAMA. 2025;334(12):1084-93. doi:10.1001/jama.2025.13350
 4. Austin PC, Stuart EA. Moving towards best practice when using inverse probability of treatment weighting (IPTW) using the propensity score to estimate causal treatment effects in observational studies. Stat Med. 2015;34(28):3661-79. doi:10.1002/sim.6607
 5. Li F, Morgan KL, Zaslavsky AM. Balancing covariates via propensity score weighting. J Am Stat Assoc. 2018;113(521):390-400. doi:10.1080/01621459.2016.1260466
-6. Austin PC. Variance estimation when using inverse probability of treatment weighting (IPTW) with survival analysis. Stat Med. 2016;35(30):5642-55. doi:10.1002/sim.7084
-7. Royston P, Parmar MKB. Restricted mean survival time: an alternative to the hazard ratio for the design and analysis of randomized trials with a time-to-event outcome. BMC Med Res Methodol. 2013;13:152. doi:10.1186/1471-2288-13-152
+6. Steegen S, Tuerlinckx F, Gelman A, Vanpaemel W. Increasing transparency through a multiverse analysis. Perspect Psychol Sci. 2016;11(5):702-12. doi:10.1177/1745691616658637
+7. Simonsohn U, Simmons JP, Nelson LD. Specification curve analysis. Nat Hum Behav. 2020;4(11):1208-14. doi:10.1038/s41562-020-0912-z
+8. Ferguson EL, Zimmerman SC, Jiang C, Choi M, Meyers TJ, Hoffmann TJ, et al. Uncertainty in the estimated effects of statin initiation on risk of dementia: using a multiverse analysis to assess sources of variability. Eur J Epidemiol. 2025;40(4):407-17. doi:10.1007/s10654-025-01231-y
+9. Austin PC. Variance estimation when using inverse probability of treatment weighting (IPTW) with survival analysis. Stat Med. 2016;35(30):5642-55. doi:10.1002/sim.7084
+10. Royston P, Parmar MKB. Restricted mean survival time: an alternative to the hazard ratio for the design and analysis of randomized trials with a time-to-event outcome. BMC Med Res Methodol. 2013;13:152. doi:10.1186/1471-2288-13-152
 
 El informe automático incluye la lista completa de referencias citadas en cada análisis.

@@ -47,6 +47,7 @@ STEPS = [
     ("diagnostics", "9. Diagnostics"),
     ("survival", "10. Survival analysis"),
     ("sensitivity", "11. Sensitivity analysis"),
+    ("multiverse", "11b. Multiverse (optional)"),
     ("report", "12. Report"),
     ("dashboard", "Dashboard"),
 ]
@@ -128,6 +129,7 @@ def step_status(step: str) -> str:
         "diagnostics": True,
         "survival": True,
         "sensitivity": True,
+        "multiverse": True,
         "report": ss.result is not None,
     }
     if not required.get(step, True):
@@ -712,6 +714,9 @@ def page_survival():
     s.km_conf_type = c2.selectbox("KM confidence interval", ["log-log", "log", "plain"], index=["log-log", "log", "plain"].index(s.km_conf_type))
     s.ph_transform = c3.selectbox("PH test time transform", list(PH_TRANSFORMS), index=list(PH_TRANSFORMS).index(s.ph_transform))
     s.stratify_by_center = c4.checkbox("Cox stratified by center", s.stratify_by_center, disabled=not cfg().center.variable)
+    s.cluster_by_center = c4.checkbox("SE clustered by center", s.cluster_by_center, disabled=not cfg().center.variable,
+                                      help="Cluster-robust variance for the hazard ratio and the RMST difference. "
+                                           "Unreliable with few centers (a warning is shown below 30).")
     c1, c2, c3 = st.columns(3)
     s.variance = c1.radio("Confidence intervals", ["robust", "bootstrap"], index=["robust", "bootstrap"].index(s.variance),
                           format_func={"robust": "Robust (sandwich / influence function)", "bootstrap": "Robust + bootstrap re-estimating the PS"}.get)
@@ -771,7 +776,42 @@ def page_survival():
         st.caption("Interpretation: average difference in event-free time within the horizon τ.")
         st.dataframe(pd.DataFrame([r.to_dict() for r in sv.rmst]).round(3), hide_index=True, width="stretch")
     st.dataframe(sv.events.round(3), hide_index=True, width="stretch")
+    if cfg().center.variable and core.adjustment is not None:
+        render_centers(core)
     show_issues("survival", core)
+
+
+def render_centers(core):
+    from ttf.outcome.centers import center_curves, center_effects
+
+    st.markdown("### By center (exploratory)")
+    data = core.adjustment.data
+    cc = center_curves(data, cfg())
+    ce = center_effects(data, cfg())
+    if cc is None or ce is None:
+        st.info("Center analyses need a time-to-event outcome and a center variable (Step 11).")
+        return
+    c1, c2 = st.columns(2)
+    kind = c1.radio("Curves", ["km", "na"], horizontal=True,
+                    format_func={"km": "Kaplan-Meier", "na": "Nelson-Aalen cumulative hazard"}.get, key="center_kind")
+    weighted = c2.checkbox("Weighted", value=cfg().weighting.method != "none", disabled=cfg().weighting.method == "none",
+                           key="center_weighted")
+    fig(F.center_curves_plot(cc, kind, weighted, cfg().outcome.time_unit, "en", cfg().horizon.max_followup))
+    if ce.n_estimable:
+        fig(F.center_forest(ce))
+    h, it = ce.heterogeneity, ce.interaction
+    m = st.columns(4)
+    if ce.stratified:
+        metric(m[0], "HR stratified by center", f"{ce.stratified['HR']:.2f}",
+               f"95% CI {ce.stratified['lower']:.2f} to {ce.stratified['upper']:.2f}")
+    if h.get("k", 0) >= 2:
+        metric(m[1], "Cochran Q (p)", f"{h['Q']:.2f}", f"df {h['df']}, p = {T.fmt_p(h['p_value'])}")
+        m[2].metric("I²", f"{h['I2']:.0f}%")
+        metric(m[3], "Treatment × center interaction", T.fmt_p(it.get("p_value")), f"Wald χ² = {it.get('chisq', float('nan')):.2f}")
+    st.dataframe(ce.table.round(3), hide_index=True, width="stretch")
+    st.caption(ce.clustered_note + " Few centers imply low power: a non-significant heterogeneity test does not demonstrate homogeneity.")
+    for i in ce.issues:
+        (st.warning if i.severity == WARNING else st.info)(i.message)
 
 
 SENS_LABELS = {
@@ -863,6 +903,93 @@ def page_sensitivity():
             st.dataframe(center_table(core, cfg()).round(2), hide_index=True, width="stretch")
 
 
+def _mv_key() -> str:
+    c = cfg().copy()
+    c.multiverse.enabled = True
+    c.created_at = ""
+    c.report = type(c.report)()
+    c.sensitivity.analyses = []
+    return c.to_json() + str(c.data.sha256)
+
+
+def page_multiverse():
+    header("Step 11b · Multiverse of target trials (optional)",
+           "Vary defensible methodological decisions jointly and display every estimate as a specification curve. "
+           "It describes how much the effect depends on analytical choices; it is not a hypothesis test and must not be used "
+           "to pick a preferred specification.")
+    if ss.df is None:
+        return
+    mv = cfg().multiverse
+    mv.enabled = st.toggle("Include the multiverse in the final analysis and report", mv.enabled)
+    st.caption("An empty selection keeps a decision fixed at the value of the primary analysis; the primary analysis is always included.")
+    c1, c2 = st.columns(2)
+    wl = {k: v for k, v in WEIGHTING_METHOD_LABELS.items() if k in ("iptw", "stabilized_iptw", "overlap", "att", "none")}
+    mv.weighting_methods = c1.multiselect("Weighting methods (changing the method may change the estimand)", list(wl),
+                                          default=[x for x in mv.weighting_methods if x in wl], format_func=wl.get)
+    tl = {"none": "No truncation", "p1_99": "Percentiles 1 and 99", "p2.5_97.5": "Percentiles 2.5 and 97.5", "p5_95": "Percentiles 5 and 95"}
+    mv.truncations = c2.multiselect("Weight truncation", list(tl), default=[x for x in mv.truncations if x in tl], format_func=tl.get)
+    trim_opts = [0.0, 0.01, 0.025, 0.05, 0.1]
+    mv.trimming_levels = c1.multiselect("Symmetric PS trimming a (keep a ≤ PS ≤ 1 − a; 0 = none)", trim_opts,
+                                        default=[x for x in mv.trimming_levels if x in trim_opts])
+    ml = {"complete_case": "Complete-case", "missing_indicator": "Missing category"}
+    mv.missing_strategies = c2.multiselect("Missing covariate data", list(ml), default=[x for x in mv.missing_strategies if x in ml],
+                                           format_func=ml.get)
+    mv.optional_covariates = c1.multiselect("Optional covariates (included / excluded)", cfg().covariates.names,
+                                            default=[x for x in mv.optional_covariates if x in cfg().covariates.names])
+    crit = cfg().population.criteria
+    labels = {i: (c.label or f"{c.kind}: {c.variable} {c.operator} {c.value}") for i, c in enumerate(crit)}
+    mv.optional_criteria = c2.multiselect("Optional eligibility criteria (applied / not applied)", list(labels),
+                                          default=[i for i in mv.optional_criteria if i in labels], format_func=labels.get)
+    hz = c1.text_input(f"Alternative time horizons ({cfg().outcome.time_unit}, comma separated; 0 = full follow-up)",
+                       ", ".join(f"{x:g}" for x in mv.horizons))
+    try:
+        mv.horizons = [float(x) for x in hz.replace(";", ",").split(",") if x.strip()]
+    except ValueError:
+        c1.error("Horizons must be numeric.")
+    if cfg().center.variable:
+        mv.stratify_center = [True, False] if c2.checkbox("Cox stratified and not stratified by center", bool(mv.stratify_center)) else []
+    mv.max_specifications = int(c2.number_input("Maximum number of specifications (random sample above it)", 10, 5000,
+                                                int(mv.max_specifications), step=10))
+    from ttf.multiverse import dimensions, n_specifications, run_multiverse
+    n = n_specifications(cfg())
+    run_n = min(n, mv.max_specifications)
+    st.info(f"{len(dimensions(cfg()))} decisions vary; {n} possible specifications; {run_n} will be analysed "
+            f"(about {max(1, round(run_n * 0.3 / 60))} min).")
+    if cfg().outcome.type != "time_to_event":
+        st.warning("The multiverse is available for time-to-event outcomes.")
+        return
+    if st.button("Run multiverse", type="primary", disabled=n <= 1):
+        core = core_result()
+        if core is None or core.blocked:
+            st.error("The primary analysis has critical problems; resolve them first.")
+        else:
+            bar = st.progress(0.0, "Running specifications")
+            ss.multiverse_result = run_multiverse(ss.df, cfg(), progress=lambda f: bar.progress(min(f, 1.0), "Running specifications"))
+            ss.multiverse_key = _mv_key()
+            bar.empty()
+    r = ss.get("multiverse_result")
+    if r is None:
+        return
+    s = r.summary
+    m = st.columns(4)
+    m[0].metric("Specifications (estimable)", f"{s['n_specifications']} ({s['n_estimable']})")
+    if s.get("n_estimable"):
+        metric(m[1], "Median HR", f"{s['hr_median']:.2f}", f"IQR {s['hr_q1']:.2f} to {s['hr_q3']:.2f}; range {s['hr_min']:.2f} to {s['hr_max']:.2f}")
+        metric(m[2], "CI entirely below 1", f"{s['pct_ci_below_1']:.0f}%", f"includes 1: {s['pct_ci_includes_1']:.0f}%; above 1: {s['pct_ci_above_1']:.0f}%")
+        if "variance_ratio" in s:
+            metric(m[3], "Specification / sampling variance", f"{s['variance_ratio']:.2f}",
+                   "variance of log HR across specifications relative to the mean sampling variance")
+        fig(F.specification_curve(r))
+    for note in r.notes:
+        st.caption(note)
+    if len(r.influence):
+        st.markdown("#### Influence of each decision (descriptive)")
+        st.dataframe(r.influence.round(3), hide_index=True, width="stretch")
+    st.markdown("#### All specifications")
+    st.dataframe(r.table.round(4), hide_index=True, width="stretch")
+    st.download_button("Specifications (CSV)", r.table.to_csv(index=False), "ttf_multiverse.csv", "text/csv")
+
+
 def page_report():
     header("Step 12 · Report and reproducibility", "Final analysis, automated report and reproducible scripts.")
     if ss.df is None:
@@ -885,7 +1012,9 @@ def page_report():
         st.warning(f"{rep.counts()[WARNING]} warnings will be reported and considered in the interpretation.", icon="⚠")
     if st.button("Run final analysis", type="primary"):
         bar = st.progress(0.0, "Running")
-        ss.result = run_analysis(ss.df, cfg().stamp(), progress=lambda stage, f: bar.progress(min(f, 1.0), stage))
+        reuse = ss.get("multiverse_result") if ss.get("multiverse_key") == _mv_key() else None
+        ss.result = run_analysis(ss.df, cfg().stamp(), progress=lambda stage, f: bar.progress(min(f, 1.0), stage),
+                                 multiverse_result=reuse)
         bar.empty()
     res = ss.result
     if res is None:
@@ -965,6 +1094,13 @@ def page_dashboard():
         c[2].metric("Proportional hazards (p)", T.fmt_p(dg["ph_global_p"]))
     v = d["validation"]
     c[3].metric("Critical / warnings / info", f"{v['Critical']} / {v['Warning']} / {v['Information']}")
+    if res.multiverse is not None and res.multiverse.summary.get("n_estimable"):
+        sm = res.multiverse.summary
+        st.markdown("#### Multiverse")
+        c = st.columns(3)
+        c[0].metric("Specifications", sm["n_estimable"])
+        metric(c[1], "HR range", f"{sm['hr_min']:.2f} to {sm['hr_max']:.2f}", f"median {sm['hr_median']:.2f}")
+        metric(c[2], "CI excludes 1", f"{sm['pct_ci_below_1'] + sm['pct_ci_above_1']:.0f}%")
     if res.survival is not None and res.survival.km_weighted:
         fig(F.km_plot(res.survival.km_weighted, u, None, None, None, cfg().horizon.max_followup, weighted=True))
 
@@ -972,7 +1108,7 @@ def page_dashboard():
 PAGES = {
     "data": page_data, "population": page_population, "time_zero": page_time_zero, "treatment": page_treatment,
     "outcome": page_outcome, "covariates": page_covariates, "propensity_score": page_ps, "weighting": page_weighting,
-    "diagnostics": page_diagnostics, "survival": page_survival, "sensitivity": page_sensitivity, "report": page_report,
+    "diagnostics": page_diagnostics, "survival": page_survival, "sensitivity": page_sensitivity, "multiverse": page_multiverse, "report": page_report,
     "dashboard": page_dashboard,
 }
 

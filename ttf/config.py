@@ -14,7 +14,7 @@ Mapping to the conceptual objects of the specification::
     ps_model              -> propensity_score
     weighting_method      -> weighting
     survival_model        -> survival
-    sensitivity_analysis  -> sensitivity
+    sensitivity_analysis  -> sensitivity, multiverse
 """
 
 from __future__ import annotations
@@ -253,6 +253,8 @@ class SurvivalConfig:
     km_conf_type: str = "log-log"
     ph_transform: str = "km"
     stratify_by_center: bool = False
+    #: Cluster-robust (sandwich) variance with the center as cluster, for Cox and RMST.
+    cluster_by_center: bool = False
 
 
 @dataclass
@@ -260,6 +262,31 @@ class CenterConfig:
     variable: Optional[str] = None
     min_participants: int = 20
     min_events: int = 5
+
+
+@dataclass
+class MultiverseConfig:
+    """Multiverse of target trials: methodological decisions varied jointly.
+
+    Each list holds the alternative values of one decision. An empty list keeps the decision fixed
+    at the value of the primary analysis, and the primary value is always part of the grid.
+    """
+
+    enabled: bool = False
+    weighting_methods: list[str] = field(default_factory=list)
+    truncations: list[str] = field(default_factory=list)
+    #: Symmetric propensity score trimming thresholds a (keep a <= PS <= 1 - a); 0 means no trimming.
+    trimming_levels: list[float] = field(default_factory=list)
+    #: Covariates that are included in some specifications and excluded in others.
+    optional_covariates: list[str] = field(default_factory=list)
+    #: Positions (0-based) of eligibility criteria that are applied in some specifications only.
+    optional_criteria: list[int] = field(default_factory=list)
+    missing_strategies: list[str] = field(default_factory=list)
+    #: Maximum follow-up alternatives in the analysis time unit; 0 means no truncation.
+    horizons: list[float] = field(default_factory=list)
+    stratify_center: list[bool] = field(default_factory=list)
+    max_specifications: int = 300
+    seed: int = 20240101
 
 
 @dataclass
@@ -319,6 +346,7 @@ class StudyConfig:
     survival: SurvivalConfig = field(default_factory=SurvivalConfig)
     center: CenterConfig = field(default_factory=CenterConfig)
     sensitivity: SensitivityConfig = field(default_factory=SensitivityConfig)
+    multiverse: MultiverseConfig = field(default_factory=MultiverseConfig)
     report: ReportConfig = field(default_factory=ReportConfig)
     thresholds: ValidationThresholds = field(default_factory=ValidationThresholds)
 
