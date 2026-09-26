@@ -7,3 +7,4 @@ dist/
 .venv/
 outputs/
 .streamlit/secrets.toml
+packaging/version_info.txt
