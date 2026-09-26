@@ -14,8 +14,13 @@ El PS se estima con regresión logística (`statsmodels.GLM`, familia binomial).
 | IPTW estabilizada | P(A=1)/e | P(A=0)/(1 - e) | ATE |
 | Pesos ATT | 1 | e/(1 - e) | ATT |
 | Solapamiento | 1 - e | e | ATO |
+| Emparejamiento (PSM) | 1 si está emparejado | Σ 1/k de sus conjuntos | ATT (tratados emparejados) |
 
 El truncamiento limita los pesos a percentiles de su distribución (interpolación lineal, tipo 7 de R). El *trimming* excluye participantes con PS fuera de un intervalo y modifica la población objetivo; el PS no se reestima tras la exclusión.
+
+## Emparejamiento por propensity score
+
+Emparejamiento voraz del vecino más cercano sobre el logit del PS. Caliper = c × DE combinada del logit, con DE combinada = sqrt((s1² + s0²)/2); c = 0,2 por defecto (Austin, 2011) y sin caliper si c no se define. Los tratados se procesan por PS decreciente (o creciente, o en el orden de los datos), con empates según el orden de las filas; para cada uno se eligen hasta k comparadores disponibles dentro del caliper, del más cercano al más lejano (empates según el orden de las filas). Sin reemplazo, cada comparador se usa una sola vez. Pesos: 1 para los tratados emparejados, Σ 1/k_s sobre los conjuntos s de cada comparador y 0 para los no emparejados. El balance "antes" usa toda la cohorte; el "después", los pesos del emparejamiento con el denominador del ATT (DE de los tratados). Las curvas ponderadas, el Cox y el RMST ajustados usan solo los participantes con peso positivo; sin reemplazo, la varianza robusta del Cox y del RMST se agrupa por conjunto emparejado (equivale a `coxph(..., weights, cluster = conjunto)`). El truncamiento no se aplica al emparejamiento. El bootstrap repite la estimación del PS y el emparejamiento en cada réplica.
 
 ## Balance y positividad
 

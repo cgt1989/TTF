@@ -37,7 +37,9 @@ def compute_weights(a: np.ndarray, ps: np.ndarray, method: str) -> np.ndarray:
         return a * (1 - e) + (1 - a) * e
     if method == "none":
         return np.ones_like(a)
-    if method in ("matching", "ipwra", "aipw"):
+    if method == "matching":
+        raise ValueError("Matching weights are produced by ttf.adjustment.matching.match_on_ps.")
+    if method in ("ipwra", "aipw"):
         raise NotImplementedError(f"The '{method}' method is planned for a future version.")
     raise ValueError(f"Unknown weighting method: {method}")
 

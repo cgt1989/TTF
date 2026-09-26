@@ -44,6 +44,16 @@ REFERENCES = {
     "ferguson2025": "Ferguson EL, Zimmerman SC, Jiang C, Choi M, Meyers TJ, Hoffmann TJ, et al. Uncertainty in the estimated effects of "
                     "statin initiation on risk of dementia: using a multiverse analysis to assess sources of variability. "
                     "Eur J Epidemiol. 2025;40(4):407-17. doi:10.1007/s10654-025-01231-y",
+    "austin2011intro": "Austin PC. An introduction to propensity score methods for reducing the effects of confounding in observational "
+                       "studies. Multivariate Behav Res. 2011;46(3):399-424. doi:10.1080/00273171.2011.568786",
+    "stuart2010": "Stuart EA. Matching methods for causal inference: a review and a look forward. Stat Sci. 2010;25(1):1-21. "
+                  "doi:10.1214/09-STS313",
+    "austin2011cal": "Austin PC. Optimal caliper widths for propensity-score matching when estimating differences in means and "
+                     "differences in proportions in observational studies. Pharm Stat. 2011;10(2):150-61. doi:10.1002/pst.433",
+    "austin2014": "Austin PC. The use of propensity score methods with survival or time-to-event outcomes: reporting measures of effect "
+                  "similar to those used in randomized experiments. Stat Med. 2014;33(7):1242-58. doi:10.1002/sim.5984",
+    "austin2020": "Austin PC, Cafri G. Variance estimation when using propensity-score matching with replacement with survival or "
+                  "time-to-event outcomes. Stat Med. 2020;39(11):1623-40. doi:10.1002/sim.8502",
     "hernan2010": "Hernán MA. The hazards of hazard ratios. Epidemiology. 2010;21(1):13-5. doi:10.1097/EDE.0b013e3181c1ea43",
 }
 

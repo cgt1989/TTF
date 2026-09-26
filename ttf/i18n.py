@@ -108,7 +108,7 @@ HEADERS_ES = {
     "note": "Nota", "SE": "EE", "p1": "p1", "p2.5": "p2,5", "p5": "p5", "p25": "p25", "p75": "p75", "p95": "p95",
     "p97.5": "p97,5", "p99": "p99", "status_code": "Estado", "RMST_difference": "Diferencia de RMST", "analysis": "Análisis",
     "HR_lower": "HR (inf.)", "HR_upper": "HR (sup.)", "RMST_lower": "RMST (inf.)", "RMST_upper": "RMST (sup.)",
-    "RMST_tau": "τ RMST", "exploratory": "Exploratorio", "rmst_difference": "Diferencia de RMST",
+    "RMST_tau": "τ RMST", "n_matched": "n emparejados", "events_matched": "Eventos (emparejados)", "exploratory": "Exploratorio", "rmst_difference": "Diferencia de RMST",
 }
 
 #: Spanish rendering of frequent cell values of engine tables (exact matches only).
@@ -124,6 +124,8 @@ VALUES_ES = {
     "continuous": "continua", "binary": "binaria", "categorical": "categórica", "ordinal": "ordinal", "date": "fecha",
     "identifier": "identificador", "text": "texto", "baseline": "basal", "unknown": "desconocida",
     "post_baseline": "posterior al tiempo cero", "robust": "robusta", "bootstrap": "bootstrap",
+    "PS matching": "Emparejamiento por PS", "Stabilized IPTW": "IPTW estabilizada", "Overlap weighting": "Ponderación por solapamiento",
+    "ATT weighting": "Pesos ATT", "Unadjusted": "Sin ajustar", "None (crude)": "Ninguno (crudo)",
 }
 
 

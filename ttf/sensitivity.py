@@ -17,7 +17,7 @@ from ttf.i18n import tr
 from ttf.config import METHOD_ESTIMAND, Criterion, SensitivitySpec, StudyConfig
 
 WEIGHTING_LABELS = {"iptw": "IPTW", "stabilized_iptw": "Stabilized IPTW", "overlap": "Overlap weighting",
-                    "att": "ATT weighting", "none": "Unadjusted"}
+                    "att": "ATT weighting", "matching": "PS matching", "none": "Unadjusted"}
 
 
 def expand(spec: SensitivitySpec, config: StudyConfig, center_levels: Optional[list] = None) -> list[tuple[SensitivitySpec, StudyConfig]]:
