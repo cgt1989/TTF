@@ -24,7 +24,7 @@ from ttf.reporting import figures as F
 from ttf.reporting import tables as T
 from ttf.reporting.references import Citer
 from ttf.reporting.target_checklist import checklist
-from ttf.reporting.text import interpretation, methods, results, UNITS
+from ttf.reporting.text import interpretation, methods, results, results_extra, UNITS
 
 HEADERS_ES = {
     "label": "Criterio", "n_before": "N antes", "n_excluded": "Excluidos", "pct_excluded": "% excluido", "n_after": "N después",
@@ -200,6 +200,20 @@ def _localize_status(html_str: str, lang: str) -> str:
     return html_str
 
 
+def _multiverse_notes(mv, lang: str) -> str:
+    es = lang == "es"
+    notes = []
+    if mv.sampled:
+        notes.append(f"Se analizaron {len(mv.table)} de {mv.n_total} especificaciones (muestra aleatoria que siempre incluye el "
+                     "análisis principal)." if es else
+                     f"{len(mv.table)} of {mv.n_total} specifications were analysed (random sample always including the primary analysis).")
+    if len(mv.table) and mv.table["estimand"].nunique() > 1:
+        ests = ", ".join(sorted(mv.table["estimand"].unique()))
+        notes.append(f"El multiverso combina estimandos distintos ({ests}), que responden a preguntas causales diferentes." if es else
+                     f"The multiverse combines different estimands ({ests}), which answer different causal questions.")
+    return " ".join(notes)
+
+
 def labels_of(cfg) -> tuple[str, str]:
     t = cfg.treatment
     return (t.treated_label or str(t.treated_level)), (t.comparator_label or str(t.comparator_level))
@@ -238,6 +252,18 @@ def figure_set(res, lang: Optional[str] = None) -> dict[str, bytes]:
             out["loglog"] = F.to_png(F.loglog_plot(s.km_weighted or s.km, unit, lang))
     if res.sensitivity is not None and "HR" in res.sensitivity and res.sensitivity["HR"].notna().sum() > 1:
         out["forest"] = F.to_png(F.forest_plot(res.sensitivity, lang=lang))
+    cc = getattr(res, "center_curves", None)
+    if cc is not None:
+        weighted = cfg.weighting.method != "none"
+        xmax = cfg.horizon.max_followup
+        out["center_km"] = F.to_png(F.center_curves_plot(cc, "km", weighted, cfg.outcome.time_unit, lang, xmax))
+        out["center_na"] = F.to_png(F.center_curves_plot(cc, "na", weighted, cfg.outcome.time_unit, lang, xmax))
+    ce = getattr(res, "center_effects", None)
+    if ce is not None and ce.n_estimable >= 1:
+        out["center_forest"] = F.to_png(F.center_forest(ce, lang))
+    mv = getattr(res, "multiverse", None)
+    if mv is not None and mv.summary.get("n_estimable"):
+        out["spec_curve"] = F.to_png(F.specification_curve(mv, lang))
     return out
 
 
@@ -294,7 +320,7 @@ def build_report(res, lang: Optional[str] = None, figures: Optional[dict[str, by
     lt, lc = labels_of(cfg)
     cite = Citer()
     meth = methods(res, lang, cite)
-    resu = results(res, lang)
+    resu = results(res, lang) + results_extra(res, lang)
     interp = interpretation(res, lang)
     figs = figures if figures is not None else figure_set(res, lang)
     b64 = {k: base64.b64encode(v).decode("ascii") for k, v in figs.items()}
@@ -391,6 +417,46 @@ def build_report(res, lang: Optional[str] = None, figures: Optional[dict[str, by
             ("Hazard ratios con IC 95%; el primer análisis (azul) es el principal. Ningún análisis se selecciona como preferente." if es else
              "Hazard ratios with 95% CI; the first analysis (blue) is the primary one. No analysis is selected as preferred."),
             _table(T.sensitivity_display(res.sensitivity, UNITS[lang][cfg.outcome.time_unit]), lang))
+    cc = getattr(res, "center_curves", None)
+    if cc is not None:
+        add("Curvas de Kaplan-Meier por centro" if es else "Kaplan-Meier curves by center", "center_km",
+            ("Curvas por centro y estrategia, ponderadas con los pesos del modelo principal de propensity score." if es else
+             "Curves by center and strategy, weighted with the weights of the primary propensity score model."))
+        add("Hazard acumulado de Nelson-Aalen por centro" if es else "Nelson-Aalen cumulative hazard by center", "center_na",
+            ("Pendientes paralelas indican un hazard ratio constante; los saltos finales reflejan pocos participantes en riesgo." if es else
+             "Parallel slopes indicate a constant hazard ratio; final jumps reflect few participants at risk."))
+    ce = getattr(res, "center_effects", None)
+    if ce is not None:
+        tab = ce.table[["center", "n", "n_treated", "n_comparator", "events_treated", "events_comparator", "HR", "lower", "upper",
+                        "p_value", "note"]].copy()
+        add("Hazard ratio por centro (exploratorio)" if es else "Hazard ratio by center (exploratory)", "center_forest",
+            ("Tamaño del cuadrado proporcional a la precisión. Los rombos muestran el HR combinado por varianza inversa y el HR del "
+             "modelo estratificado por centro." if es else
+             "Square size proportional to precision. Diamonds show the inverse-variance pooled HR and the HR of the model stratified "
+             "by center."),
+            _table(tab.round(3), lang))
+    mv = getattr(res, "multiverse", None)
+    if mv is not None:
+        from ttf.multiverse import localize
+        summ = pd.DataFrame([{"statistic": k, "value": v} for k, v in mv.summary.items()])
+        add("Multiverso de ensayos objetivo: curva de especificación" if es else "Multiverse of target trials: specification curve",
+            "spec_curve",
+            ("Panel superior: hazard ratio e IC 95% de cada especificación, ordenados de menor a mayor; el círculo naranja marca el "
+             "análisis principal y el símbolo indica el estimando. Panel inferior: decisiones de cada especificación (negro: opción del "
+             "análisis principal)." if es else
+             "Top: hazard ratio and 95% CI of each specification, ranked; the orange circle marks the primary analysis and the symbol "
+             "indicates the estimand. Bottom: choices of each specification (black: option of the primary analysis)."),
+            _table(summ.round(4), lang), text=_multiverse_notes(mv, lang))
+        if len(mv.influence):
+            infl = mv.influence.copy()
+            for col in ("decision", "option", "reference"):
+                infl[col] = infl[col].map(lambda v: localize(v, lang))
+            add("Influencia de cada decisión (descriptiva)" if es else "Influence of each decision (descriptive)",
+                table=_table(infl.round(3), lang),
+                text=("Cambio promedio del log hazard ratio respecto de la opción del análisis principal, estimado con un modelo lineal "
+                      "sobre todas las especificaciones; ratio_of_HR es su exponencial. Es una descripción, no una inferencia." if es else
+                      "Average change in the log hazard ratio relative to the option of the primary analysis, from a linear model over "
+                      "all specifications; ratio_of_HR is its exponential. It is a description, not an inference."))
     if res.centers is not None:
         add("Descripción por centro" if es else "Description by center", table=_table(res.centers.round(2), lang))
     env = Environment(autoescape=True)

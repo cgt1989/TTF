@@ -15,7 +15,7 @@ infinitesimal jackknife (influence function) treating the weights as fixed:
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Optional
 
 import numpy as np
@@ -185,13 +185,26 @@ class RMSTResult:
     lower: float
     upper: float
     conf_level: float
+    #: weighted influence contribution of each subject (w_i * IF_i), used for clustered variances
+    influence: Optional[np.ndarray] = field(default=None, repr=False)
 
     def to_dict(self) -> dict:
         return {"tau": self.tau, "rmst": self.rmst, "se": self.se, "lower": self.lower, "upper": self.upper}
 
 
-def rmst(time, event, tau: float, weights=None, conf_level: float = 0.95) -> RMSTResult:
-    """Area under the (weighted) Kaplan-Meier curve from 0 to ``tau``."""
+def _cluster_var(contrib: np.ndarray, cluster) -> float:
+    """Sum of squared influence contributions, aggregated within clusters when given."""
+    if cluster is None:
+        return float(np.sum(contrib ** 2))
+    codes = pd.factorize(pd.Series(cluster).astype(str))[0]
+    return float(np.sum(np.bincount(codes, weights=contrib) ** 2))
+
+
+def rmst(time, event, tau: float, weights=None, conf_level: float = 0.95, cluster=None) -> RMSTResult:
+    """Area under the (weighted) Kaplan-Meier curve from 0 to ``tau``.
+
+    ``cluster`` (for example, the center) aggregates the influence functions within clusters
+    before squaring (cluster-robust variance)."""
     t, d, w = _check_inputs(time, event, weights)
     uniq, inv = np.unique(t, return_inverse=True)
     m = uniq.size
@@ -218,10 +231,11 @@ def rmst(time, event, tau: float, weights=None, conf_level: float = 0.95) -> RMS
     C = np.cumsum(c)
     j = np.minimum(inv, K - 1) if K > 0 else np.full_like(inv, -1)
     infl = np.where(j >= 0, C[np.maximum(j, 0)], 0.0) - d * (inv < K) * a_nd[inv]
-    var = float(np.sum(w ** 2 * infl ** 2))
+    contrib = w * infl
+    var = _cluster_var(contrib, cluster)
     se = float(np.sqrt(var))
     z = stats.norm.ppf(0.5 + conf_level / 2.0)
-    return RMSTResult(float(tau), est, se, est - z * se, est + z * se, conf_level)
+    return RMSTResult(float(tau), est, se, est - z * se, est + z * se, conf_level, contrib)
 
 
 @dataclass
@@ -252,22 +266,32 @@ class RMSTDifference:
         }
 
 
-def rmst_difference(time, event, treat, tau: float, weights=None, conf_level: float = 0.95) -> RMSTDifference:
+def rmst_difference(time, event, treat, tau: float, weights=None, conf_level: float = 0.95,
+                    cluster=None) -> RMSTDifference:
     time = np.asarray(time, float)
     event = np.asarray(event, float)
     treat = np.asarray(treat, float)
     w = None if weights is None else np.asarray(weights, float)
+    cl = None if cluster is None else np.asarray(cluster)
     g1, g0 = treat == 1, treat == 0
-    r1 = rmst(time[g1], event[g1], tau, None if w is None else w[g1], conf_level)
-    r0 = rmst(time[g0], event[g0], tau, None if w is None else w[g0], conf_level)
+    r1 = rmst(time[g1], event[g1], tau, None if w is None else w[g1], conf_level, None if cl is None else cl[g1])
+    r0 = rmst(time[g0], event[g0], tau, None if w is None else w[g0], conf_level, None if cl is None else cl[g0])
     diff = r1.rmst - r0.rmst
-    se = float(np.sqrt(r1.se ** 2 + r0.se ** 2))
+    if cl is None:
+        se = float(np.sqrt(r1.se ** 2 + r0.se ** 2))
+    else:
+        # both strategies share clusters, so the influence of the difference is aggregated jointly
+        contrib = np.zeros(len(time))
+        contrib[g1] = r1.influence
+        contrib[g0] = -r0.influence
+        se = float(np.sqrt(_cluster_var(contrib, cl)))
     z = stats.norm.ppf(0.5 + conf_level / 2.0)
     p = float(2 * stats.norm.sf(abs(diff / se))) if se > 0 else float("nan")
     lr = np.log(r1.rmst / r0.rmst)
     se_lr = float(np.sqrt((r1.se / r1.rmst) ** 2 + (r0.se / r0.rmst) ** 2))
     return RMSTDifference(float(tau), r1, r0, diff, se, diff - z * se, diff + z * se, p,
-                          float(np.exp(lr)), float(np.exp(lr - z * se_lr)), float(np.exp(lr + z * se_lr)))
+                          float(np.exp(lr)), float(np.exp(lr - z * se_lr)), float(np.exp(lr + z * se_lr)),
+                          "influence function" + (", clustered" if cl is not None else ""))
 
 
 def max_followup_by_group(time, treat) -> tuple[float, float]:
@@ -280,3 +304,58 @@ def reverse_km_median_followup(time, event) -> dict:
     """Median potential follow-up by the reverse Kaplan-Meier method."""
     km = kaplan_meier(time, 1 - np.asarray(event, float), conf_type="log-log")
     return {"median": km.median, "lower": km.median_lower, "upper": km.median_upper}
+
+
+@dataclass
+class NelsonAalenResult:
+    time: np.ndarray
+    cumhaz: np.ndarray
+    se: np.ndarray
+    lower: np.ndarray
+    upper: np.ndarray
+    n_risk: np.ndarray
+    n_event: np.ndarray
+    n_risk_unweighted: np.ndarray
+    weighted: bool
+    conf_level: float
+
+    def to_frame(self) -> pd.DataFrame:
+        return pd.DataFrame({"time": self.time, "cumhaz": self.cumhaz, "se": self.se, "lower": self.lower,
+                             "upper": self.upper, "n_risk": self.n_risk, "n_event": self.n_event,
+                             "n_risk_unweighted": self.n_risk_unweighted})
+
+
+def nelson_aalen(time, event, weights=None, conf_level: float = 0.95) -> NelsonAalenResult:
+    """(Weighted) Nelson-Aalen cumulative hazard, H(t) = sum of d_j / n_j over event times <= t.
+
+    Without weights the variance is Aalen's estimator; with weights it is the infinitesimal
+    jackknife treating the weights as fixed (both as in ``survival::survfit``). Confidence
+    intervals are computed on the log scale.
+    """
+    t, d, w = _check_inputs(time, event, weights)
+    weighted = weights is not None and not np.allclose(w, 1.0)
+    uniq, inv = np.unique(t, return_inverse=True)
+    m = uniq.size
+    wd = np.bincount(inv, weights=w * d, minlength=m)
+    w_at = np.bincount(inv, weights=w, minlength=m)
+    n_risk = np.cumsum(w_at[::-1])[::-1]
+    un_risk = np.cumsum(np.bincount(inv, minlength=m)[::-1])[::-1].astype(float)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        h = np.where(n_risk > 0, wd / n_risk, 0.0)
+        c = np.where(n_risk > 0, h / n_risk, 0.0)
+        inv_n = np.where(n_risk > 0, 1.0 / n_risk, 0.0)
+    H = np.cumsum(h)
+    C = np.cumsum(c)
+    b = C[inv] - d * inv_n[inv]
+    w2 = w ** 2
+    w2_gt = w2.sum() - np.cumsum(np.bincount(inv, weights=w2, minlength=m))
+    var = C ** 2 * w2_gt + np.cumsum(np.bincount(inv, weights=w2 * b ** 2, minlength=m))
+    if not weighted:
+        # Aalen's variance, sum d_j / n_j^2 (the convention of survival::survfit without weights)
+        with np.errstate(divide="ignore", invalid="ignore"):
+            var = np.cumsum(np.where(n_risk > 0, wd / n_risk ** 2, 0.0))
+    se = np.sqrt(np.maximum(var, 0.0))
+    z = stats.norm.ppf(0.5 + conf_level / 2.0)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        f = np.where(H > 0, np.exp(z * se / H), 1.0)
+    return NelsonAalenResult(uniq, H, se, H / f, H * f, n_risk, wd, un_risk, weighted, conf_level)

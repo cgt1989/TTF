@@ -146,8 +146,9 @@ ttf_rmst <- function(time, event, w, tau) {
   C <- cumsum(cc)
   jj <- pmin(j, max(K, 1))
   infl <- (if (K > 0) C[jj] else 0) - event * (j <= K) * a_nd[j]
-  c(rmst = est, se = sqrt(sum(w^2 * infl^2)))
+  list(rmst = est, se = sqrt(sum(w^2 * infl^2)), contrib = w * infl)
 }
+ttf_cluster_se <- function(contrib, cluster) sqrt(sum(tapply(contrib, cluster, sum)^2))
 '''
 
 
@@ -162,6 +163,9 @@ def r_script(cfg: StudyConfig, data_path: Optional[str] = None) -> str:
     a(f"# {HEADER_WARNING.format(v=__version__)}")
     a(f"# Study: {cfg.title or cfg.report.title}")
     a(f"# Data file: {cfg.data.filename}  (SHA-256 {cfg.data.sha256})")
+    if cfg.multiverse.enabled:
+        a("# The multiverse of target trials re-runs the complete pipeline for every specification; it is reproduced")
+        a("# with the Python script (ttf_analysis.py), which also exports the table of specifications.")
     a("# Requires R >= 4.0 and the 'survival' package" + (" and 'readxl'" if data_path.lower().endswith(("xlsx", "xls")) else "") + ".")
     a(R_HELPERS)
     a(f'DATA_FILE <- {_r(data_path)}')
@@ -326,7 +330,9 @@ def r_script(cfg: StudyConfig, data_path: Optional[str] = None) -> str:
         else:
             a("print(km)")
         strata = " + strata(ttf_center)" if s.stratify_by_center and cfg.center.variable else ""
-        a(f'cox <- coxph(Surv(ttf_time, ttf_event) ~ ttf_treat{strata}, data = d{wexpr}, robust = TRUE, ties = {_r(s.ties)})')
+        clustered = bool(s.cluster_by_center and cfg.center.variable)
+        clus = ", cluster = ttf_center" if clustered else ""
+        a(f'cox <- coxph(Surv(ttf_time, ttf_event) ~ ttf_treat{strata}, data = d{wexpr}, robust = TRUE{clus}, ties = {_r(s.ties)})')
         a("print(summary(cox, conf.int = %r))" % s.confidence_level)
         a(f'zph <- cox.zph(cox, transform = {_r(s.ph_transform)})')
         a("print(zph)")
@@ -337,11 +343,44 @@ def r_script(cfg: StudyConfig, data_path: Optional[str] = None) -> str:
         for tau in h.rmst_tau:
             a(f"r1 <- ttf_rmst(d$ttf_time[A == 1], d$ttf_event[A == 1], {'d$ttf_weight[A == 1]' if weighted else 'rep(1, sum(A == 1))'}, {float(tau)!r})")
             a(f"r0 <- ttf_rmst(d$ttf_time[A == 0], d$ttf_event[A == 0], {'d$ttf_weight[A == 0]' if weighted else 'rep(1, sum(A == 0))'}, {float(tau)!r})")
-            a(f"dd <- r1['rmst'] - r0['rmst']; se <- sqrt(r1['se']^2 + r0['se']^2)")
-            a(f"rmst <- rbind(rmst, data.frame(tau = {float(tau)!r}, rmst_treated = r1['rmst'], rmst_comparator = r0['rmst'], difference = dd, lower = dd - z * se, upper = dd + z * se))")
+            if clustered:
+                a("cc <- numeric(nrow(d)); cc[A == 1] <- r1$contrib; cc[A == 0] <- -r0$contrib")
+                a("dd <- r1$rmst - r0$rmst; se <- ttf_cluster_se(cc, d$ttf_center)  # clustered by center")
+            else:
+                a("dd <- r1$rmst - r0$rmst; se <- sqrt(r1$se^2 + r0$se^2)")
+            a(f"rmst <- rbind(rmst, data.frame(tau = {float(tau)!r}, rmst_treated = r1$rmst, rmst_comparator = r0$rmst, difference = dd, lower = dd - z * se, upper = dd + z * se))")
         a("print(hr); print(rmst, row.names = FALSE)")
         a('write.csv(data.frame(t(hr), ph_global_p = zph$table["GLOBAL", "p"]), "ttf_R_cox.csv", row.names = FALSE)')
         a('if (!is.null(rmst)) write.csv(rmst, "ttf_R_rmst.csv", row.names = FALSE)')
+        if cfg.center.variable:
+            wv = "d$ttf_weight[k]" if weighted else "NULL"
+            a("")
+            a("# ---- 8. Analyses by center (exploratory) ----------------------------------------------")
+            a(f"curves_center <- survfit(Surv(ttf_time, ttf_event) ~ ttf_center + ttf_treat, data = d{wexpr}"
+              + (", robust = TRUE" if weighted else "") + ")")
+            a("# plot(curves_center, cumhaz = TRUE)  # Nelson-Aalen cumulative hazard by center and strategy")
+            a("by_center <- NULL")
+            a("for (cn in sort(unique(d$ttf_center))) {")
+            a("  k <- d$ttf_center == cn")
+            a("  e1 <- sum(d$ttf_event[k & A == 1]); e0 <- sum(d$ttf_event[k & A == 0])")
+            a("  if (sum(k & A == 1) == 0 || sum(k & A == 0) == 0 || e1 == 0 || e0 == 0) next")
+            a(f"  fc <- coxph(Surv(ttf_time, ttf_event) ~ ttf_treat, data = d[k, ], weights = {wv}, robust = TRUE, ties = {_r(s.ties)})")
+            a("  by_center <- rbind(by_center, data.frame(center = cn, log_hr = unname(coef(fc)), se = sqrt(fc$var[1, 1])))")
+            a("}")
+            a("by_center$HR <- exp(by_center$log_hr)")
+            a("by_center$lower <- exp(by_center$log_hr - z * by_center$se); by_center$upper <- exp(by_center$log_hr + z * by_center$se)")
+            a("wq <- 1 / by_center$se^2; bbar <- sum(wq * by_center$log_hr) / sum(wq)")
+            a("Q <- sum(wq * (by_center$log_hr - bbar)^2); dfq <- nrow(by_center) - 1")
+            a("I2 <- if (Q > 0) max(0, (Q - dfq) / Q) * 100 else 0")
+            a("de <- d[d$ttf_center %in% by_center$center, ]")
+            a(f"fs <- coxph(Surv(ttf_time, ttf_event) ~ ttf_treat + strata(ttf_center), data = de{wexpr}, robust = TRUE, ties = {_r(s.ties)})")
+            a(f"fi <- coxph(Surv(ttf_time, ttf_event) ~ ttf_treat + ttf_treat:factor(ttf_center) + strata(ttf_center), data = de{wexpr}, "
+              f"robust = TRUE, ties = {_r(s.ties)})")
+            a("bi <- coef(fi)[-1]; Vi <- fi$var[-1, -1, drop = FALSE]; chi_int <- as.numeric(t(bi) %*% solve(Vi) %*% bi)")
+            a("print(by_center)")
+            a("cat('Cochran Q =', Q, 'df =', dfq, 'p =', pchisq(Q, dfq, lower.tail = FALSE), 'I2 =', I2, '\\n')")
+            a("cat('HR stratified by center =', exp(coef(fs)), '; interaction p =', pchisq(chi_int, length(bi), lower.tail = FALSE), '\\n')")
+            a('write.csv(by_center, "ttf_R_centers.csv", row.names = FALSE)')
     else:
         a("# ---- 7. Effect estimate (weighted means) ---------------------------------------------")
         a("m1 <- weighted.mean(d$ttf_y[A == 1], d$ttf_weight[A == 1]); m0 <- weighted.mean(d$ttf_y[A == 0], d$ttf_weight[A == 0])")
@@ -533,7 +572,10 @@ def stata_script(cfg: StudyConfig, data_path: Optional[str] = None) -> str:
         a("sts list, by(ttf_treat) at(" + " ".join(f"{x:g}" for x in (h.time_points or [12, 24])) + ")")
         strata = ", strata(ttf_center)" if (s.stratify_by_center and cfg.center.variable) else ""
         ties = " efron" if s.ties == "efron" else " breslow"
-        a(f"stcox ttf_treat, vce(robust){ties}" + (f" strata({cfg.center.variable})" if strata else ""))
+        vce = "vce(cluster ttf_center)" if (s.cluster_by_center and cfg.center.variable) else "vce(robust)"
+        if s.cluster_by_center and cfg.center.variable:
+            a(f'encode {cfg.center.variable}, gen(ttf_center)')
+        a(f"stcox ttf_treat, {vce}{ties}" + (f" strata({cfg.center.variable})" if strata else ""))
         a(f"estat phtest, detail {'km' if s.ph_transform == 'km' else s.ph_transform}")
         for tau in h.rmst_tau:
             a(f"* RMST up to tau = {tau:g}: area under the (weighted) Kaplan-Meier curve")
