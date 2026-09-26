@@ -13,6 +13,7 @@ import numpy as np
 import pandas as pd
 
 from ttf.audit import CRITICAL, INFORMATION, SEVERITY_ORDER, WARNING, Issue, sort_issues
+from ttf.i18n import join, loc, localize_frame, tr
 from ttf.adjustment.propensity import level_series
 from ttf.config import StudyConfig
 from ttf.design.cohort import CENTER, EVENT, TIME, TREAT, Cohort
@@ -55,6 +56,16 @@ class ValidationReport:
     def counts(self) -> dict:
         return {s: sum(1 for i in self.issues if i.severity == s) for s in (CRITICAL, WARNING, INFORMATION)}
 
+    def checklist_frame(self, lang: str = "en") -> pd.DataFrame:
+        """The fifteen checks with descriptions, statuses and messages in ``lang``."""
+        if lang != "es":
+            return self.checklist
+        df = self.checklist.copy()
+        prefixes = {num: p for num, _, p in CHECKS}
+        df["messages"] = [" | ".join(loc(i.message, lang) for i in sort_issues(self.issues)
+                                     if any(i.code.startswith(p) for p in prefixes[num])) for num in df["check"]]
+        return localize_frame(df, lang)
+
 
 def cohort_checks(cohort: Cohort, config: StudyConfig) -> list[Issue]:
     """Checks that need the constructed cohort (missing data, rare categories, events, centers)."""
@@ -73,11 +84,14 @@ def cohort_checks(cohort: Cohort, config: StudyConfig) -> list[Issue]:
         miss_c = float(s[a == 0].isna().mean()) if (a == 0).any() else 0.0
         if max(miss_t, miss_c) > th.high_missing_fraction:
             issues.append(Issue(WARNING, "VAL_MISSING", "covariates",
-                                f"'{cov.name}' has a high proportion of missing values (treatment {100 * miss_t:.1f}%, comparator {100 * miss_c:.1f}%).",
-                                recommendation="Consider whether missingness is informative; complete-case analysis may be biased."))
+                                tr(f"'{cov.name}' has a high proportion of missing values (treatment {100 * miss_t:.1f}%, comparator {100 * miss_c:.1f}%).",
+                                   f"'{cov.name}' tiene una proporción alta de valores faltantes (tratamiento {100 * miss_t:.1f}%, comparador {100 * miss_c:.1f}%)."),
+                                recommendation=tr("Consider whether missingness is informative; complete-case analysis may be biased.",
+                                                  "Valore si la ausencia de datos es informativa; el análisis de casos completos puede estar sesgado.")))
         elif max(miss_t, miss_c) > 0:
             issues.append(Issue(INFORMATION, "VAL_MISSING", "covariates",
-                                f"'{cov.name}' has missing values (treatment {100 * miss_t:.1f}%, comparator {100 * miss_c:.1f}%)."))
+                                tr(f"'{cov.name}' has missing values (treatment {100 * miss_t:.1f}%, comparator {100 * miss_c:.1f}%).",
+                                   f"'{cov.name}' tiene valores faltantes (tratamiento {100 * miss_t:.1f}%, comparador {100 * miss_c:.1f}%).")))
         linear = cov.type == "continuous" or (cov.type == "ordinal" and cov.ordinal_coding == "linear")
         if not linear:
             lv = level_series(s)
@@ -86,37 +100,47 @@ def cohort_checks(cohort: Cohort, config: StudyConfig) -> list[Issue]:
                 low = [int(row.get(g, 0)) for g in (1.0, 0.0)]
                 if min(low) < th.min_category_count:
                     issues.append(Issue(WARNING, "VAL_RARE_CATEGORY", "covariates",
-                                        f"Category '{level}' of '{cov.name}' is rare (treatment {low[0]}, comparator {low[1]}).",
-                                        recommendation="Sparse categories can cause separation and extreme weights; consider merging "
-                                                       "categories on substantive grounds."))
+                                        tr(f"Category '{level}' of '{cov.name}' is rare (treatment {low[0]}, comparator {low[1]}).",
+                                           f"La categoría '{level}' de '{cov.name}' es poco frecuente (tratamiento {low[0]}, comparador {low[1]})."),
+                                        recommendation=tr("Sparse categories can cause separation and extreme weights; consider merging "
+                                                          "categories on substantive grounds.",
+                                                          "Las categorías escasas pueden causar separación y pesos extremos; considere agrupar "
+                                                          "categorías con fundamento sustantivo.")))
                     break
         if cov.type == "continuous" and pd.api.types.is_numeric_dtype(s) and s.nunique() <= 2:
             issues.append(Issue(INFORMATION, "COV_TYPE_CHECK", "covariates",
-                                f"'{cov.name}' is declared continuous but has at most two distinct values."))
+                                tr(f"'{cov.name}' is declared continuous but has at most two distinct values.",
+                                   f"'{cov.name}' está declarada como continua, pero tiene como máximo dos valores distintos.")))
     if config.outcome.type == "time_to_event" and EVENT in df:
         ev = df[EVENT]
         n_ev = int(ev.sum()) if ev.notna().all() else int(ev.fillna(0).sum())
         if n_ev == 0:
-            issues.append(Issue(CRITICAL, "VAL_NO_EVENTS", "outcome", "No events were observed in the analytic cohort."))
+            issues.append(Issue(CRITICAL, "VAL_NO_EVENTS", "outcome", tr("No events were observed in the analytic cohort.",
+                                                                            "No se observaron eventos en la cohorte analítica.")))
         elif n_ev < th.min_events_total:
-            issues.append(Issue(WARNING, "VAL_FEW_EVENTS", "outcome", f"Only {n_ev} events were observed."))
+            issues.append(Issue(WARNING, "VAL_FEW_EVENTS", "outcome", tr(f"Only {n_ev} events were observed.", f"Solo se observaron {n_ev} eventos.")))
     if config.center.variable and CENTER in df:
         g = df.groupby(CENTER)
         small = [str(k) for k, v in g.size().items() if v < config.center.min_participants]
         if small:
             issues.append(Issue(WARNING, "CENTER_FEW_PARTICIPANTS", "data",
-                                f"Centers with fewer than {config.center.min_participants} participants: {', '.join(small)}."))
+                                tr(f"Centers with fewer than {config.center.min_participants} participants: {', '.join(small)}.",
+                                   f"Centros con menos de {config.center.min_participants} participantes: {', '.join(small)}.")))
         if EVENT in df:
             few = [str(k) for k, v in g[EVENT].sum().items() if v < config.center.min_events]
             if few:
                 issues.append(Issue(WARNING, "CENTER_FEW_EVENTS", "data",
-                                    f"Centers with fewer than {config.center.min_events} events: {', '.join(few)}.",
-                                    recommendation="Center-specific estimates will be very imprecise; avoid over-interpretation."))
+                                    tr(f"Centers with fewer than {config.center.min_events} events: {', '.join(few)}.",
+                                       f"Centros con menos de {config.center.min_events} eventos: {', '.join(few)}."),
+                                    recommendation=tr("Center-specific estimates will be very imprecise; avoid over-interpretation.",
+                                                      "Las estimaciones por centro serán muy imprecisas; evite sobreinterpretarlas.")))
         one_arm = [str(k) for k, v in g[TREAT].agg(lambda x: x.nunique()).items() if v < 2]
         if one_arm:
             issues.append(Issue(WARNING, "CENTER_ONE_STRATEGY", "data",
-                                f"Centers where only one strategy was used: {', '.join(one_arm)} (center-level positivity problem).",
-                                recommendation="Stratification by center excludes the information of these centers from the within-center comparison."))
+                                tr(f"Centers where only one strategy was used: {', '.join(one_arm)} (center-level positivity problem).",
+                                   f"Centros donde solo se usó una estrategia: {', '.join(one_arm)} (problema de positividad a nivel de centro)."),
+                                recommendation=tr("Stratification by center excludes the information of these centers from the within-center comparison.",
+                                                  "La estratificación por centro excluye la información de estos centros de la comparación dentro de cada centro.")))
     return issues
 
 
@@ -135,7 +159,7 @@ def build_checklist(issues: list[Issue], evaluated: list[str], config: StudyConf
         if num in (5, 12) and config.outcome.type != "time_to_event":
             status = "Not applicable"
         rows.append({"check": num, "description": label, "status": status,
-                     "messages": " | ".join(i.message for i in sort_issues(found))})
+                     "messages": join(" | ", (i.message for i in sort_issues(found)))})
     return pd.DataFrame(rows)
 
 

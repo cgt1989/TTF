@@ -23,6 +23,7 @@ import numpy as np
 import pandas as pd
 
 from ttf.config import METHOD_ESTIMAND, StudyConfig
+from ttf.i18n import tr
 
 DIMENSION_LABELS = {
     "weighting": "Weighting method",
@@ -247,11 +248,15 @@ def run_multiverse(df: pd.DataFrame, config: StudyConfig, progress: Optional[Cal
     summary, influence = _summaries(table, dims)
     notes = []
     if sampled:
-        notes.append(f"{len(specs)} of {total} specifications were analysed (random sample with seed {mv.seed}, "
-                     "always including the primary analysis).")
+        notes.append(tr(f"{len(specs)} of {total} specifications were analysed (random sample with seed {mv.seed}, "
+                        "always including the primary analysis).",
+                        f"Se analizaron {len(specs)} de {total} especificaciones (muestra aleatoria con semilla {mv.seed} "
+                        "que siempre incluye el análisis principal)."))
     if table["estimand"].nunique() > 1:
-        notes.append(f"The multiverse mixes estimands ({', '.join(sorted(table['estimand'].unique()))}); "
-                     "they answer different causal questions.")
+        notes.append(tr(f"The multiverse mixes estimands ({', '.join(sorted(table['estimand'].unique()))}); "
+                        "they answer different causal questions.",
+                        f"El multiverso combina estimandos ({', '.join(sorted(table['estimand'].unique()))}), "
+                        "que responden a preguntas causales distintas."))
     return MultiverseResult(dims, table, summary, influence, total, sampled, tau, notes)
 
 

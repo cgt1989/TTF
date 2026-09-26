@@ -22,28 +22,11 @@ from ttf import branding
 from ttf.design.outcome import censoring_table
 from ttf.reporting import figures as F
 from ttf.reporting import tables as T
+from ttf.i18n import CHECKS_ES, HEADERS_ES, LOG_ACTIONS_ES, STAGES_ES, STATUS_ES, loc  # noqa: F401
 from ttf.reporting.references import Citer
 from ttf.reporting.target_checklist import checklist
 from ttf.reporting.text import interpretation, methods, results, results_extra, UNITS
 
-HEADERS_ES = {
-    "label": "Criterio", "n_before": "N antes", "n_excluded": "Excluidos", "pct_excluded": "% excluido", "n_after": "N después",
-    "n_missing": "Faltantes", "kind": "Etapa", "group": "Grupo", "n": "n", "mean": "Media", "sd": "DE", "min": "Mín.",
-    "median": "Mediana", "max": "Máx.", "ess": "Tamaño efectivo", "ess_pct": "Tamaño efectivo (%)", "sum": "Suma",
-    "top1pct_share": "Peso del 1% mayor", "Characteristic": "Característica", "Covariate": "Covariable", "Term": "Término",
-    "Coefficient": "Coeficiente", "p value": "Valor p", "Time": "Tiempo", "Strategy": "Estrategia",
-    "Survival (95% CI)": "Supervivencia (IC 95%)", "At risk": "En riesgo", "Cumulative events": "Eventos acumulados",
-    "Analysis": "Análisis", "Events": "Eventos", "Estimand": "Estimando", "Method": "Método", "95% CI": "IC 95%",
-    "Exploratory": "Exploratorio", "Note": "Nota", "Variable": "Variable", "Overall": "Total", "End of follow-up": "Fin del seguimiento",
-    "check": "N.º", "description": "Comprobación", "status": "Estado", "messages": "Mensajes", "severity": "Gravedad",
-    "code": "Código", "step": "Etapa", "message": "Mensaje", "recommendation": "Recomendación", "stage": "Etapa",
-    "action": "Acción", "detail": "Detalle", "n_affected": "n afectados", "new_variable": "Variable nueva",
-    "center": "Centro", "n_treated": "n tratamiento", "n_comparator": "n comparador", "pct_treated": "% tratamiento",
-    "events": "Eventos", "median_followup": "Mediana de seguimiento", "flags": "Alertas", "term": "Término",
-    "chisq": "Chi-cuadrado", "df": "gl", "p_value": "Valor p", "Treatment (unweighted)": "Tratamiento (sin ponderar)",
-    "Comparator (unweighted)": "Comparador (sin ponderar)", "SMD before": "SMD antes", "Treatment (weighted)": "Tratamiento (ponderado)",
-    "Comparator (weighted)": "Comparador (ponderado)", "SMD after": "SMD después", "Variance ratio after": "Razón de varianzas después",
-}
 
 CSS = """
 :root{--ink:#0b0b0b;--ink2:#52514e;--muted:#8b8a85;--line:#e6e5e1;--soft:#f5f4f1;--accent:#0d366b;--blue:#2a78d6;
@@ -174,21 +157,35 @@ def _table(df: Optional[pd.DataFrame], lang: str, classes: str = "") -> str:
     return out
 
 
-CHECKS_ES = {
-    1: "Tratamiento y comparador definidos y presentes", 2: "Tiempo cero definido", 3: "Ausencia de tiempos de seguimiento negativos",
-    4: "Existencia de eventos", 5: "Existencia de censuras", 6: "Covariables disponibles en el tiempo cero", 7: "Valores faltantes",
-    8: "Categorías con frecuencia muy baja", 9: "Positividad", 10: "Pesos extremos", 11: "Balance de covariables después del ajuste",
-    12: "Supuesto de riesgos proporcionales", 13: "Eventos y tamaño muestral suficientes para los modelos",
-    14: "Ausencia de participantes duplicados", 15: "Fechas consistentes",
-}
-STATUS_ES = {"Pass": "Correcto", "Critical": "Crítico", "Warning": "Advertencia", "Information": "Información",
-             "Not evaluated": "No evaluado", "Not applicable": "No aplica"}
 
 
 def _checklist_frame(res, lang: str) -> pd.DataFrame:
     df = res.validation.checklist.copy()
     if lang == "es":
         df["description"] = df["check"].map(CHECKS_ES).fillna(df["description"])
+        df["messages"] = res.validation.checklist_frame("es")["Mensajes"].to_numpy()
+    return df
+
+
+def _issues_frame(issues, lang: str) -> pd.DataFrame:
+    """Validation log; severities stay in English here so that _localize_status can colour and translate them."""
+    rows = []
+    for i in issues:
+        d = i.to_dict()
+        for k in ("message", "detail", "recommendation"):
+            d[k] = loc(getattr(i, k), lang)
+        if lang == "es":
+            d["step"] = STAGES_ES.get(d["step"], d["step"])
+        rows.append(d)
+    return pd.DataFrame(rows)
+
+
+def _log_frame(res, lang: str) -> pd.DataFrame:
+    df = res.log.to_frame(lang)
+    if lang == "es" and not df.empty:
+        df["stage"] = df["stage"].map(lambda v: STAGES_ES.get(v, v))
+        df["action"] = df["action"].map(lambda v: LOG_ACTIONS_ES.get(v, v))
+        df["detail"] = df["detail"].map(lambda v: LOG_ACTIONS_ES.get(v, v))
     return df
 
 
@@ -476,7 +473,7 @@ def build_report(res, lang: Optional[str] = None, figures: Optional[dict[str, by
         tiles=_tiles(res, lang), checklist_html=Markup(_localize_status(_table(_checklist_frame(res, lang), lang), lang)),
         protocol_html=Markup(_table(T.protocol_table(cfg, lang), lang)), methods=meth, results=resu, blocks=blocks,
         interp=interp, target_html=Markup(_table(checklist(res, lang), lang)), refs=cite.bibliography(),
-        issues_html=Markup(_table(pd.DataFrame([i.to_dict() for i in res.validation.issues + res.sensitivity_issues]), lang)),
-        log_html=Markup(_table(res.log.to_frame(), lang)),
+        issues_html=Markup(_localize_status(_table(_issues_frame(res.validation.issues + res.sensitivity_issues, lang), lang), lang)),
+        log_html=Markup(_table(_log_frame(res, lang), lang)),
         software=json.dumps(res.metadata, indent=2, ensure_ascii=False), config_json=cfg.to_json(),
     )

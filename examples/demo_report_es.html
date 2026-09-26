@@ -31,7 +31,7 @@ ol.refs li{font-size:.86rem;margin-bottom:4px}
 </style></head>
 <body><main>
 <header><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="64" height="64" role="img" aria-label="Target Trial Facilitator (TTF)"><rect x="3" y="3" width="94" height="94" rx="17" ry="17" fill="#ffffff" stroke="#0d366b" stroke-width="3.2"/><polyline points="13.00,58.00 13.00,83.00 32.00,83.00" fill="none" stroke="#0d366b" stroke-width="1.86" stroke-linecap="round" stroke-linejoin="round"/><polyline points="15.21,61.50 19.50,61.50 19.50,66.00 23.96,66.00 23.96,70.00 28.43,70.00 28.43,72.50 32.00,72.50" fill="none" stroke="#2a78d6" stroke-width="1.96" stroke-linecap="round" stroke-linejoin="round"/><polyline points="15.21,67.00 18.61,67.00 18.61,72.00 23.07,72.00 23.07,75.50 27.36,75.50 27.36,78.50 32.00,78.50" fill="none" stroke="#eb6834" stroke-width="1.96" stroke-linecap="round" stroke-linejoin="round"/><polyline points="36.00,33.00 36.00,68.00 60.00,68.00" fill="none" stroke="#0d366b" stroke-width="2.04" stroke-linecap="round" stroke-linejoin="round"/><polyline points="38.79,63.10 44.21,63.10 44.21,56.80 49.85,56.80 49.85,51.20 55.49,51.20 55.49,47.70 60.00,47.70" fill="none" stroke="#2a78d6" stroke-width="2.14" stroke-linecap="round" stroke-linejoin="round"/><polyline points="38.79,55.40 43.08,55.40 43.08,48.40 48.72,48.40 48.72,43.50 54.13,43.50 54.13,39.30 60.00,39.30" fill="none" stroke="#eb6834" stroke-width="2.14" stroke-linecap="round" stroke-linejoin="round"/><polyline points="63.00,10.00 63.00,56.00 91.00,56.00" fill="none" stroke="#0d366b" stroke-width="2.18" stroke-linecap="round" stroke-linejoin="round"/><polyline points="66.26,16.44 72.58,16.44 72.58,24.72 79.16,24.72 79.16,32.08 85.74,32.08 85.74,36.68 91.00,36.68" fill="none" stroke="#2a78d6" stroke-width="2.29" stroke-linecap="round" stroke-linejoin="round"/><polyline points="66.26,26.56 71.26,26.56 71.26,35.76 77.84,35.76 77.84,42.20 84.16,42.20 84.16,47.72 91.00,47.72" fill="none" stroke="#eb6834" stroke-width="2.29" stroke-linecap="round" stroke-linejoin="round"/><text x="77" y="87" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-weight="700" font-size="17" letter-spacing="1.5" fill="#0d366b">TTF</text></svg><div><h1>Afatinib versus quimioterapia en CPNM EGFR+ (datos simulados)</h1>
-<div class="meta">Target Trial Facilitator (TTF) v0.3.0 (September Release) · generado el 2026-09-26T14:59:08 ·
+<div class="meta">Target Trial Facilitator (TTF) v0.3.0 (September Release) · generado el 2026-09-26T19:36:41 ·
 datos: demo_nsclc.csv (SHA-256 c791a58ae8511c71)</div>
 </div></header>
 
@@ -58,7 +58,7 @@ datos: demo_nsclc.csv (SHA-256 c791a58ae8511c71)</div>
       <td>1</td>
       <td>Tratamiento y comparador definidos y presentes</td>
       <td class="sev-Information">Información</td>
-      <td>49 eligible participants received other strategies and are excluded from this comparison.</td>
+      <td>49 participantes elegibles recibieron otras estrategias y quedan fuera de esta comparación.</td>
     </tr>
     <tr>
       <td>2</td>
@@ -94,7 +94,7 @@ datos: demo_nsclc.csv (SHA-256 c791a58ae8511c71)</div>
       <td>7</td>
       <td>Valores faltantes</td>
       <td class="sev-Information">Información</td>
-      <td>35 participants with missing 'ecog' did not meet the inclusion criterion and were excluded. | 'smoking' has missing values (treatment 1.2%, comparator 2.2%). | 14 participants (1.5%) were excluded because of missing covariate data.</td>
+      <td>35 participantes con 'ecog' ausente no cumplieron el criterio de inclusión y fueron excluidos. | 'smoking' tiene valores faltantes (tratamiento 1.2%, comparador 2.2%). | 14 participantes (1.5%) fueron excluidos por datos faltantes en las covariables.</td>
     </tr>
     <tr>
       <td>8</td>
@@ -106,7 +106,7 @@ datos: demo_nsclc.csv (SHA-256 c791a58ae8511c71)</div>
       <td>9</td>
       <td>Positividad</td>
       <td class="sev-Warning">Advertencia</td>
-      <td>16 participants (1.7%) have propensity scores outside the region of common support [0.298, 0.898].</td>
+      <td>16 participantes (1.7%) tienen propensity scores fuera de la región de soporte común [0.298, 0.898].</td>
     </tr>
     <tr>
       <td>10</td>
@@ -721,8 +721,8 @@ datos: demo_nsclc.csv (SHA-256 c791a58ae8511c71)</div>
     <tr style="text-align: right;">
       <th>Término</th>
       <th>Coeficiente</th>
-      <th>SE</th>
-      <th>OR (95% CI)</th>
+      <th>EE</th>
+      <th>OR (IC 95%)</th>
       <th>Valor p</th>
     </tr>
   </thead>
@@ -861,13 +861,13 @@ datos: demo_nsclc.csv (SHA-256 c791a58ae8511c71)</div>
       <th>DE</th>
       <th>Mín.</th>
       <th>p1</th>
-      <th>p2.5</th>
+      <th>p2,5</th>
       <th>p5</th>
       <th>p25</th>
       <th>Mediana</th>
       <th>p75</th>
       <th>p95</th>
-      <th>p97.5</th>
+      <th>p97,5</th>
       <th>p99</th>
       <th>Máx.</th>
     </tr>
@@ -1400,18 +1400,18 @@ datos: demo_nsclc.csv (SHA-256 c791a58ae8511c71)</div>
 <div class="tw"><table class="dataframe">
   <thead>
     <tr style="text-align: right;">
-      <th>strategy</th>
+      <th>Estrategia</th>
       <th>n</th>
       <th>Eventos</th>
-      <th>censored</th>
-      <th>person_time</th>
-      <th>rate_per_100</th>
-      <th>median_survival</th>
-      <th>median_lower</th>
-      <th>median_upper</th>
-      <th>median_survival_weighted</th>
-      <th>median_weighted_lower</th>
-      <th>median_weighted_upper</th>
+      <th>Censuras</th>
+      <th>Persona-tiempo</th>
+      <th>Tasa por 100</th>
+      <th>Mediana de supervivencia</th>
+      <th>Mediana (inf.)</th>
+      <th>Mediana (sup.)</th>
+      <th>Mediana ponderada</th>
+      <th>Mediana ponderada (inf.)</th>
+      <th>Mediana ponderada (sup.)</th>
     </tr>
   </thead>
   <tbody>
@@ -1453,15 +1453,15 @@ datos: demo_nsclc.csv (SHA-256 c791a58ae8511c71)</div>
   <thead>
     <tr style="text-align: right;">
       <th>Término</th>
-      <th>coef</th>
-      <th>se_model</th>
-      <th>se_robust</th>
+      <th>Coeficiente</th>
+      <th>EE modelo</th>
+      <th>EE robusto</th>
       <th>HR</th>
-      <th>lower</th>
-      <th>upper</th>
+      <th>Límite inferior</th>
+      <th>Límite superior</th>
       <th>z</th>
       <th>Valor p</th>
-      <th>model</th>
+      <th>Modelo</th>
     </tr>
   </thead>
   <tbody>
@@ -1531,22 +1531,22 @@ datos: demo_nsclc.csv (SHA-256 c791a58ae8511c71)</div>
 <div class="tw"><table class="dataframe">
   <thead>
     <tr style="text-align: right;">
-      <th>tau</th>
-      <th>rmst_treated</th>
-      <th>rmst_treated_lower</th>
-      <th>rmst_treated_upper</th>
-      <th>rmst_comparator</th>
-      <th>rmst_comparator_lower</th>
-      <th>rmst_comparator_upper</th>
-      <th>difference</th>
-      <th>se</th>
-      <th>lower</th>
-      <th>upper</th>
+      <th>τ</th>
+      <th>RMST tratamiento</th>
+      <th>RMST tratamiento (inf.)</th>
+      <th>RMST tratamiento (sup.)</th>
+      <th>RMST comparador</th>
+      <th>RMST comparador (inf.)</th>
+      <th>RMST comparador (sup.)</th>
+      <th>Diferencia</th>
+      <th>EE</th>
+      <th>Límite inferior</th>
+      <th>Límite superior</th>
       <th>Valor p</th>
-      <th>ratio</th>
-      <th>ratio_lower</th>
-      <th>ratio_upper</th>
-      <th>method</th>
+      <th>Razón</th>
+      <th>Razón (inf.)</th>
+      <th>Razón (sup.)</th>
+      <th>Método</th>
     </tr>
   </thead>
   <tbody>
@@ -1727,13 +1727,13 @@ datos: demo_nsclc.csv (SHA-256 c791a58ae8511c71)</div>
       <th>n</th>
       <th>n tratamiento</th>
       <th>n comparador</th>
-      <th>events_treated</th>
-      <th>events_comparator</th>
+      <th>Eventos tratamiento</th>
+      <th>Eventos comparador</th>
       <th>HR</th>
-      <th>lower</th>
-      <th>upper</th>
+      <th>Límite inferior</th>
+      <th>Límite superior</th>
       <th>Valor p</th>
-      <th>note</th>
+      <th>Nota</th>
     </tr>
   </thead>
   <tbody>
@@ -1817,8 +1817,8 @@ datos: demo_nsclc.csv (SHA-256 c791a58ae8511c71)</div>
       <th>n comparador</th>
       <th>% tratamiento</th>
       <th>Eventos</th>
-      <th>events_treated</th>
-      <th>events_comparator</th>
+      <th>Eventos tratamiento</th>
+      <th>Eventos comparador</th>
       <th>Mediana de seguimiento</th>
       <th>Alertas</th>
     </tr>
@@ -2238,57 +2238,57 @@ datos: demo_nsclc.csv (SHA-256 c791a58ae8511c71)</div>
   </thead>
   <tbody>
     <tr>
-      <td class="sev-Warning">Warning</td>
+      <td class="sev-Warning">Advertencia</td>
       <td>POS_NO_COMMON_SUPPORT</td>
-      <td>diagnostics</td>
-      <td>16 participants (1.7%) have propensity scores outside the region of common support [0.298, 0.898].</td>
+      <td>Diagnóstico</td>
+      <td>16 participantes (1.7%) tienen propensity scores fuera de la región de soporte común [0.298, 0.898].</td>
       <td></td>
-      <td>Inspect the propensity score distributions; consider restricting the population or trimming, and report how the target population changes.</td>
+      <td>Revise las distribuciones del propensity score; considere restringir la población o aplicar trimming e informe cómo cambia la población objetivo.</td>
       <td>16</td>
     </tr>
     <tr>
-      <td class="sev-Information">Information</td>
+      <td class="sev-Information">Información</td>
       <td>POP_MISSING_INCLUSION</td>
-      <td>population</td>
-      <td>35 participants with missing 'ecog' did not meet the inclusion criterion and were excluded.</td>
+      <td>Población</td>
+      <td>35 participantes con 'ecog' ausente no cumplieron el criterio de inclusión y fueron excluidos.</td>
       <td>ECOG performance status ≤ 2</td>
-      <td>Confirm that excluding participants with unknown values reflects the target trial eligibility criteria.</td>
+      <td>Confirme que excluir a participantes con valores desconocidos refleja los criterios de elegibilidad del ensayo objetivo.</td>
       <td>35</td>
     </tr>
     <tr>
-      <td class="sev-Information">Information</td>
+      <td class="sev-Information">Información</td>
       <td>TRT_OTHER_LEVELS</td>
-      <td>treatment</td>
-      <td>49 eligible participants received other strategies and are excluded from this comparison.</td>
+      <td>Tratamiento</td>
+      <td>49 participantes elegibles recibieron otras estrategias y quedan fuera de esta comparación.</td>
       <td></td>
       <td></td>
       <td>49</td>
     </tr>
     <tr>
-      <td class="sev-Information">Information</td>
+      <td class="sev-Information">Información</td>
       <td>VAL_MISSING</td>
-      <td>covariates</td>
-      <td>'smoking' has missing values (treatment 1.2%, comparator 2.2%).</td>
+      <td>Covariables</td>
+      <td>'smoking' tiene valores faltantes (tratamiento 1.2%, comparador 2.2%).</td>
       <td></td>
       <td></td>
       <td></td>
     </tr>
     <tr>
-      <td class="sev-Information">Information</td>
+      <td class="sev-Information">Información</td>
       <td>PS_COMPLETE_CASE</td>
-      <td>covariates</td>
-      <td>14 participants (1.5%) were excluded because of missing covariate data.</td>
+      <td>Covariables</td>
+      <td>14 participantes (1.5%) fueron excluidos por datos faltantes en las covariables.</td>
       <td></td>
-      <td>Complete-case analysis assumes that missingness is unrelated to the outcome given the covariates; multiple imputation is planned for a future version.</td>
+      <td>El análisis de casos completos supone que la ausencia de datos no se relaciona con el desenlace dadas las covariables; la imputación múltiple está prevista para una versión futura.</td>
       <td>14</td>
     </tr>
     <tr>
-      <td class="sev-Information">Information</td>
+      <td class="sev-Information">Información</td>
       <td>SENS_MULTIPLICITY</td>
-      <td>sensitivity</td>
-      <td>2 subgroup analyses were run. They are exploratory; with multiple comparisons some differences are expected by chance and no adjustment for multiplicity was applied.</td>
+      <td>Sensibilidad</td>
+      <td>Se realizaron 2 análisis de subgrupos. Son exploratorios; con comparaciones múltiples cabe esperar algunas diferencias por azar y no se aplicó ajuste por multiplicidad.</td>
       <td></td>
-      <td>Pre-specify subgroups, report all of them and avoid interpreting subgroup-specific p values.</td>
+      <td>Preespecifique los subgrupos, infórmelos todos y evite interpretar valores p específicos de cada subgrupo.</td>
       <td></td>
     </tr>
   </tbody>
@@ -2301,137 +2301,137 @@ datos: demo_nsclc.csv (SHA-256 c791a58ae8511c71)</div>
       <th>Detalle</th>
       <th>n afectados</th>
       <th>Variable nueva</th>
-      <th>timestamp</th>
+      <th>Hora</th>
     </tr>
   </thead>
   <tbody>
     <tr>
-      <td>data</td>
-      <td>Row identifier created</td>
-      <td>ttf_row = position of the row in the source file (0-based)</td>
+      <td>Datos</td>
+      <td>Identificador de fila creado</td>
+      <td>ttf_row = posición de la fila en el archivo de origen (desde 0)</td>
       <td>1200</td>
       <td>ttf_row</td>
-      <td>2026-09-26T14:59:08</td>
+      <td>2026-09-26T19:36:41</td>
     </tr>
     <tr>
-      <td>population</td>
-      <td>Initial data set</td>
-      <td>1200 rows</td>
+      <td>Población</td>
+      <td>Base de datos inicial</td>
+      <td>1200 filas</td>
       <td>1200</td>
       <td></td>
-      <td>2026-09-26T14:59:08</td>
+      <td>2026-09-26T19:36:41</td>
     </tr>
     <tr>
-      <td>population</td>
-      <td>Eligibility criterion applied</td>
+      <td>Población</td>
+      <td>Criterio de elegibilidad aplicado</td>
       <td>Age ≥ 18 years</td>
       <td>0</td>
       <td></td>
-      <td>2026-09-26T14:59:08</td>
+      <td>2026-09-26T19:36:41</td>
     </tr>
     <tr>
-      <td>population</td>
-      <td>Eligibility criterion applied</td>
+      <td>Población</td>
+      <td>Criterio de elegibilidad aplicado</td>
       <td>ECOG performance status ≤ 2</td>
       <td>88</td>
       <td></td>
-      <td>2026-09-26T14:59:08</td>
+      <td>2026-09-26T19:36:41</td>
     </tr>
     <tr>
-      <td>population</td>
-      <td>Eligibility criterion applied</td>
+      <td>Población</td>
+      <td>Criterio de elegibilidad aplicado</td>
       <td>EGFR mutation positive</td>
       <td>86</td>
       <td></td>
-      <td>2026-09-26T14:59:08</td>
+      <td>2026-09-26T19:36:41</td>
     </tr>
     <tr>
-      <td>population</td>
-      <td>Eligibility criterion applied</td>
+      <td>Población</td>
+      <td>Criterio de elegibilidad aplicado</td>
       <td>Prior systemic treatment</td>
       <td>48</td>
       <td></td>
-      <td>2026-09-26T14:59:08</td>
+      <td>2026-09-26T19:36:41</td>
     </tr>
     <tr>
-      <td>treatment</td>
-      <td>Treatment indicator derived</td>
-      <td>ttf_treat = 1 if treatment == Afatinib; 0 if treatment == Chemotherapy</td>
+      <td>Tratamiento</td>
+      <td>Indicador de tratamiento derivado</td>
+      <td>ttf_treat = 1 si treatment == Afatinib; 0 si treatment == Chemotherapy</td>
       <td>929</td>
       <td>ttf_treat</td>
-      <td>2026-09-26T14:59:08</td>
+      <td>2026-09-26T19:36:41</td>
     </tr>
     <tr>
-      <td>time_zero</td>
-      <td>Time zero date parsed</td>
+      <td>Tiempo cero</td>
+      <td>Fecha del tiempo cero interpretada</td>
       <td>ttf_t0 = treatment_start_date (treatment_start)</td>
       <td>929</td>
       <td>ttf_t0</td>
-      <td>2026-09-26T14:59:08</td>
+      <td>2026-09-26T19:36:41</td>
     </tr>
     <tr>
-      <td>outcome</td>
-      <td>Follow-up time derived</td>
-      <td>ttf_time = (end of follow-up date - time zero) in months</td>
+      <td>Desenlace</td>
+      <td>Tiempo de seguimiento derivado</td>
+      <td>ttf_time = (fecha de fin del seguimiento - tiempo cero) en meses</td>
       <td>929</td>
       <td>ttf_time</td>
-      <td>2026-09-26T14:59:08</td>
+      <td>2026-09-26T19:36:41</td>
     </tr>
     <tr>
-      <td>outcome</td>
-      <td>Event indicator derived</td>
-      <td>ttf_event = 1 if the event occurred before any censoring date</td>
+      <td>Desenlace</td>
+      <td>Indicador de evento derivado</td>
+      <td>ttf_event = 1 si el evento ocurrió antes de cualquier fecha de censura</td>
       <td>735</td>
       <td>ttf_event</td>
-      <td>2026-09-26T14:59:08</td>
+      <td>2026-09-26T19:36:41</td>
     </tr>
     <tr>
-      <td>outcome</td>
-      <td>Administrative censoring at the time horizon</td>
-      <td>follow-up truncated at 60 months; 2 later events not counted</td>
+      <td>Desenlace</td>
+      <td>Censura administrativa en el horizonte temporal</td>
+      <td>seguimiento truncado en 60 meses; 2 eventos posteriores no se cuentan</td>
       <td>17</td>
       <td></td>
-      <td>2026-09-26T14:59:08</td>
+      <td>2026-09-26T19:36:41</td>
     </tr>
     <tr>
-      <td>center</td>
-      <td>Center variable</td>
-      <td>ttf_center = center (as text; missing coded 'Missing')</td>
+      <td>Centro</td>
+      <td>Variable de centro</td>
+      <td>ttf_center = center (como texto; faltantes codificados 'Missing')</td>
       <td>929</td>
       <td>ttf_center</td>
-      <td>2026-09-26T14:59:08</td>
+      <td>2026-09-26T19:36:41</td>
     </tr>
     <tr>
-      <td>adjustment</td>
-      <td>Complete-case restriction for propensity score covariates</td>
-      <td>smoking: 14 missing</td>
+      <td>Ajuste</td>
+      <td>Restricción a casos completos en las covariables del propensity score</td>
+      <td>smoking: 14 faltantes</td>
       <td>14</td>
       <td></td>
-      <td>2026-09-26T14:59:08</td>
+      <td>2026-09-26T19:36:41</td>
     </tr>
     <tr>
-      <td>propensity_score</td>
-      <td>Propensity score estimated</td>
-      <td>logistic regression, 17 parameters</td>
+      <td>Propensity score</td>
+      <td>Propensity score estimado</td>
+      <td>regresión logística, 17 parámetros</td>
       <td>915</td>
       <td>ttf_ps</td>
-      <td>2026-09-26T14:59:09</td>
+      <td>2026-09-26T19:36:41</td>
     </tr>
     <tr>
-      <td>weighting</td>
-      <td>Weights computed</td>
+      <td>Ponderación</td>
+      <td>Pesos calculados</td>
       <td>method = stabilized_iptw</td>
       <td>915</td>
       <td>ttf_weight_untruncated</td>
-      <td>2026-09-26T14:59:09</td>
+      <td>2026-09-26T19:36:41</td>
     </tr>
     <tr>
-      <td>weighting</td>
-      <td>No weight truncation</td>
-      <td>explicit user decision</td>
+      <td>Ponderación</td>
+      <td>Sin truncamiento de pesos</td>
+      <td>decisión explícita del usuario</td>
       <td>0</td>
       <td>ttf_weight</td>
-      <td>2026-09-26T14:59:09</td>
+      <td>2026-09-26T19:36:41</td>
     </tr>
   </tbody>
 </table></div>
@@ -2440,7 +2440,7 @@ datos: demo_nsclc.csv (SHA-256 c791a58ae8511c71)</div>
   &#34;app_version&#34;: &#34;0.3.0&#34;,
   &#34;app_release&#34;: &#34;September Release&#34;,
   &#34;app_version_label&#34;: &#34;v0.3.0 (September Release)&#34;,
-  &#34;analysis_datetime&#34;: &#34;2026-09-26T14:59:08&#34;,
+  &#34;analysis_datetime&#34;: &#34;2026-09-26T19:36:41&#34;,
   &#34;data_file&#34;: &#34;demo_nsclc.csv&#34;,
   &#34;data_sha256&#34;: &#34;c791a58ae8511c71d25fda3a56d738a894f5a92621aa5c07013cdd69076a03d5&#34;,
   &#34;n_rows_source&#34;: 1200,
@@ -2453,11 +2453,11 @@ datos: demo_nsclc.csv (SHA-256 c791a58ae8511c71)</div>
     &#34;scipy&#34;: &#34;1.17.1&#34;,
     &#34;statsmodels&#34;: &#34;0.15.0&#34;
   },
-  &#34;duration_seconds&#34;: 2.6
+  &#34;duration_seconds&#34;: 3.16
 }</pre>
 <h3>Configuración completa del análisis (JSON)</h3><pre>{
   &#34;app_version&#34;: &#34;0.3.0&#34;,
-  &#34;created_at&#34;: &#34;2026-09-26T14:59:08&#34;,
+  &#34;created_at&#34;: &#34;2026-09-26T19:36:41&#34;,
   &#34;title&#34;: &#34;First-line afatinib versus platinum-based chemotherapy in EGFR-mutated advanced NSCLC (simulated data)&#34;,
   &#34;data&#34;: {
     &#34;filename&#34;: &#34;demo_nsclc.csv&#34;,

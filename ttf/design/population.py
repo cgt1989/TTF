@@ -9,6 +9,7 @@ import numpy as np
 import pandas as pd
 
 from ttf.audit import INFORMATION, WARNING, Issue, ProcessingLog
+from ttf.i18n import tr
 from ttf.config import Criterion, PopulationConfig
 from ttf.data.profiling import parse_dates
 
@@ -172,7 +173,7 @@ def apply_population(df: pd.DataFrame, cfg: PopulationConfig, var_types: Optiona
     date_formats = date_formats or {}
     mask = pd.Series(True, index=df.index)
     res = PopulationResult(mask=mask)
-    res.log.add("population", "Initial data set", f"{len(df)} rows", len(df))
+    res.log.add("population", "Initial data set", tr(f"{len(df)} rows", f"{len(df)} filas"), len(df))
     for c in cfg.criteria:
         cond, missing = evaluate_criterion(df, c, var_types.get(c.variable), date_formats.get(c.variable))
         n_before = int(mask.sum())
@@ -192,22 +193,26 @@ def apply_population(df: pd.DataFrame, cfg: PopulationConfig, var_types: Optiona
             if c.kind == "inclusion" and c.operator not in ("is_missing", "not_missing"):
                 res.issues.append(Issue(
                     INFORMATION, "POP_MISSING_INCLUSION", "population",
-                    f"{n_missing_current} participants with missing '{c.variable}' did not meet the inclusion criterion and were excluded.",
+                    tr(f"{n_missing_current} participants with missing '{c.variable}' did not meet the inclusion criterion and were excluded.",
+                       f"{n_missing_current} participantes con '{c.variable}' ausente no cumplieron el criterio de inclusión y fueron excluidos."),
                     detail=step.label,
-                    recommendation="Confirm that excluding participants with unknown values reflects the target trial eligibility criteria.",
+                    recommendation=tr("Confirm that excluding participants with unknown values reflects the target trial eligibility criteria.",
+                                      "Confirme que excluir a participantes con valores desconocidos refleja los criterios de elegibilidad del ensayo objetivo."),
                     n_affected=n_missing_current))
             elif c.kind == "exclusion" and c.operator not in ("is_missing", "not_missing"):
                 res.issues.append(Issue(
                     WARNING, "POP_MISSING_EXCLUSION", "population",
-                    f"{n_missing_current} participants with missing '{c.variable}' were retained because the exclusion condition could not be evaluated.",
+                    tr(f"{n_missing_current} participants with missing '{c.variable}' were retained because the exclusion condition could not be evaluated.",
+                       f"{n_missing_current} participantes con '{c.variable}' ausente se mantuvieron porque la condición de exclusión no pudo evaluarse."),
                     detail=step.label,
-                    recommendation="Decide explicitly whether participants with unknown values should be excluded (add an exclusion criterion 'is missing').",
+                    recommendation=tr("Decide explicitly whether participants with unknown values should be excluded (add an exclusion criterion 'is missing').",
+                                      "Decida explícitamente si se excluye a participantes con valores desconocidos (agregue un criterio de exclusión 'is missing')."),
                     n_affected=n_missing_current))
         mask = new_mask
     res.mask = mask
     if int(mask.sum()) == 0:
         from ttf.audit import CRITICAL
-        res.issues.append(Issue(CRITICAL, "POP_EMPTY", "population", "No participants meet the eligibility criteria."))
+        res.issues.append(Issue(CRITICAL, "POP_EMPTY", "population", tr("No participants meet the eligibility criteria.", "Ningún participante cumple los criterios de elegibilidad.")))
     return res
 
 

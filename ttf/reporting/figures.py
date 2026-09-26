@@ -104,6 +104,12 @@ def flow_label(label: str, lang: str) -> str:
             return FLOW_ES[label]
         if label.startswith("Propensity score outside"):
             return label.replace("Propensity score outside", "Propensity score fuera de")
+        for en, es in (("Include if ", "Incluir si "), ("Exclude if ", "Excluir si ")):
+            if label.startswith(en):
+                out = es + label[len(en):]
+                for a, b in ((" is missing", " ausente"), (" is not missing", " disponible"), (" not in ", " no en "), (" in ", " en ")):
+                    out = out.replace(a, b)
+                return out
     return label
 
 
