@@ -1,0 +1,102 @@
+"""Target Trial Facilitator (TTF) icon.
+
+Three Kaplan-Meier panels of increasing size placed diagonally from the lower
+left to the upper right corner, with the acronym TTF underneath, inside a
+rounded square. The same geometry is rendered as SVG (report, web) and PNG
+(application icon).
+"""
+
+from __future__ import annotations
+
+import os
+
+INK = "#0d366b"
+BLUE = "#2a78d6"
+ORANGE = "#eb6834"
+PAPER = "#ffffff"
+
+# Panels: (x0, y_top, width, height, rising) in a 100 x 100 canvas (y grows downwards).
+PANELS = [
+    (13.0, 58.0, 19.0, 25.0, False),
+    (36.0, 33.0, 24.0, 35.0, True),
+    (63.0, 10.0, 28.0, 46.0, False),
+]
+_UPPER = [(0.06, 0.86), (0.30, 0.86), (0.30, 0.68), (0.55, 0.68), (0.55, 0.52), (0.80, 0.52), (0.80, 0.42), (1.0, 0.42)]
+_LOWER = [(0.06, 0.64), (0.25, 0.64), (0.25, 0.44), (0.50, 0.44), (0.50, 0.30), (0.74, 0.30), (0.74, 0.18), (1.0, 0.18)]
+
+
+def _curves(x0, y_top, w, h, rising):
+    out = []
+    for pts, col in ((_UPPER, BLUE), (_LOWER, ORANGE)):
+        poly = []
+        for u, v in pts:
+            vv = (1.0 - v) if rising else v
+            poly.append((x0 + u * w * 0.94 + 0.06 * w, y_top + (1.0 - vv) * h))
+        out.append((poly, col))
+    return out
+
+
+def _axes(x0, y_top, w, h):
+    return [(x0, y_top), (x0, y_top + h), (x0 + w, y_top + h)]
+
+
+def svg(size: int = 256) -> str:
+    parts = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="{size}" height="{size}" '
+             f'role="img" aria-label="Target Trial Facilitator (TTF)">',
+             f'<rect x="3" y="3" width="94" height="94" rx="17" ry="17" fill="{PAPER}" stroke="{INK}" stroke-width="3.2"/>']
+    for x0, y_top, w, h, rising in PANELS:
+        sw = 1.2 + 0.035 * w
+        pts = " ".join(f"{x:.2f},{y:.2f}" for x, y in _axes(x0, y_top, w, h))
+        parts.append(f'<polyline points="{pts}" fill="none" stroke="{INK}" stroke-width="{sw:.2f}" stroke-linecap="round" stroke-linejoin="round"/>')
+        for poly, col in _curves(x0, y_top, w, h, rising):
+            pts = " ".join(f"{x:.2f},{y:.2f}" for x, y in poly)
+            parts.append(f'<polyline points="{pts}" fill="none" stroke="{col}" stroke-width="{sw * 1.05:.2f}" '
+                         f'stroke-linecap="round" stroke-linejoin="round"/>')
+    parts.append(f'<text x="77" y="87" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-weight="700" '
+                 f'font-size="17" letter-spacing="1.5" fill="{INK}">TTF</text>')
+    parts.append("</svg>")
+    return "".join(parts)
+
+
+def draw_png(path: str, size: int = 256) -> str:
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from matplotlib.patches import FancyBboxPatch
+
+    fig = plt.figure(figsize=(size / 100, size / 100), dpi=100)
+    ax = fig.add_axes([0, 0, 1, 1])
+    ax.set_xlim(0, 100)
+    ax.set_ylim(100, 0)
+    ax.set_axis_off()
+    scale = size / 100 * 0.72  # stroke width in points per canvas unit
+    ax.add_patch(FancyBboxPatch((3 + 8.5, 3 + 8.5), 94 - 17, 94 - 17, boxstyle="round,pad=8.5", fc=PAPER, ec=INK, lw=3.2 * scale))
+    for x0, y_top, w, h, rising in PANELS:
+        sw = (1.2 + 0.035 * w) * scale
+        xs, ys = zip(*_axes(x0, y_top, w, h))
+        ax.plot(xs, ys, color=INK, lw=sw, solid_capstyle="round", solid_joinstyle="round")
+        for poly, col in _curves(x0, y_top, w, h, rising):
+            xs, ys = zip(*poly)
+            ax.plot(xs, ys, color=col, lw=sw * 1.05, solid_capstyle="round", solid_joinstyle="round")
+    ax.text(77, 87, "TTF", ha="center", va="baseline", fontsize=17 * scale * 1.0, fontweight="bold", color=INK,
+            family="DejaVu Sans")
+    fig.savefig(path, dpi=100, transparent=True)
+    plt.close(fig)
+    return path
+
+
+def asset_path(name: str) -> str:
+    return os.path.join(os.path.dirname(__file__), "assets", name)
+
+
+def write_assets() -> None:
+    os.makedirs(os.path.dirname(asset_path("x")), exist_ok=True)
+    with open(asset_path("ttf_icon.svg"), "w", encoding="utf-8") as fh:
+        fh.write(svg())
+    draw_png(asset_path("ttf_icon.png"), 256)
+    draw_png(asset_path("ttf_favicon.png"), 64)
+
+
+if __name__ == "__main__":
+    write_assets()
