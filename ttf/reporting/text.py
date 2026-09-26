@@ -69,6 +69,12 @@ def p_text(p) -> str:
     return f"p {v[0]} {v[1:]}" if v.startswith("<") else f"p = {v}"
 
 
+def _ttf_version(sw: dict) -> str:
+    """TTF version as cited in the methods, e.g. 'v0.3.0 (September Release)'."""
+    v = f"v{sw.get('ttf')}"
+    return f"{v} ({sw['ttf_release']})" if sw.get("ttf_release") else v
+
+
 def _t(lang: str, es: str, en: str) -> str:
     return es if lang == "es" else en
 
@@ -441,10 +447,10 @@ def methods(res, lang: str, cite: Citer) -> list[tuple[str, list[str]]]:
         sections.append((_t(lang, "Multiverso de ensayos objetivo", "Multiverse of target trials"), p))
     sw = res.metadata.get("software", {})
     p = [_t(lang,
-            f"Los análisis se realizaron con Target Trial Facilitator (TTF) versión {sw.get('ttf')} (Python {sw.get('python')}, "
+            f"Los análisis se realizaron con Target Trial Facilitator (TTF) {_ttf_version(sw)} (Python {sw.get('python')}, "
             f"numpy {sw.get('numpy')}, pandas {sw.get('pandas')}, scipy {sw.get('scipy')}, statsmodels {sw.get('statsmodels')}). "
             "La configuración completa del análisis y los scripts de reproducción en Python, R y Stata se incluyen como material suplementario.",
-            f"Analyses were performed with Target Trial Facilitator (TTF) version {sw.get('ttf')} (Python {sw.get('python')}, "
+            f"Analyses were performed with Target Trial Facilitator (TTF) {_ttf_version(sw)} (Python {sw.get('python')}, "
             f"numpy {sw.get('numpy')}, pandas {sw.get('pandas')}, scipy {sw.get('scipy')}, statsmodels {sw.get('statsmodels')}). "
             "The complete analysis configuration and reproduction scripts for Python, R and Stata are provided as supplementary material.")]
     sections.append((_t(lang, "Software y reproducibilidad", "Software and reproducibility"), p))

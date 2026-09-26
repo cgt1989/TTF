@@ -128,7 +128,7 @@ def draw_splash(path: str) -> str:
     """Loading image shown by the executable while it unpacks."""
     from PIL import Image, ImageDraw
 
-    from ttf.version import APP_ACRONYM, APP_NAME, __version__
+    from ttf.version import APP_ACRONYM, APP_NAME, VERSION_LABEL
 
     w, h = 520, 260
     img = Image.new("RGB", (w, h), "#16324f")
@@ -140,7 +140,7 @@ def draw_splash(path: str) -> str:
     img.paste(icon, (34, (h - 96) // 2 - 16), icon)
     d.text((154, 62), APP_ACRONYM, font=_font(44, True), fill="#ffffff")
     d.text((156, 118), APP_NAME, font=_font(17), fill="#dbe6f2")
-    d.text((156, 146), f"versión {__version__}", font=_font(13), fill="#a9bfd8")
+    d.text((156, 146), VERSION_LABEL, font=_font(13), fill="#a9bfd8")
     d.text((34, h - 40), "Iniciando la aplicación...", font=_font(13), fill="#a9bfd8")
     img.save(path)
     return path

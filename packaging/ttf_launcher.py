@@ -57,7 +57,7 @@ def selftest() -> int:
     """Run the demonstration analysis without the interface (used to verify a build)."""
     import tempfile
 
-    from ttf import __version__
+    from ttf import VERSION_LABEL
     from ttf.data.io import load_data
     from ttf.data.profiling import date_formats
     from ttf.demo import demo_config, simulate_nsclc
@@ -82,7 +82,7 @@ def selftest() -> int:
             f(cfg)
     hr = res.survival.hr()
     ok = res.dashboard()["cohort"]["n_total"] == 915 and 0.5 < hr["HR"] < 0.8 and len(html) > 100000
-    print(f"TTF {__version__} self-test: N = {res.dashboard()['cohort']['n_total']}, HR = {hr['HR']:.3f} "
+    print(f"TTF {VERSION_LABEL} self-test: N = {res.dashboard()['cohort']['n_total']}, HR = {hr['HR']:.3f} "
           f"({hr['lower']:.3f} to {hr['upper']:.3f}), report {len(html) // 1024} KB: {'PASSED' if ok else 'FAILED'}", flush=True)
     return 0 if ok else 1
 

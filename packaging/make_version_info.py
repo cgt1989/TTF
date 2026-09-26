@@ -5,7 +5,7 @@ import sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 sys.path.insert(0, ROOT)
-from ttf.version import APP_NAME, __version__  # noqa: E402
+from ttf.version import APP_NAME, RELEASE_NAME, __version__  # noqa: E402
 
 parts = [int(p) for p in __version__.split(".")[:3]] + [0]
 nums = ", ".join(str(p) for p in parts)
@@ -19,7 +19,7 @@ TEMPLATE = f"""VSVersionInfo(
       StringStruct('InternalName', 'TTF'),
       StringStruct('OriginalFilename', 'TTF.exe'),
       StringStruct('ProductName', '{APP_NAME}'),
-      StringStruct('ProductVersion', '{__version__}')])]),
+      StringStruct('ProductVersion', '{__version__} ({RELEASE_NAME})')])]),
     VarFileInfo([VarStruct('Translation', [1033, 1200])])
   ]
 )
