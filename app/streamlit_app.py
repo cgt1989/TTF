@@ -984,6 +984,7 @@ def page_multiverse():
         st.caption(note)
     if len(r.influence):
         st.markdown("#### Influence of each decision (descriptive)")
+        fig(F.decision_influence_plot(r.influence))
         st.dataframe(r.influence.round(3), hide_index=True, width="stretch")
     st.markdown("#### All specifications")
     st.dataframe(r.table.round(4), hide_index=True, width="stretch")
