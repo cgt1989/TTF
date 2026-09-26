@@ -87,13 +87,51 @@ def selftest() -> int:
     return 0 if ok else 1
 
 
+def close_splash() -> None:
+    """Close the PyInstaller loading image, if the executable shows one."""
+    try:
+        import pyi_splash  # available only inside the executable
+
+        pyi_splash.close()
+    except Exception:
+        pass
+
+
+def warm_up() -> None:
+    """Load the scientific libraries in the background while the welcome window is open."""
+    try:
+        import streamlit.web.cli  # noqa: F401
+        import ttf.pipeline  # noqa: F401
+        import ttf.reporting.report  # noqa: F401
+    except Exception:
+        pass
+
+
+def welcome() -> None:
+    """Native welcome window (skipped with --no-welcome, TTF_NO_WELCOME=1 or 'No volver a mostrar')."""
+    if "--no-welcome" in sys.argv[1:] or os.environ.get("TTF_NO_WELCOME") == "1":
+        return
+    from ttf import settings
+
+    if not settings.show_welcome():
+        return
+    from ttf.welcome_tk import show_welcome
+
+    threading.Thread(target=warm_up, daemon=True).start()
+    if show_welcome():
+        # the web interface must not show the same window a second time
+        os.environ["TTF_WELCOME_SHOWN"] = "1"
+
+
 def main() -> None:
+    close_splash()
     if "--selftest" in sys.argv[1:]:
         sys.exit(selftest())
+    welcome()
     port = int(os.environ.get("TTF_PORT") or free_port())
     url = f"http://localhost:{port}"
     app = resource_path(os.path.join("app", "streamlit_app.py"))
-    print(f"Starting {APP_TITLE}... (first start may take up to a minute)", flush=True)
+    print(f"Starting {APP_TITLE}...", flush=True)
     threading.Thread(target=open_when_ready, args=(url,), daemon=True).start()
     from streamlit.web import cli as stcli
 

@@ -19,7 +19,8 @@ import streamlit as st
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
-from ttf import __version__, branding  # noqa: E402
+from ttf import __version__, branding, welcome  # noqa: E402
+from ttf import settings as user_settings  # noqa: E402
 from ttf.audit import CRITICAL, INFORMATION, WARNING, issues_frame  # noqa: E402
 from ttf.config import (COVARIATE_TIMING, COVARIATE_TYPES, CRITERION_OPERATORS, ESTIMANDS, METHOD_ESTIMAND,  # noqa: E402
                         PH_TRANSFORMS, TIME_UNITS, TIME_ZERO_DEFINITIONS, TRUNCATION_OPTIONS, VARIABLE_TYPES,
@@ -172,6 +173,27 @@ def fig(f):
 
 
 # ---------------------------------------------------------------------------
+# Welcome window (shown once per session unless disabled; the desktop launcher shows its own native window)
+# ---------------------------------------------------------------------------
+
+
+@st.dialog(welcome.WINDOW_TITLE, width="large")
+def welcome_dialog():
+    st.html(welcome.html_panel())
+    c1, c2 = st.columns([3, 1])
+    dont_show = c1.checkbox(welcome.DONT_SHOW, value=False)
+    if c2.button(welcome.ENTER, width="stretch", type="primary"):
+        if dont_show:
+            user_settings.save(show_welcome=False)
+        st.rerun()
+
+
+if "welcome_done" not in ss:
+    ss.welcome_done = True
+    if os.environ.get("TTF_WELCOME_SHOWN") != "1" and user_settings.show_welcome():
+        welcome_dialog()
+
+# ---------------------------------------------------------------------------
 # Sidebar
 # ---------------------------------------------------------------------------
 
@@ -189,6 +211,8 @@ with st.sidebar:
              format_func=lambda k: f"{ICON[status[k]]}  {names[k]}")
     ss.step = ss.nav
     st.caption("✓ completed · ⚠ warning · ✕ error · ○ pending")
+    if st.button("Acerca de TTF", width="stretch"):
+        welcome_dialog()
     st.divider()
     st.download_button("Save configuration (JSON)", cfg().to_json(), file_name="ttf_config.json", mime="application/json",
                        width="stretch")

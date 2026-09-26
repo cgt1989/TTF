@@ -2,7 +2,7 @@ name: Tests and Windows executable
 
 on:
   push:
-    branches: [main, "claude/**"]
+    branches: [main, "feature/**"]
     tags: ["v*"]
   pull_request:
   workflow_dispatch:
@@ -56,6 +56,7 @@ jobs:
         shell: pwsh
         run: |
           $env:TTF_NO_BROWSER = "1"
+          $env:TTF_NO_WELCOME = "1"
           $env:TTF_PORT = "8765"
           $p = Start-Process -FilePath ".\dist\TTF.exe" -PassThru
           $ok = $false
