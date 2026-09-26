@@ -87,6 +87,7 @@ def table(df: pd.DataFrame) -> pd.DataFrame:
 
 
 STEP_NAMES = [
+    ("guide", "0. How to prepare your data", "0. Cómo preparar tus datos"),
     ("data", "1. Data", "1. Datos"),
     ("population", "2. Population", "2. Población"),
     ("time_zero", "3. Time zero", "3. Tiempo cero"),
@@ -103,7 +104,7 @@ STEP_NAMES = [
     ("dashboard", "Dashboard", "Panel de resultados"),
 ]
 STEPS = [(k, tx(en, es)) for k, en, es in STEP_NAMES]
-ICON = {"done": "✓", "warning": "⚠", "error": "✕", "pending": "○"}
+ICON = {"done": "✓", "warning": "⚠", "error": "✕", "pending": "○", "info": "ℹ"}
 
 WEIGHTING_METHOD_LABELS = {
     "iptw": "IPTW (ATE)", "stabilized_iptw": tx("Stabilized IPTW (ATE)", "IPTW estabilizada (ATE)"),
@@ -137,7 +138,7 @@ if "cfg" not in ss:
     ss.cfg = StudyConfig()
     ss.cfg.report.language = ss.lang
     ss.df = None
-    ss.step = "data"
+    ss.step = "guide"
     ss.result = None
     ss.cache = {}
 
@@ -176,6 +177,8 @@ def core_result():
 
 def step_status(step: str) -> str:
     c = cfg()
+    if step == "guide":
+        return "info"
     if step == "dashboard":
         return "done" if ss.result is not None else "pending"
     if ss.df is None:
@@ -305,7 +308,7 @@ with st.sidebar:
     elif ss.nav not in names:
         # When a status icon (or the language) changes between runs, Streamlit may return the displayed
         # label instead of the option; map it back to the step key so that navigation is not lost.
-        label = str(ss.nav).lstrip("✓⚠✕○ ").strip()
+        label = str(ss.nav).lstrip("✓⚠✕○ℹ ").strip()
         ss.nav = next((k for k, en, es in STEP_NAMES if label in (en, es)), ss.step)
     st.radio(tx("Workflow", "Flujo de trabajo"), [k for k, _ in STEPS], key="nav", label_visibility="collapsed",
              format_func=lambda k: f"{ICON[status[k]]}  {names[k]}")
@@ -782,10 +785,10 @@ def page_ps():
         return
     p = cfg().propensity_score
     c1, c2 = st.columns(2)
-    p.method = c1.selectbox(tx("Estimation method", "Método de estimación"), ["logistic"],
-                            format_func=lambda x: tx("Logistic regression", "Regresión logística"),
-                            help=tx("Super Learner, GBM and random forest are planned for future versions.",
-                                    "Super Learner, GBM y random forest están previstos para versiones futuras."))
+    c1.selectbox(tx("Estimation method", "Método de estimación"), [tx("Logistic regression", "Regresión logística")],
+                 help=tx("Super Learner, GBM and random forest are planned for future versions.",
+                         "Super Learner, GBM y random forest están previstos para versiones futuras."))
+    p.method = "logistic"
     c1.caption(tx("Planned: Super Learner · GBM · random forest", "Previstos: Super Learner · GBM · random forest"))
     p.missing_data = c2.selectbox(tx("Missing covariate data", "Datos faltantes en covariables"), ["complete_case", "missing_indicator"],
                                   index=["complete_case", "missing_indicator"].index(p.missing_data),
@@ -1408,8 +1411,164 @@ def page_dashboard():
                       matched=cfg().weighting.method == "matching"))
 
 
+
+GUIDE_TEMPLATE_COLUMNS = {
+    "es": ["id", "tratamiento", "fecha_inicio", "evento", "fecha_evento", "fecha_ultimo_control", "edad", "sexo", "ecog", "centro"],
+    "en": ["id", "treatment", "start_date", "event", "event_date", "last_followup_date", "age", "sex", "ecog", "center"],
+}
+GUIDE_TEMPLATE_ROWS = [
+    (1, 1, "2019-03-04", 1, "2020-01-15", "2020-01-15", 64, "F", 1, "H01"),
+    (2, 0, "2019-05-20", 0, "", "2022-06-30", 71, "M", 0, "H01"),
+    (3, 1, "2020-02-11", 0, "", "2022-11-02", 58, "M", 2, "H02"),
+    (4, 0, "2020-08-27", 1, "2021-03-09", "2021-03-09", 69, "F", 1, "H02"),
+]
+
+
+def page_guide():
+    es = ss.lang == "es"
+    header(tx("Step 0 · How to prepare your data", "Paso 0 · Cómo preparar tus datos"),
+           tx("Read this before loading your data: a well-prepared file avoids most errors in the following steps.",
+              "Lea esto antes de cargar sus datos: un archivo bien preparado evita la mayoría de los errores de los pasos siguientes."))
+    st.markdown(tx(
+        "#### Why emulate a target trial?\n\n"
+        "Randomized trials are the most reliable way to know whether a treatment works, but many questions cannot be answered "
+        "with them: a trial may be too expensive, too slow or unethical, or it may exclude patients like those seen in everyday "
+        "practice. Target trial emulation uses data that already exist, such as clinical records or registries, to reproduce step "
+        "by step the trial we would have liked to run: who would be eligible, when follow-up starts, which treatment strategies are "
+        "compared and which outcome is measured. Making these elements explicit prevents frequent errors of observational studies, "
+        "such as immortal time bias, and makes the results easier to interpret and to compare with those of a trial. Observational "
+        "data do not replace randomization, however: the results remain valid only if the relevant confounders were measured. "
+        "TTF guides this process and records every decision.",
+        "#### ¿Por qué emular un ensayo objetivo?\n\n"
+        "Los ensayos clínicos aleatorizados son la forma más confiable de saber si un tratamiento funciona, pero muchas preguntas no "
+        "pueden responderse con ellos: un ensayo puede ser demasiado costoso, lento o poco ético, o dejar fuera a pacientes como los "
+        "que se atienden en la práctica diaria. La emulación de un ensayo objetivo (target trial emulation) usa datos que ya existen, "
+        "como fichas clínicas o registros, para reproducir paso a paso el ensayo que nos habría gustado realizar: quiénes serían "
+        "elegibles, cuándo comienza el seguimiento, qué estrategias de tratamiento se comparan y qué desenlace se mide. Definir estos "
+        "elementos de forma explícita evita errores frecuentes de los estudios observacionales, como el sesgo de tiempo inmortal, y "
+        "hace que los resultados sean más fáciles de interpretar y de comparar con los de un ensayo. Aun así, los datos observacionales "
+        "no reemplazan a la aleatorización: los resultados solo son válidos si se midieron los factores de confusión relevantes. "
+        "TTF guía este proceso y deja registrada cada decisión."))
+    st.caption("Hernán MA, Robins JM. Am J Epidemiol. 2016;183(8):758-64. doi:10.1093/aje/kwv254 · "
+               "Cashin AG, et al. JAMA. 2025;334(12):1084-93. doi:10.1001/jama.2025.13350")
+
+    st.markdown(tx("#### 1. General format", "#### 1. Formato general"))
+    st.markdown(tx(
+        "- **One row per participant** and one column per variable; the first row contains the variable names.\n"
+        "- File in **CSV** or **Excel (.xlsx)**, with a single table per sheet and no merged cells, totals or notes below the data.\n"
+        "- Short names without spaces or symbols (for example `start_date` rather than `Start date (dd/mm)`).\n"
+        "- A **unique identifier** per participant (it is used to detect duplicates).\n"
+        "- **Missing values**: leave the cell empty (or write NA). Do not use codes such as 99, 999 or -1, which would be read as real values.\n"
+        "- **Dates** in one single format in each column, preferably year-month-day (`2021-03-15`).",
+        "- **Una fila por participante** y una columna por variable; la primera fila contiene los nombres de las variables.\n"
+        "- Archivo en **CSV** o **Excel (.xlsx)**, con una sola tabla por hoja y sin celdas combinadas, totales ni notas bajo los datos.\n"
+        "- Nombres cortos, sin espacios ni símbolos (por ejemplo `fecha_inicio` en lugar de `Fecha de inicio (dd/mm)`).\n"
+        "- Un **identificador único** por participante (sirve para detectar duplicados).\n"
+        "- **Datos faltantes**: deje la celda vacía (o escriba NA). No use códigos como 99, 999 o -1, que se leerían como valores reales.\n"
+        "- **Fechas** en un único formato dentro de cada columna, idealmente año-mes-día (`2021-03-15`)."))
+
+    st.markdown(tx("#### 2. Treatment", "#### 2. Tratamiento"))
+    st.markdown(tx(
+        "- One column with the strategy each participant **initiated at time zero**, coded preferably as **binary: 1 = treatment of "
+        "interest, 0 = comparator**.\n"
+        "- Two text categories (for example `Afatinib` and `Chemotherapy`) are also accepted; you choose which one is the treatment in Step 4. "
+        "Participants with other categories are left out of the comparison and reported.\n"
+        "- The column must describe the treatment decided at the start of follow-up, not treatments received later.\n"
+        "- If available, add the **treatment start date**: it allows TTF to detect immortal time.",
+        "- Una columna con la estrategia que cada participante **inició en el tiempo cero**, idealmente codificada como **binaria: "
+        "1 = tratamiento de interés, 0 = comparador**.\n"
+        "- También se aceptan dos categorías de texto (por ejemplo `Afatinib` y `Quimioterapia`); en el paso 4 se elige cuál es el "
+        "tratamiento. Los participantes con otras categorías quedan fuera de la comparación y se informan.\n"
+        "- La columna debe describir el tratamiento decidido al inicio del seguimiento, no tratamientos recibidos después.\n"
+        "- Si está disponible, agregue la **fecha de inicio del tratamiento**: permite que TTF detecte tiempo inmortal."))
+
+    st.markdown(tx("#### 3. Time zero and follow-up", "#### 3. Tiempo cero y seguimiento"))
+    st.markdown(tx(
+        "- A **date column that marks time zero**, when follow-up starts (usually the date of treatment initiation or of eligibility), "
+        "the same definition for both strategies.\n"
+        "- **Recommended option (dates)**: the date of the event and the date of last follow-up (last contact, or the event date for those "
+        "who had it). A date of loss to follow-up can be added. The administrative end of the study is entered in Step 5.\n"
+        "- **Alternative option (precomputed time)**: one column with the time from time zero to the event or censoring, **with the same "
+        "unit for every participant** (days, weeks, months or years); the unit is declared in Step 5. Times cannot be negative.\n"
+        "- The unit of the analysis (for example months) is chosen in Step 5 and TTF converts the dates to it.",
+        "- Una **columna de fecha que marque el tiempo cero**, cuando comienza el seguimiento (habitualmente la fecha de inicio del "
+        "tratamiento o de elegibilidad), con la misma definición para ambas estrategias.\n"
+        "- **Opción recomendada (fechas)**: la fecha del evento y la fecha de último control (último contacto, o la fecha del evento para "
+        "quienes lo presentaron). Puede agregar una fecha de pérdida de seguimiento. El fin administrativo del estudio se indica en el paso 5.\n"
+        "- **Opción alternativa (tiempo precalculado)**: una columna con el tiempo desde el tiempo cero hasta el evento o la censura, **en la "
+        "misma unidad para todos los participantes** (días, semanas, meses o años); la unidad se declara en el paso 5. Los tiempos no pueden "
+        "ser negativos.\n"
+        "- La unidad del análisis (por ejemplo, meses) se elige en el paso 5 y TTF convierte las fechas a esa unidad."))
+
+    st.markdown(tx("#### 4. Outcome", "#### 4. Desenlace"))
+    st.markdown(tx(
+        "- **Time to event** (for example death): an **event indicator 1 = the event occurred, 0 = it did not occur (censored)**, together "
+        "with the event date (empty when there was no event).\n"
+        "- **Binary outcome** (for example 30-day readmission): one column coded **1 = yes, 0 = no**.\n"
+        "- **Continuous outcome** (for example a laboratory value): one numeric column in a single unit.\n"
+        "- The outcome must be measured after time zero and defined in the same way for both strategies.",
+        "- **Tiempo hasta el evento** (por ejemplo, muerte): un **indicador de evento 1 = ocurrió el evento, 0 = no ocurrió (censura)**, "
+        "junto con la fecha del evento (vacía si no hubo evento).\n"
+        "- **Desenlace binario** (por ejemplo, reingreso a 30 días): una columna codificada **1 = sí, 0 = no**.\n"
+        "- **Desenlace continuo** (por ejemplo, un valor de laboratorio): una columna numérica en una sola unidad.\n"
+        "- El desenlace debe medirse después del tiempo cero y definirse igual para ambas estrategias."))
+
+    st.markdown(tx("#### 5. Baseline covariates", "#### 5. Covariables basales"))
+    st.markdown(tx(
+        "- Include the variables that influence both the treatment decision and the outcome (confounders), **measured at or before time "
+        "zero**. Never include variables measured after the start of treatment or that may be a consequence of it.\n"
+        "- **Continuous** variables as plain numbers, without units or text (`65`, not `65 years`).\n"
+        "- **Categorical** variables with consistent categories (always `F`/`M`, not a mixture of `F`, `female` and `Female`) and not too "
+        "many levels; rare categories can be merged beforehand when it makes clinical sense.\n"
+        "- **Ordinal** variables (for example ECOG 0, 1, 2) as numbers.\n"
+        "- In multicenter studies, add a **center** column.",
+        "- Incluya las variables que influyen tanto en la decisión de tratamiento como en el desenlace (factores de confusión), **medidas en "
+        "el tiempo cero o antes**. Nunca incluya variables medidas después del inicio del tratamiento o que puedan ser consecuencia de él.\n"
+        "- Variables **continuas** como números simples, sin unidades ni texto (`65`, no `65 años`).\n"
+        "- Variables **categóricas** con categorías consistentes (siempre `F`/`M`, no una mezcla de `F`, `fem` y `Femenino`) y sin "
+        "demasiados niveles; las categorías poco frecuentes pueden agruparse antes si tiene sentido clínico.\n"
+        "- Variables **ordinales** (por ejemplo, ECOG 0, 1, 2) como números.\n"
+        "- En estudios multicéntricos, agregue una columna de **centro**."))
+
+    st.markdown(tx("#### Example", "#### Ejemplo"))
+    tpl = pd.DataFrame(GUIDE_TEMPLATE_ROWS, columns=GUIDE_TEMPLATE_COLUMNS[ss.lang])
+    st.dataframe(tpl, hide_index=True, width="stretch")
+    st.caption(tx("Illustrative rows. Participant 2 had no event: the event is 0, the event date is empty and follow-up ends at the last "
+                  "follow-up date.",
+                  "Filas ilustrativas. El participante 2 no presentó el evento: el evento es 0, la fecha del evento queda vacía y el "
+                  "seguimiento termina en la fecha de último control."))
+    st.download_button(tx("Download template (CSV)", "Descargar plantilla (CSV)"), tpl.to_csv(index=False),
+                       tx("ttf_template.csv", "ttf_plantilla.csv"), "text/csv")
+
+    st.markdown(tx("#### Checklist before loading", "#### Lista de verificación antes de cargar"))
+    st.markdown(tx(
+        "- [ ] One row per participant and a unique identifier.\n"
+        "- [ ] Treatment coded 1/0 (or two clear categories) at time zero.\n"
+        "- [ ] Time zero date and follow-up dates (or a precomputed time in a single unit).\n"
+        "- [ ] Event coded 1/0.\n"
+        "- [ ] Covariates measured at or before time zero, numeric or with consistent categories.\n"
+        "- [ ] Empty cells for missing data and one date format per column.",
+        "- [ ] Una fila por participante y un identificador único.\n"
+        "- [ ] Tratamiento codificado 1/0 (o dos categorías claras) en el tiempo cero.\n"
+        "- [ ] Fecha del tiempo cero y fechas de seguimiento (o un tiempo precalculado en una sola unidad).\n"
+        "- [ ] Evento codificado 1/0.\n"
+        "- [ ] Covariables medidas en el tiempo cero o antes, numéricas o con categorías consistentes.\n"
+        "- [ ] Celdas vacías para los datos faltantes y un solo formato de fecha por columna."))
+
+    st.divider()
+    st.markdown(tx("#### Credits", "#### Créditos"))
+    st.markdown(tx(
+        f"**Target Trial Facilitator (TTF)** {VERSION_LABEL} was developed by **{', '.join(welcome.AUTHORS[:-1])} and "
+        f"{welcome.AUTHORS[-1]}** ({welcome.INSTITUTION}).",
+        f"**Target Trial Facilitator (TTF)** {VERSION_LABEL} fue desarrollado por **{', '.join(welcome.AUTHORS[:-1])} y "
+        f"{welcome.AUTHORS[-1]}** ({welcome.INSTITUTION})."))
+    st.image(welcome.FALP_LOGO_PNG, width=180)
+    st.info(tx("Feedback and comments are welcome at **carlos.gonzalezt@postgrado.uv.cl**.",
+               "Cualquier comentario o sugerencia es bienvenido en **carlos.gonzalezt@postgrado.uv.cl**."), icon="✉️")
+
+
 PAGES = {
-    "data": page_data, "population": page_population, "time_zero": page_time_zero, "treatment": page_treatment,
+    "guide": page_guide, "data": page_data, "population": page_population, "time_zero": page_time_zero, "treatment": page_treatment,
     "outcome": page_outcome, "covariates": page_covariates, "propensity_score": page_ps, "weighting": page_weighting,
     "diagnostics": page_diagnostics, "survival": page_survival, "sensitivity": page_sensitivity, "multiverse": page_multiverse,
     "report": page_report, "dashboard": page_dashboard,
