@@ -100,10 +100,25 @@ def analyze_survival(df: pd.DataFrame, config: StudyConfig) -> SurvivalAnalysis:
             strata = df[CENTER].to_numpy()
         else:
             issues.append(Issue(WARNING, "SURV_NO_CENTER", "survival", "Stratification by center requested but no center variable is defined."))
+    cluster = None
+    if sc.cluster_by_center:
+        if CENTER in df:
+            cluster = df[CENTER].to_numpy()
+            n_cl = int(pd.Series(cluster).nunique())
+            if n_cl < 30:
+                issues.append(Issue(WARNING, "CENTER_CLUSTER_FEW", "survival",
+                                    f"Cluster-robust variance with only {n_cl} centers.",
+                                    detail="With few clusters the sandwich estimator tends to underestimate the variance.",
+                                    recommendation="Interpret clustered confidence intervals with caution and compare them with "
+                                                   "the subject-level robust variance and with the Cox model stratified by center."))
+        else:
+            issues.append(Issue(WARNING, "SURV_NO_CENTER", "survival",
+                                "Clustering by center requested but no center variable is defined."))
     if min(ev_t, ev_c) > 0:
-        cox = fit_cox(time, event, a, weights=w if weighted else None, strata=strata, names=["treatment"],
+        cox = fit_cox(time, event, a, weights=w if weighted else None, strata=strata, cluster=cluster, names=["treatment"],
                       ties=sc.ties, robust=True, conf_level=cl)
-        cox_u = fit_cox(time, event, a, strata=strata, names=["treatment"], ties=sc.ties, robust=True, conf_level=cl)
+        cox_u = fit_cox(time, event, a, strata=strata, cluster=cluster, names=["treatment"], ties=sc.ties, robust=True,
+                        conf_level=cl)
         for msg in cox.warnings:
             issues.append(Issue(WARNING, "COX_WARNING", "survival", msg))
         try:
@@ -127,8 +142,8 @@ def analyze_survival(df: pd.DataFrame, config: StudyConfig) -> SurvivalAnalysis:
                                 "the RMST is not identifiable beyond the last observation.",
                                 recommendation=f"Choose τ ≤ {min(max_t, max_c):.1f} {config.outcome.time_unit}."))
             continue
-        rm.append(rmst_difference(time, event, a, tau, w if weighted else None, cl))
-        rm_u.append(rmst_difference(time, event, a, tau, None, cl))
+        rm.append(rmst_difference(time, event, a, tau, w if weighted else None, cl, cluster))
+        rm_u.append(rmst_difference(time, event, a, tau, None, cl, cluster))
     # Survival probabilities at time points
     rows = []
     points = config.horizon.time_points or _default_points(time, config)

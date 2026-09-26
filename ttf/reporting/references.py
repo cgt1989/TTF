@@ -35,6 +35,15 @@ REFERENCES = {
                    "doi:10.1186/1471-2288-13-152",
     "austin2016": "Austin PC. Variance estimation when using inverse probability of treatment weighting (IPTW) with survival "
                   "analysis. Stat Med. 2016;35(30):5642-55. doi:10.1002/sim.7084",
+    "higgins2002": "Higgins JPT, Thompson SG. Quantifying heterogeneity in a meta-analysis. Stat Med. 2002;21(11):1539-58. "
+                   "doi:10.1002/sim.1186",
+    "steegen2016": "Steegen S, Tuerlinckx F, Gelman A, Vanpaemel W. Increasing transparency through a multiverse analysis. "
+                   "Perspect Psychol Sci. 2016;11(5):702-12. doi:10.1177/1745691616658637",
+    "simonsohn2020": "Simonsohn U, Simmons JP, Nelson LD. Specification curve analysis. Nat Hum Behav. 2020;4(11):1208-14. "
+                     "doi:10.1038/s41562-020-0912-z",
+    "ferguson2025": "Ferguson EL, Zimmerman SC, Jiang C, Choi M, Meyers TJ, Hoffmann TJ, et al. Uncertainty in the estimated effects of "
+                    "statin initiation on risk of dementia: using a multiverse analysis to assess sources of variability. "
+                    "Eur J Epidemiol. 2025;40(4):407-17. doi:10.1007/s10654-025-01231-y",
     "hernan2010": "Hernán MA. The hazards of hazard ratios. Epidemiology. 2010;21(1):13-5. doi:10.1097/EDE.0b013e3181c1ea43",
 }
 

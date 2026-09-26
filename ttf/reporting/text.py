@@ -371,6 +371,14 @@ def methods(res, lang: str, cite: Citer) -> list[tuple[str, list[str]]]:
                     f"suele ser conservadora, y el bootstrap que reestima los pesos es una alternativa recomendable {cite('austin2016')}.",
                     "The robust variance does not incorporate the uncertainty of the estimated propensity score; for ATE weights it tends "
                     f"to be conservative, and a bootstrap that re-estimates the weights is a recommended alternative {cite('austin2016')}."))
+    if sc.cluster_by_center and cfg.center.variable and o.type == "time_to_event":
+        p.append(_t(lang,
+                    "Los errores estándar del hazard ratio y de la diferencia de RMST se calcularon agrupando por centro (varianza robusta "
+                    "por conglomerados), para considerar la correlación de los desenlaces dentro de cada centro. Con pocos centros este "
+                    "estimador puede subestimar la varianza.",
+                    "Standard errors of the hazard ratio and of the RMST difference were clustered by center (cluster-robust variance) "
+                    "to account for the correlation of outcomes within centers. With few centers this estimator may underestimate the "
+                    "variance."))
     sections.append((_t(lang, "Análisis del desenlace", "Outcome analysis"), p))
     # Sensitivity
     if cfg.sensitivity.analyses:
@@ -380,6 +388,57 @@ def methods(res, lang: str, cite: Citer) -> list[tuple[str, list[str]]]:
                 f"The following sensitivity and subgroup analyses were performed, repeating the whole adjustment process in each one: "
                 f"{labs}. Subgroup analyses were considered exploratory and were not corrected for multiple comparisons.")]
         sections.append((_t(lang, "Análisis de sensibilidad", "Sensitivity analyses"), p))
+    ce = getattr(res, "center_effects", None)
+    if ce is not None:
+        p = [_t(lang,
+                f"Con datos de {len(ce.table)} centros ({cfg.center.variable}) se describieron las curvas de Kaplan-Meier y de hazard "
+                "acumulado de Nelson-Aalen por centro y estrategia, sin ponderar y ponderadas con los pesos del modelo principal de "
+                "propensity score. En cada centro con ambas estrategias y eventos en ambas se estimó un hazard ratio con un modelo de Cox "
+                "ponderado y varianza robusta. La heterogeneidad entre centros se cuantificó con la Q de Cochran y el estadístico I² "
+                f"{cite('higgins2002')}, y se contrastó la interacción tratamiento × centro en un modelo de Cox estratificado por centro. "
+                "Estos análisis se consideraron exploratorios, dado el tamaño reducido de algunos centros y la baja potencia de las "
+                "pruebas de heterogeneidad.",
+                f"With data from {len(ce.table)} centers ({cfg.center.variable}), Kaplan-Meier and Nelson-Aalen cumulative hazard curves "
+                "were described by center and strategy, unweighted and weighted with the weights of the primary propensity score model. "
+                "In each center with both strategies and events in both, a hazard ratio was estimated with a weighted Cox model and a "
+                f"robust variance. Heterogeneity between centers was quantified with Cochran's Q and the I² statistic {cite('higgins2002')}, "
+                "and the treatment by center interaction was tested in a Cox model stratified by center. These analyses were considered "
+                "exploratory, given the small size of some centers and the low power of heterogeneity tests.")]
+        sections.append((_t(lang, "Análisis por centro", "Analyses by center"), p))
+    mv = getattr(res, "multiverse", None)
+    if mv is not None:
+        from ttf.multiverse import localize
+        decisions = "; ".join(f"{localize(d.label, lang)} ({', '.join(localize(d.option_label(x), lang) for x in d.options)})"
+                              for d in mv.dimensions)
+        samp = (_t(lang, f" Se analizó una muestra aleatoria de {len(mv.table)} de las {mv.n_total} combinaciones posibles "
+                         f"(semilla {cfg.multiverse.seed}), que siempre incluyó el análisis principal.",
+                   f" A random sample of {len(mv.table)} of the {mv.n_total} possible combinations was analysed "
+                   f"(seed {cfg.multiverse.seed}), always including the primary analysis.") if mv.sampled else "")
+        p = [_t(lang,
+                "Como análisis complementario se construyó un multiverso de ensayos objetivo "
+                f"{cite('steegen2016', 'ferguson2025')}: se variaron conjuntamente decisiones metodológicas defendibles que el "
+                f"protocolo no fija de forma unívoca, a saber: {decisions}. Cada combinación se analizó con el mismo procedimiento "
+                f"completo que el análisis principal y los resultados se presentan como una curva de especificación {cite('simonsohn2020')}."
+                + samp + " Se resumió la distribución de los hazard ratios, la proporción de especificaciones cuyo intervalo de "
+                "confianza excluyó el valor nulo, el cociente entre la varianza de los log hazard ratios atribuible a las especificaciones "
+                "y la varianza muestral promedio, y el cambio promedio del log hazard ratio asociado a cada decisión, obtenido de un modelo "
+                "lineal descriptivo. El multiverso no constituye una prueba de hipótesis, sus especificaciones no son independientes y no "
+                "se utilizó para seleccionar una especificación preferida.",
+                f"As a complementary analysis, a multiverse of target trials was built {cite('steegen2016', 'ferguson2025')}: defensible "
+                f"methodological decisions not uniquely fixed by the protocol were varied jointly, namely: {decisions}. Each combination was "
+                "analysed with the same complete procedure as the primary analysis, and results are shown as a specification curve "
+                f"{cite('simonsohn2020')}." + samp + " We summarised the distribution of hazard ratios, the proportion of specifications "
+                "whose confidence interval excluded the null value, the ratio of the variance of log hazard ratios due to specifications to "
+                "the average sampling variance, and the average change in the log hazard ratio associated with each decision, from a "
+                "descriptive linear model. The multiverse is not a hypothesis test, its specifications are not independent, and it was not "
+                "used to select a preferred specification.")]
+        if len(mv.table) and mv.table["estimand"].nunique() > 1:
+            ests = ", ".join(sorted(mv.table["estimand"].unique()))
+            p.append(_t(lang, f"Las especificaciones que cambian el método de ponderación cambian también el estimando ({ests}) y, por "
+                              "lo tanto, la pregunta causal; se identifican con símbolos distintos en la figura.",
+                        f"Specifications that change the weighting method also change the estimand ({ests}) and therefore the "
+                        "causal question; they are identified with different symbols in the figure."))
+        sections.append((_t(lang, "Multiverso de ensayos objetivo", "Multiverse of target trials"), p))
     sw = res.metadata.get("software", {})
     p = [_t(lang,
             f"Los análisis se realizaron con Target Trial Facilitator (TTF) versión {sw.get('ttf')} (Python {sw.get('python')}, "
@@ -526,6 +585,62 @@ def results(res, lang: str) -> list[tuple[str, list[str]]]:
     return out
 
 
+def results_extra(res, lang: str) -> list[tuple[str, list[str]]]:
+    """Results of the center analyses and of the multiverse."""
+    out = []
+    ce = getattr(res, "center_effects", None)
+    if ce is not None and len(ce.table):
+        est = ce.table[ce.table["estimable"]]
+        p = []
+        if len(est):
+            p.append(_t(lang,
+                        f"El hazard ratio pudo estimarse en {len(est)} de {len(ce.table)} centros y osciló entre {fmt(est['HR'].min())} y "
+                        f"{fmt(est['HR'].max())}.",
+                        f"The hazard ratio could be estimated in {len(est)} of {len(ce.table)} centers and ranged from "
+                        f"{fmt(est['HR'].min())} to {fmt(est['HR'].max())}."))
+        if ce.stratified:
+            s = ce.stratified
+            p.append(_t(lang, f"El hazard ratio del modelo de Cox estratificado por centro fue {_ci(lang, s['HR'], s['lower'], s['upper'])}.",
+                        f"The hazard ratio from the Cox model stratified by center was {_ci(lang, s['HR'], s['lower'], s['upper'])}."))
+        h, it = ce.heterogeneity, ce.interaction
+        if h.get("k", 0) >= 2:
+            p.append(_t(lang,
+                        f"La heterogeneidad entre centros fue Q = {fmt(h['Q'])} ({h['df']} grados de libertad; {p_text(h['p_value'])}) "
+                        f"con I² = {fmt(h['I2'], 0)}%; la prueba de interacción tratamiento × centro tuvo {p_text(it.get('p_value'))}. "
+                        "Con pocos centros estas pruebas tienen baja potencia, por lo que la ausencia de significación no demuestra "
+                        "homogeneidad.",
+                        f"Heterogeneity between centers was Q = {fmt(h['Q'])} ({h['df']} degrees of freedom; {p_text(h['p_value'])}) with "
+                        f"I² = {fmt(h['I2'], 0)}%; the treatment by center interaction test had {p_text(it.get('p_value'))}. With few "
+                        "centers these tests have low power, so a non-significant result does not demonstrate homogeneity."))
+        if p:
+            out.append((_t(lang, "Análisis por centro", "Analyses by center"), p))
+    mv = getattr(res, "multiverse", None)
+    if mv is not None and mv.summary.get("n_estimable"):
+        s = mv.summary
+        p = [_t(lang,
+                f"Se analizaron {s['n_specifications']} especificaciones, de las cuales {s['n_estimable']} fueron estimables. La mediana "
+                f"del hazard ratio fue {fmt(s['hr_median'])} (rango intercuartílico {fmt(s['hr_q1'])} a {fmt(s['hr_q3'])}; rango "
+                f"{fmt(s['hr_min'])} a {fmt(s['hr_max'])}). El hazard ratio fue menor que 1 en el {fmt(s['pct_hr_below_1'], 0)}% de las "
+                f"especificaciones; el intervalo de confianza quedó completamente por debajo de 1 en el {fmt(s['pct_ci_below_1'], 0)}%, "
+                f"por encima de 1 en el {fmt(s['pct_ci_above_1'], 0)}% e incluyó el 1 en el {fmt(s['pct_ci_includes_1'], 0)}%.",
+                f"{s['n_specifications']} specifications were analysed, of which {s['n_estimable']} were estimable. The median hazard ratio "
+                f"was {fmt(s['hr_median'])} (interquartile range {fmt(s['hr_q1'])} to {fmt(s['hr_q3'])}; range {fmt(s['hr_min'])} to "
+                f"{fmt(s['hr_max'])}). The hazard ratio was below 1 in {fmt(s['pct_hr_below_1'], 0)}% of specifications; the confidence "
+                f"interval lay entirely below 1 in {fmt(s['pct_ci_below_1'], 0)}%, above 1 in {fmt(s['pct_ci_above_1'], 0)}% and "
+                f"included 1 in {fmt(s['pct_ci_includes_1'], 0)}%.")]
+        if "variance_ratio" in s:
+            p.append(_t(lang,
+                        f"La varianza de los log hazard ratios atribuible a las decisiones de especificación fue {fmt(s['variance_ratio'])} "
+                        "veces la varianza muestral promedio de cada estimación.",
+                        f"The variance of log hazard ratios due to specification choices was {fmt(s['variance_ratio'])} times the average "
+                        "sampling variance of each estimate."))
+        if "primary_percentile" in s:
+            p.append(_t(lang, f"El análisis principal se ubicó en el percentil {fmt(s['primary_percentile'], 0)} de la curva de especificación.",
+                        f"The primary analysis was at the {fmt(s['primary_percentile'], 0)}th percentile of the specification curve."))
+        out.append((_t(lang, "Multiverso de ensayos objetivo", "Multiverse of target trials"), p))
+    return out
+
+
 def interpretation(res, lang: str) -> list[str]:
     cfg = res.config
     core = res.core
@@ -590,7 +705,37 @@ def interpretation(res, lang: str) -> list[str]:
         else:
             paras.append(_t(lang, f"Después del ajuste mediante {method}, la diferencia de medias fue {_ci(lang, e.difference, e.lower, e.upper)}.",
                             f"After adjustment by {method}, the difference in means was {_ci(lang, e.difference, e.lower, e.upper)}."))
+    mv = getattr(res, "multiverse", None)
+    if mv is not None and mv.summary.get("n_estimable"):
+        sm = mv.summary
+        consistent = max(sm["pct_ci_below_1"], sm["pct_ci_above_1"]) >= 95
+        all_null = sm["pct_ci_includes_1"] >= 95
+        shared = _t(lang, " Esta estabilidad se refiere solo a las decisiones incluidas en el multiverso y no protege frente a sesgos "
+                          "compartidos por todas ellas, como la confusión no medida.",
+                    " This stability refers only to the decisions included in the multiverse and does not protect against biases shared "
+                    "by all of them, such as unmeasured confounding.")
+        if consistent:
+            tail = _t(lang, ", con intervalos de confianza que excluyeron el valor nulo en el mismo sentido en prácticamente todas las "
+                            "especificaciones evaluadas." + shared,
+                      ", with confidence intervals excluding the null value in the same direction in practically all the specifications "
+                      "evaluated." + shared)
+        elif all_null:
+            tail = _t(lang, ", y el intervalo de confianza incluyó el valor nulo en prácticamente todas las especificaciones, de modo que "
+                            "ninguna de las decisiones evaluadas permitió concluir una diferencia entre las estrategias.",
+                      ", and the confidence interval included the null value in practically all specifications, so none of the decisions "
+                      "evaluated allowed a difference between strategies to be concluded.")
+        else:
+            tail = _t(lang, ", y la conclusión dependió de decisiones metodológicas defendibles, por lo que el resultado del análisis "
+                            "principal debe interpretarse con cautela adicional.",
+                      ", and the conclusion depended on defensible methodological decisions, so the primary result should be "
+                      "interpreted with additional caution.")
+        paras.append(_t(lang, f"En el multiverso de ensayos objetivo, los hazard ratios variaron entre {fmt(sm['hr_min'])} y "
+                              f"{fmt(sm['hr_max'])}", f"In the multiverse of target trials, hazard ratios ranged from {fmt(sm['hr_min'])} "
+                              f"to {fmt(sm['hr_max'])}") + tail)
     caveats = []
+    if "CENTER_HETEROGENEITY" in {i.code for i in getattr(res, "sensitivity_issues", [])}:
+        caveats.append(_t(lang, "hubo indicios de heterogeneidad del efecto entre centros",
+                          "there were signs of heterogeneity of the effect between centers"))
     if "BAL_INSUFFICIENT" in codes:
         caveats.append(_t(lang, "persistió desbalance en algunas covariables después de la ponderación",
                           "some covariates remained imbalanced after weighting"))

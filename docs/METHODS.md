@@ -52,3 +52,19 @@ Remuestreo no paramétrico de individuos de la cohorte elegible, con reestimaci�
 ## Desenlaces binarios y continuos
 
 Medias ponderadas de Hajek por grupo y diferencias (y razones) con errores estándar de la función de influencia.
+
+## Hazard acumulado de Nelson-Aalen
+
+H(t) = Σ d_j/n_j con recuentos ponderados. Sin pesos, la varianza es la de Aalen (Σ d_j/n_j²); con pesos, el jackknife infinitesimal que trata los pesos como fijos, ambas iguales a `survival::survfit`. Los IC se calculan en escala logarítmica.
+
+## Varianza agrupada por centro
+
+Opcionalmente, las funciones de influencia (residuos de score ponderados en el Cox; función de influencia del RMST) se suman dentro de cada centro antes de elevarlas al cuadrado, lo que equivale a `coxph(..., cluster = centro)`. En la diferencia de RMST ambas estrategias comparten conglomerados, por lo que se agrega la influencia de la diferencia. Con pocos centros este estimador tiende a subestimar la varianza y la aplicación lo advierte.
+
+## Análisis por centro
+
+Curvas de Kaplan-Meier y Nelson-Aalen por centro y estrategia con los pesos del modelo principal (no reestimados por centro). En cada centro con ambas estrategias y eventos en ambas se ajusta un Cox ponderado con varianza robusta. Heterogeneidad: Q = Σ (β_c - β̄)²/se_c², con β̄ la media ponderada por 1/se_c², e I² = max(0, (Q - gl)/Q) (Higgins y Thompson, 2002). Interacción: prueba de Wald conjunta de los términos tratamiento × centro en un Cox estratificado por centro con varianza robusta.
+
+## Multiverso de ensayos objetivo
+
+Cada decisión incluida define una dimensión con sus opciones; la opción del análisis principal siempre forma parte de la rejilla. Se analizan todas las combinaciones o, si superan el máximo configurado, una muestra aleatoria reproducible que incluye el análisis principal. Cada especificación se ejecuta con el proceso completo (cohorte, propensity score, pesos, Cox y RMST). Resúmenes: distribución de los HR, proporción de IC por debajo, por encima o que incluyen 1, percentil del análisis principal, cociente var(log HR entre especificaciones)/media(se²) (Ferguson et al., 2025) y coeficientes de un modelo lineal descriptivo del log HR sobre indicadores de cada opción (cambio promedio respecto de la opción principal). Cambiar el método de ponderación puede cambiar el estimando, lo que se señala en la figura y en el informe.

@@ -139,7 +139,10 @@ def checklist(res, lang: str = "es") -> pd.DataFrame:
            "Describe the definition and measurement window of each covariate in the data."))
     add("7h(i)", YES, _t(lang, "Métodos: ponderación, diagnóstico y análisis; software", "Methods: weighting, diagnostics and analysis; software"),
         _t(lang, "Ninguna.", "None."))
-    add("7h(ii)", YES if has_sens else NO, _t(lang, "Métodos: análisis de sensibilidad", "Methods: sensitivity analyses"),
+    has_mv = getattr(res, "multiverse", None) is not None
+    has_sens = has_sens or has_mv
+    mv_loc = _t(lang, "; multiverso de ensayos objetivo", "; multiverse of target trials") if has_mv else ""
+    add("7h(ii)", YES if has_sens else NO, _t(lang, "Métodos: análisis de sensibilidad", "Methods: sensitivity analyses") + mv_loc,
         _t(lang, "Ninguna." if has_sens else "Definir y ejecutar análisis de sensibilidad (módulo Sensitivity analyses).",
            "None." if has_sens else "Define and run sensitivity analyses (Sensitivity analyses module)."))
     add("8", YES, _t(lang, "Resultados: participantes; diagrama de flujo", "Results: participants; flow diagram"), _t(lang, "Ninguna.", "None."))
@@ -149,7 +152,8 @@ def checklist(res, lang: str = "es") -> pd.DataFrame:
     add("12", YES, _t(lang, "Resultados: desenlace; curvas de Kaplan-Meier; probabilidades de supervivencia", "Results: outcome; Kaplan-Meier curves; survival probabilities"),
         _t(lang, "Ninguna.", "None."))
     add("13", YES, _t(lang, "Resultados: hazard ratio y diferencia de RMST", "Results: hazard ratio and RMST difference"), _t(lang, "Ninguna.", "None."))
-    add("14", YES if has_sens else NO, _t(lang, "Tabla y figura de sensibilidad", "Sensitivity table and figure"),
+    add("14", YES if has_sens else NO, _t(lang, "Tabla y figura de sensibilidad", "Sensitivity table and figure")
+        + (_t(lang, "; curva de especificación", "; specification curve") if has_mv else ""),
         _t(lang, "Ninguna." if has_sens else "Informar los resultados de los análisis de sensibilidad.", "None." if has_sens else "Report sensitivity analysis results."))
     add("15", PARTIAL, _t(lang, "Interpretación", "Interpretation"),
         _t(lang, "Contextualizar los hallazgos con la evidencia previa y su relevancia clínica.", "Place the findings in the context of prior evidence and clinical relevance."))

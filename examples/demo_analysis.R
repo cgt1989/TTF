@@ -61,8 +61,9 @@ ttf_rmst <- function(time, event, w, tau) {
   C <- cumsum(cc)
   jj <- pmin(j, max(K, 1))
   infl <- (if (K > 0) C[jj] else 0) - event * (j <= K) * a_nd[j]
-  c(rmst = est, se = sqrt(sum(w^2 * infl^2)))
+  list(rmst = est, se = sqrt(sum(w^2 * infl^2)), contrib = w * infl)
 }
+ttf_cluster_se <- function(contrib, cluster) sqrt(sum(tapply(contrib, cluster, sum)^2))
 
 DATA_FILE <- "demo_nsclc.csv"
 first <- readLines(DATA_FILE, n = 1, warn = FALSE)
@@ -200,13 +201,38 @@ z <- qnorm(0.5 + 0.95 / 2)
 rmst <- NULL
 r1 <- ttf_rmst(d$ttf_time[A == 1], d$ttf_event[A == 1], d$ttf_weight[A == 1], 24.0)
 r0 <- ttf_rmst(d$ttf_time[A == 0], d$ttf_event[A == 0], d$ttf_weight[A == 0], 24.0)
-dd <- r1['rmst'] - r0['rmst']; se <- sqrt(r1['se']^2 + r0['se']^2)
-rmst <- rbind(rmst, data.frame(tau = 24.0, rmst_treated = r1['rmst'], rmst_comparator = r0['rmst'], difference = dd, lower = dd - z * se, upper = dd + z * se))
+dd <- r1$rmst - r0$rmst; se <- sqrt(r1$se^2 + r0$se^2)
+rmst <- rbind(rmst, data.frame(tau = 24.0, rmst_treated = r1$rmst, rmst_comparator = r0$rmst, difference = dd, lower = dd - z * se, upper = dd + z * se))
 r1 <- ttf_rmst(d$ttf_time[A == 1], d$ttf_event[A == 1], d$ttf_weight[A == 1], 36.0)
 r0 <- ttf_rmst(d$ttf_time[A == 0], d$ttf_event[A == 0], d$ttf_weight[A == 0], 36.0)
-dd <- r1['rmst'] - r0['rmst']; se <- sqrt(r1['se']^2 + r0['se']^2)
-rmst <- rbind(rmst, data.frame(tau = 36.0, rmst_treated = r1['rmst'], rmst_comparator = r0['rmst'], difference = dd, lower = dd - z * se, upper = dd + z * se))
+dd <- r1$rmst - r0$rmst; se <- sqrt(r1$se^2 + r0$se^2)
+rmst <- rbind(rmst, data.frame(tau = 36.0, rmst_treated = r1$rmst, rmst_comparator = r0$rmst, difference = dd, lower = dd - z * se, upper = dd + z * se))
 print(hr); print(rmst, row.names = FALSE)
 write.csv(data.frame(t(hr), ph_global_p = zph$table["GLOBAL", "p"]), "ttf_R_cox.csv", row.names = FALSE)
 if (!is.null(rmst)) write.csv(rmst, "ttf_R_rmst.csv", row.names = FALSE)
+
+# ---- 8. Analyses by center (exploratory) ----------------------------------------------
+curves_center <- survfit(Surv(ttf_time, ttf_event) ~ ttf_center + ttf_treat, data = d, weights = ttf_weight, robust = TRUE)
+# plot(curves_center, cumhaz = TRUE)  # Nelson-Aalen cumulative hazard by center and strategy
+by_center <- NULL
+for (cn in sort(unique(d$ttf_center))) {
+  k <- d$ttf_center == cn
+  e1 <- sum(d$ttf_event[k & A == 1]); e0 <- sum(d$ttf_event[k & A == 0])
+  if (sum(k & A == 1) == 0 || sum(k & A == 0) == 0 || e1 == 0 || e0 == 0) next
+  fc <- coxph(Surv(ttf_time, ttf_event) ~ ttf_treat, data = d[k, ], weights = d$ttf_weight[k], robust = TRUE, ties = "efron")
+  by_center <- rbind(by_center, data.frame(center = cn, log_hr = unname(coef(fc)), se = sqrt(fc$var[1, 1])))
+}
+by_center$HR <- exp(by_center$log_hr)
+by_center$lower <- exp(by_center$log_hr - z * by_center$se); by_center$upper <- exp(by_center$log_hr + z * by_center$se)
+wq <- 1 / by_center$se^2; bbar <- sum(wq * by_center$log_hr) / sum(wq)
+Q <- sum(wq * (by_center$log_hr - bbar)^2); dfq <- nrow(by_center) - 1
+I2 <- if (Q > 0) max(0, (Q - dfq) / Q) * 100 else 0
+de <- d[d$ttf_center %in% by_center$center, ]
+fs <- coxph(Surv(ttf_time, ttf_event) ~ ttf_treat + strata(ttf_center), data = de, weights = ttf_weight, robust = TRUE, ties = "efron")
+fi <- coxph(Surv(ttf_time, ttf_event) ~ ttf_treat + ttf_treat:factor(ttf_center) + strata(ttf_center), data = de, weights = ttf_weight, robust = TRUE, ties = "efron")
+bi <- coef(fi)[-1]; Vi <- fi$var[-1, -1, drop = FALSE]; chi_int <- as.numeric(t(bi) %*% solve(Vi) %*% bi)
+print(by_center)
+cat('Cochran Q =', Q, 'df =', dfq, 'p =', pchisq(Q, dfq, lower.tail = FALSE), 'I2 =', I2, '\n')
+cat('HR stratified by center =', exp(coef(fs)), '; interaction p =', pchisq(chi_int, length(bi), lower.tail = FALSE), '\n')
+write.csv(by_center, "ttf_R_centers.csv", row.names = FALSE)
 print(flow)

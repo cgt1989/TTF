@@ -35,7 +35,7 @@ CHECKS: list[tuple[int, str, tuple[str, ...]]] = [
     (11, "Covariate balance after adjustment", ("BAL_",)),
     (12, "Proportional hazards assumption", ("PH_",)),
     (13, "Sufficient events and sample size for the models", ("SURV_FEW_EVENTS", "VAL_FEW_EVENTS", "PS_FEW_SUBJECTS",
-                                                             "COX_WARNING", "CENTER_FEW", "TRT_SMALL_GROUP")),
+                                                             "COX_WARNING", "CENTER_FEW", "CENTER_CLUSTER", "TRT_SMALL_GROUP")),
     (14, "No duplicated participants", ("DATA_DUPLICATE", "DATA_NO_ID")),
     (15, "Consistent dates", ("OUT_LASTFU_BEFORE_EVENT", "OUT_EVENT_NO_DATE", "OUT_DATE_NO_EVENT", "OUT_NO_END_DATE",
                               "OUT_EVENT_AFTER_CENSORING", "OUT_ZERO_TIME", "T0_START_MISSING")),

@@ -334,3 +334,182 @@ def forest_plot(table: pd.DataFrame, estimate: str = "HR", lower: str = "HR_lowe
     ax.set_xlabel(xlabel or tx["hr"])
     ax.set_title(title or tx["forest"])
     return fig
+
+
+# ---------------------------------------------------------------------------
+# Multicenter analyses
+# ---------------------------------------------------------------------------
+
+_CTX = {
+    "en": {"km": "Kaplan-Meier by center", "na": "Nelson-Aalen cumulative hazard by center", "w": "weighted", "u": "unweighted",
+           "cumhaz": "Cumulative hazard", "surv": "Survival probability", "center": "Center", "forest": "Hazard ratio by center",
+           "strat": "Stratified by center (all)", "pooled": "Inverse-variance pooled", "hr": "Hazard ratio (95% CI)",
+           "het": "Cochran Q = {q:.2f} (df {df}), p = {p:.3g}; I² = {i2:.0f}%; interaction p = {pi:.3g}",
+           "spec": "Specification curve (multiverse of target trials)", "spec_hr": "Hazard ratio (95% CI)",
+           "rank": "Specifications ranked by hazard ratio", "primary": "Primary analysis", "excl": "95% CI excludes 1",
+           "incl": "95% CI includes 1"},
+    "es": {"km": "Kaplan-Meier por centro", "na": "Hazard acumulado de Nelson-Aalen por centro", "w": "ponderado", "u": "sin ponderar",
+           "cumhaz": "Hazard acumulado", "surv": "Probabilidad de supervivencia", "center": "Centro", "forest": "Hazard ratio por centro",
+           "strat": "Estratificado por centro (todos)", "pooled": "Combinado por varianza inversa", "hr": "Hazard ratio (IC 95%)",
+           "het": "Q de Cochran = {q:.2f} (gl {df}), p = {p:.3g}; I² = {i2:.0f}%; p de interacción = {pi:.3g}",
+           "spec": "Curva de especificación (multiverso de ensayos objetivo)", "spec_hr": "Hazard ratio (IC 95%)",
+           "rank": "Especificaciones ordenadas por hazard ratio", "primary": "Análisis principal", "excl": "IC 95% excluye 1",
+           "incl": "IC 95% incluye 1"},
+}
+
+
+def center_curves_plot(curves, kind: str = "km", weighted: bool = False, time_unit: str = "months", lang: str = "en",
+                       x_max: Optional[float] = None):
+    tx = _CTX.get(lang, _CTX["en"])
+    units = _tx(lang)["units"]
+    data = (curves.km_weighted if weighted else curves.km) if kind == "km" else (curves.na_weighted if weighted else curves.na)
+    if data is None:
+        data = curves.km if kind == "km" else curves.na
+        weighted = False
+    centers = curves.centers
+    ncol = min(3, len(centers))
+    nrow = int(np.ceil(len(centers) / ncol))
+    fig, axes = plt.subplots(nrow, ncol, figsize=(3.0 * ncol + 0.6, 2.5 * nrow + 0.9), sharex=True, sharey=True, squeeze=False)
+    colors = [C_TREAT, C_COMP]
+    arms = None
+    for k, c in enumerate(centers):
+        ax = axes[k // ncol][k % ncol]
+        cnt = curves.counts[curves.counts["center"] == c]
+        n = int(cnt["n"].sum())
+        ax.set_title(f"{c} (n = {n})", fontsize=9.5)
+        for (arm, res), col in zip(data[c].items(), colors if len(data[c]) == 2 else [C_TREAT if a == list(cnt['strategy'])[0] else C_COMP for a in data[c]]):
+            y = res.surv if kind == "km" else res.cumhaz
+            t = np.concatenate(([0.0], res.time))
+            y = np.concatenate(([1.0 if kind == "km" else 0.0], y))
+            ax.step(t, y, where="post", color=col, lw=1.5, label=arm)
+        arms = arms or list(curves.counts["strategy"].unique())
+        if x_max:
+            ax.set_xlim(0, x_max)
+        if kind == "km":
+            ax.set_ylim(0, 1.02)
+    for k in range(len(centers), nrow * ncol):
+        axes[k // ncol][k % ncol].set_visible(False)
+    for r in range(nrow):
+        axes[r][0].set_ylabel(tx["surv"] if kind == "km" else tx["cumhaz"])
+    for cidx in range(ncol):
+        axes[-1][cidx].set_xlabel(units.get(time_unit, time_unit))
+    handles = [plt.Line2D([0], [0], color=col, lw=2) for col in colors]
+    fig.legend(handles, arms[:2], loc="upper right", ncol=2, frameon=False)
+    fig.suptitle(f"{tx[kind]} ({tx['w'] if weighted else tx['u']})", x=0.01, ha="left", fontsize=11, fontweight="bold")
+    fig.tight_layout(rect=(0, 0, 1, 0.94))
+    return fig
+
+
+def center_forest(effects, lang: str = "en"):
+    tx = _CTX.get(lang, _CTX["en"])
+    t = effects.table[effects.table["estimable"]].copy()
+    rows = [(f"{r.center} (n = {r.n})", r.HR, r.lower, r.upper, "center", r.se) for r in t.itertuples()]
+    if effects.pooled_fixed:
+        p = effects.pooled_fixed
+        rows.append((tx["pooled"], p["HR"], p["lower"], p["upper"], "summary", None))
+    if effects.stratified:
+        p = effects.stratified
+        rows.append((tx["strat"], p["HR"], p["lower"], p["upper"], "summary", None))
+    rows = rows[::-1]
+    n = len(rows)
+    fig, ax = plt.subplots(figsize=(7.6, max(2.6, 0.42 * n + 1.4)))
+    ax.axvline(1.0, color=MUTED, lw=0.9)
+    se_all = [r[5] for r in rows if r[5]]
+    for i, (lab, hr, lo, hi, kind, se) in enumerate(rows):
+        if kind == "summary":
+            ax.fill([lo, hr, hi, hr], [i, i + 0.28, i, i - 0.28], color=C_TREAT, lw=0)
+        else:
+            size = 5 + 7 * ((1 / se ** 2) / max(1 / s ** 2 for s in se_all)) ** 0.5 if se else 6
+            ax.plot([lo, hi], [i, i], color=INK_2, lw=1.4)
+            ax.plot(hr, i, "s", color=INK_2, ms=size, mec=SURFACE, mew=1)
+    ax.set_yticks(range(n))
+    ax.set_yticklabels([r[0] for r in rows], fontsize=8.5)
+    ax.grid(axis="y", visible=False)
+    ax.set_xscale("log")
+    from matplotlib.ticker import FuncFormatter, LogLocator
+    ax.xaxis.set_major_locator(LogLocator(base=10, subs=(0.25, 0.5, 0.75, 1.0)))
+    ax.xaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:g}"))
+    ax.xaxis.set_minor_formatter(FuncFormatter(lambda v, _: ""))
+    ax.set_xlabel(tx["hr"])
+    ax.set_title(tx["forest"])
+    h, it = effects.heterogeneity, effects.interaction
+    if h.get("k", 0) >= 2:
+        ax.text(0.0, -0.2 - 0.02 * max(0, 8 - n), tx["het"].format(q=h["Q"], df=h["df"], p=h["p_value"], i2=h["I2"],
+                                                                pi=it.get("p_value", np.nan)),
+                transform=ax.transAxes, fontsize=8.5, color=INK_2, va="top")
+    fig.tight_layout()
+    return fig
+
+
+def specification_curve(result, lang: str = "en"):
+    """Specification curve: ranked estimates (top) and the choices of each specification (bottom)."""
+    tx = _CTX.get(lang, _CTX["en"])
+    t = result.table[result.table["status"] == "ok"].sort_values("HR").reset_index(drop=True)
+    dims = result.dimensions
+    rows = [(d, o) for d in dims for o in d.options]
+    n = len(t)
+    fig = plt.figure(figsize=(9.0, 3.6 + 0.24 * len(rows) + 0.25 * len(dims)))
+    gs = fig.add_gridspec(2, 1, height_ratios=[3.4, 0.24 * len(rows) + 0.25 * len(dims) + 0.2], hspace=0.08)
+    ax = fig.add_subplot(gs[0])
+    axd = fig.add_subplot(gs[1], sharex=ax)
+    x = np.arange(n)
+    excl = (t["upper"] < 1) | (t["lower"] > 1)
+    ax.vlines(x, t["lower"], t["upper"], color=np.where(excl, "#9ec5f4", "#d9d8d4"), lw=1.0)
+    markers = {"ATE": "o", "ATO": "s", "ATT": "^"}
+    for est, mk in markers.items():
+        m = t["estimand"] == est
+        for flag, col, lab in ((True, C_TREAT, tx["excl"]), (False, MUTED, tx["incl"])):
+            mm = m & (excl == flag)
+            if mm.any():
+                ax.scatter(x[mm], t.loc[mm, "HR"], s=14, marker=mk, color=col, zorder=3, lw=0,
+                           label=f"{lab} ({est})")
+    other = ~t["estimand"].isin(list(markers))
+    if other.any():
+        ax.scatter(x[other], t.loc[other, "HR"], s=14, marker="D", color=MUTED, zorder=3, lw=0, label="None (crude)")
+    prim = t.index[t["is_primary"]]
+    if len(prim):
+        i = int(prim[0])
+        ax.scatter([i], [t.loc[i, "HR"]], s=90, facecolors="none", edgecolors=C_COMP, linewidths=2, zorder=4,
+                   label=tx["primary"])
+    ax.axhline(1.0, color=INK_2, lw=0.9)
+    ax.set_yscale("log")
+    from matplotlib.ticker import FixedLocator, FuncFormatter, NullLocator
+    lo_y = min(float(t["lower"].min()), 1.0) if n else 0.5
+    hi_y = max(float(t["upper"].max()), 1.0) if n else 1.5
+    nice = [0.05, 0.1, 0.2, 0.25, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0, 1.1, 1.25, 1.5, 2.0, 2.5, 3.0, 4.0, 5.0, 10.0]
+    ticks = [v for v in nice if lo_y * 0.97 <= v <= hi_y * 1.03] or [1.0]
+    if len(ticks) > 8:
+        ticks = ticks[::2] + ([1.0] if 1.0 not in ticks[::2] else [])
+    ax.set_ylim(lo_y * 0.95, hi_y * 1.05)
+    ax.yaxis.set_major_locator(FixedLocator(sorted(set(ticks))))
+    ax.yaxis.set_minor_locator(NullLocator())
+    ax.yaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:g}"))
+    ax.set_ylabel(tx["spec_hr"])
+    ax.set_title(tx["spec"])
+    ax.legend(loc="upper left", fontsize=7.5, ncol=2)
+    ax.tick_params(labelbottom=False)
+    ax.grid(axis="x", visible=False)
+    # indicator panel
+    yticks, ylabels, y = [], [], 0
+    for d in dims[::-1]:
+        for o in d.options[::-1]:
+            lab = d.option_label(o)
+            mask = (t[d.key] == lab).to_numpy()
+            size = float(np.clip(1600 / max(n, 1), 3, 36))
+            axd.scatter(x[mask], np.full(mask.sum(), y), s=size, marker="s", lw=0,
+                        color=INK if lab == d.option_label(d.primary) else C_TREAT)
+            yticks.append(y)
+            from ttf.multiverse import localize
+            ylabels.append(f"{localize(d.label, lang)}: {localize(lab, lang)}")
+            y += 1
+        y += 0.6
+    axd.set_yticks(yticks)
+    axd.set_yticklabels(ylabels, fontsize=7.5)
+    axd.set_ylim(-0.8, y - 0.2)
+    axd.grid(axis="y", visible=False)
+    axd.set_xlabel(tx["rank"])
+    axd.set_xlim(-0.6, n - 0.4)
+    from matplotlib.ticker import MaxNLocator
+    axd.xaxis.set_major_locator(MaxNLocator(nbins=10, integer=True))
+    axd.xaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{int(v) + 1}" if v >= 0 else ""))
+    return fig
