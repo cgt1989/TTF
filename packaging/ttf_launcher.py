@@ -144,6 +144,7 @@ def main() -> None:
         "--server.fileWatcherType=none",
         "--server.maxUploadSize=500",
         "--browser.gatherUsageStats=false",
+        "--client.toolbarMode=minimal",
         "--theme.base=light",
         "--theme.primaryColor=#2a78d6",
         "--theme.backgroundColor=#ffffff",

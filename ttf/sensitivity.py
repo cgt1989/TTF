@@ -13,6 +13,7 @@ import numpy as np
 import pandas as pd
 
 from ttf.audit import INFORMATION, WARNING, Issue
+from ttf.i18n import tr
 from ttf.config import METHOD_ESTIMAND, Criterion, SensitivitySpec, StudyConfig
 
 WEIGHTING_LABELS = {"iptw": "IPTW", "stabilized_iptw": "Stabilized IPTW", "overlap": "Overlap weighting",
@@ -173,7 +174,8 @@ def run_sensitivity_analyses(df: pd.DataFrame, config: StudyConfig, primary_core
         try:
             jobs.extend(expand(spec, config, centers))
         except (KeyError, ValueError) as exc:
-            issues.append(Issue(WARNING, "SENS_INVALID", "sensitivity", f"Sensitivity analysis '{spec.label}' is not valid: {exc}"))
+            issues.append(Issue(WARNING, "SENS_INVALID", "sensitivity", tr(f"Sensitivity analysis '{spec.label}' is not valid: {exc}",
+                                                                                   f"El análisis de sensibilidad '{spec.label}' no es válido: {exc}")))
     n_sub = sum(1 for s, _ in jobs if s.type == "subgroup")
     for k, (spec, cfg) in enumerate(jobs):
         try:
@@ -185,7 +187,10 @@ def run_sensitivity_analyses(df: pd.DataFrame, config: StudyConfig, primary_core
             progress((k + 1) / max(len(jobs), 1))
     if n_sub:
         issues.append(Issue(INFORMATION if n_sub < 5 else WARNING, "SENS_MULTIPLICITY", "sensitivity",
-                            f"{n_sub} subgroup analyses were run. They are exploratory; with multiple comparisons some "
-                            "differences are expected by chance and no adjustment for multiplicity was applied.",
-                            recommendation="Pre-specify subgroups, report all of them and avoid interpreting subgroup-specific p values."))
+                            tr(f"{n_sub} subgroup analyses were run. They are exploratory; with multiple comparisons some "
+                               "differences are expected by chance and no adjustment for multiplicity was applied.",
+                               f"Se realizaron {n_sub} análisis de subgrupos. Son exploratorios; con comparaciones múltiples cabe esperar algunas "
+                               "diferencias por azar y no se aplicó ajuste por multiplicidad."),
+                            recommendation=tr("Pre-specify subgroups, report all of them and avoid interpreting subgroup-specific p values.",
+                                              "Preespecifique los subgrupos, infórmelos todos y evite interpretar valores p específicos de cada subgrupo.")))
     return pd.DataFrame(rows), issues

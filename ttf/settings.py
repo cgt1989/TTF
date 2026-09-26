@@ -11,7 +11,7 @@ import json
 import os
 from typing import Any
 
-DEFAULTS = {"show_welcome": True}
+DEFAULTS = {"show_welcome": True, "language": "es"}
 
 
 def settings_path() -> str:
@@ -45,3 +45,9 @@ def save(**values: Any) -> None:
 
 def show_welcome() -> bool:
     return bool(load().get("show_welcome", True))
+
+
+def language() -> str:
+    """Interface language ('es' or 'en')."""
+    lang = load().get("language", "es")
+    return lang if lang in ("es", "en") else "es"

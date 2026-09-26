@@ -14,6 +14,7 @@ import numpy as np
 import pandas as pd
 
 from ttf.audit import CRITICAL, WARNING, INFORMATION, Issue, ProcessingLog
+from ttf.i18n import tr
 from ttf.config import StudyConfig
 from ttf.data.profiling import variable_types
 from ttf.design.outcome import build_outcome
@@ -64,7 +65,8 @@ def build_cohort(df: pd.DataFrame, config: StudyConfig) -> Cohort:
     issues: list[Issue] = []
     work = df.copy()
     work[ROW_ID] = np.arange(len(df))
-    log.add("data", "Row identifier created", "ttf_row = position of the row in the source file (0-based)", len(df), ROW_ID)
+    log.add("data", "Row identifier created", tr("ttf_row = position of the row in the source file (0-based)",
+                                                   "ttf_row = posición de la fila en el archivo de origen (desde 0)"), len(df), ROW_ID)
 
     issues.extend(_check_duplicates(df, config))
 
@@ -83,7 +85,8 @@ def build_cohort(df: pd.DataFrame, config: StudyConfig) -> Cohort:
         a = treatment_indicator(work, trt)
         work[TREAT] = a
         log.add("treatment", "Treatment indicator derived",
-                f"ttf_treat = 1 if {trt.variable} == {trt.treated_level}; 0 if {trt.variable} == {trt.comparator_level}",
+                tr(f"ttf_treat = 1 if {trt.variable} == {trt.treated_level}; 0 if {trt.variable} == {trt.comparator_level}",
+                   f"ttf_treat = 1 si {trt.variable} == {trt.treated_level}; 0 si {trt.variable} == {trt.comparator_level}"),
                 int(a.notna().sum()), TREAT)
         keep = a.notna()
         n_before = len(work)
@@ -91,7 +94,8 @@ def build_cohort(df: pd.DataFrame, config: StudyConfig) -> Cohort:
                              kind="treatment"))
         work = work.loc[keep].copy()
     else:
-        issues.append(Issue(CRITICAL, "TRT_UNDEFINED", "treatment", "The treatment variable is not defined."))
+        issues.append(Issue(CRITICAL, "TRT_UNDEFINED", "treatment", tr("The treatment variable is not defined.",
+                                                                        "La variable de tratamiento no está definida.")))
         work[TREAT] = np.nan
 
     # 3. Time zero
@@ -133,9 +137,11 @@ def build_cohort(df: pd.DataFrame, config: StudyConfig) -> Cohort:
     cv = config.center.variable
     if cv and cv in work.columns:
         work[CENTER] = work[cv].astype("string").fillna("Missing")
-        log.add("center", "Center variable", f"ttf_center = {cv} (as text; missing coded 'Missing')", len(work), CENTER)
+        log.add("center", "Center variable", tr(f"ttf_center = {cv} (as text; missing coded 'Missing')",
+                                                  f"ttf_center = {cv} (como texto; faltantes codificados 'Missing')"), len(work), CENTER)
         if work[cv].isna().any():
-            issues.append(Issue(WARNING, "CENTER_MISSING", "data", f"{int(work[cv].isna().sum())} participants have no center.",
+            issues.append(Issue(WARNING, "CENTER_MISSING", "data", tr(f"{int(work[cv].isna().sum())} participants have no center.",
+                                   f"{int(work[cv].isna().sum())} participantes no tienen centro."),
                                 n_affected=int(work[cv].isna().sum())))
 
     return Cohort(work, flow, issues, log, n_initial=len(df), var_types=vtypes)
@@ -148,18 +154,24 @@ def _check_duplicates(df: pd.DataFrame, config: StudyConfig) -> list[Issue]:
         dup = df[idv].duplicated(keep=False) & df[idv].notna()
         if dup.any():
             issues.append(Issue(CRITICAL, "DATA_DUPLICATE_ID", "data",
-                                f"{int(dup.sum())} rows share an identifier with another row ({int(df.loc[dup, idv].nunique())} identifiers).",
-                                detail="This version emulates a single trial with one row per individual.",
-                                recommendation="Remove duplicated records or restructure the data before the analysis.",
+                                tr(f"{int(dup.sum())} rows share an identifier with another row ({int(df.loc[dup, idv].nunique())} identifiers).",
+                                   f"{int(dup.sum())} filas comparten identificador con otra fila ({int(df.loc[dup, idv].nunique())} identificadores)."),
+                                detail=tr("This version emulates a single trial with one row per individual.",
+                                          "Esta versión emula un único ensayo con una fila por individuo."),
+                                recommendation=tr("Remove duplicated records or restructure the data before the analysis.",
+                                                  "Elimine los registros duplicados o reestructure los datos antes del análisis."),
                                 n_affected=int(dup.sum())))
         if df[idv].isna().any():
-            issues.append(Issue(WARNING, "DATA_MISSING_ID", "data", f"{int(df[idv].isna().sum())} rows have no identifier.",
+            issues.append(Issue(WARNING, "DATA_MISSING_ID", "data", tr(f"{int(df[idv].isna().sum())} rows have no identifier.",
+                                   f"{int(df[idv].isna().sum())} filas no tienen identificador."),
                                 n_affected=int(df[idv].isna().sum())))
     else:
         issues.append(Issue(INFORMATION, "DATA_NO_ID", "data",
-                            "No identifier variable selected; duplicated participants cannot be detected reliably."))
+                            tr("No identifier variable selected; duplicated participants cannot be detected reliably.",
+                               "No se seleccionó una variable identificadora; los participantes duplicados no pueden detectarse de forma fiable.")))
     full_dup = df.duplicated(keep=False)
     if full_dup.any():
-        issues.append(Issue(WARNING, "DATA_DUPLICATE_ROWS", "data", f"{int(full_dup.sum())} rows are exact duplicates of another row.",
+        issues.append(Issue(WARNING, "DATA_DUPLICATE_ROWS", "data", tr(f"{int(full_dup.sum())} rows are exact duplicates of another row.",
+                               f"{int(full_dup.sum())} filas son duplicados exactos de otra fila."),
                             n_affected=int(full_dup.sum())))
     return issues

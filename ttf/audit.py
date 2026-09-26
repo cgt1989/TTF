@@ -72,11 +72,15 @@ class ProcessingLog:
     def to_records(self) -> list[dict[str, Any]]:
         return [asdict(e) for e in self.entries]
 
-    def to_frame(self):
+    def to_frame(self, lang: str = "en"):
+        """The log as a table; bilingual details are resolved in ``lang``."""
         import pandas as pd
 
+        from ttf.i18n import loc
+
         cols = ["stage", "action", "detail", "n_affected", "new_variable", "timestamp"]
-        return pd.DataFrame(self.to_records(), columns=cols)
+        rows = [{**r, "detail": loc(e.detail, lang)} for r, e in zip(self.to_records(), self.entries)]
+        return pd.DataFrame(rows, columns=cols)
 
     def __len__(self) -> int:
         return len(self.entries)
@@ -90,11 +94,14 @@ def has_critical(issues: list[Issue]) -> bool:
     return any(i.severity == CRITICAL for i in issues)
 
 
-def issues_frame(issues: list[Issue]):
+def issues_frame(issues: list[Issue], lang: str = "en"):
+    """Issues as a table; with ``lang='es'`` texts, severities, stages and headers are in Spanish."""
     import pandas as pd
 
+    from ttf.i18n import localize_frame, localize_issues
+
     cols = ["severity", "code", "step", "message", "detail", "recommendation", "n_affected"]
-    return pd.DataFrame([i.to_dict() for i in sort_issues(issues)], columns=cols)
+    return localize_frame(pd.DataFrame(localize_issues(sort_issues(issues), lang), columns=cols), lang)
 
 
 class AnalysisBlockedError(RuntimeError):
