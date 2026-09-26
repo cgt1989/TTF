@@ -63,7 +63,7 @@ def show_welcome(on_close=None) -> bool:
     tk.Label(left, image=icon, bg=W.NAVY, bd=0).pack(anchor="w", padx=pad, pady=(34, 12))
     tk.Label(left, text=W.APP_ACRONYM, bg=W.NAVY, fg=W.NAVY_TEXT, font=(fam, 40, "bold")).pack(anchor="w", padx=pad - 3)
     tk.Label(left, text=W.APP_NAME, bg=W.NAVY, fg="#dbe6f2", font=(fam, 13)).pack(anchor="w", padx=pad)
-    tk.Label(left, text=f"versión {W.__version__}", bg=W.NAVY, fg=W.NAVY_MUTED, font=(fam, 11)).pack(anchor="w", padx=pad, pady=(6, 22))
+    tk.Label(left, text=W.VERSION_LABEL, bg=W.NAVY, fg=W.NAVY_MUTED, font=(fam, 11)).pack(anchor="w", padx=pad, pady=(6, 22))
     tk.Label(left, text="AUTORES", bg=W.NAVY, fg=W.NAVY_ACCENT, font=(fam, 10, "bold")).pack(anchor="w", padx=pad, pady=(0, 4))
     for a in W.AUTHORS:
         tk.Label(left, text=a, bg=W.NAVY, fg=W.NAVY_TEXT, font=(fam, 12)).pack(anchor="w", padx=pad)

@@ -10,7 +10,7 @@ import base64
 import html
 import os
 
-from ttf.version import APP_ACRONYM, APP_NAME, __version__
+from ttf.version import APP_ACRONYM, APP_NAME, VERSION_LABEL
 
 WINDOW_TITLE = f"Bienvenido a {APP_ACRONYM}"
 HEADLINE = "Emulación de ensayos objetivo con datos observacionales"
@@ -92,7 +92,7 @@ def html_panel() -> str:
     <img src="{_data_uri(ICON_96_PNG if os.path.exists(ICON_96_PNG) else ICON_PNG)}" alt="Icono de TTF">
     <div class="ttfw-name">{e(APP_ACRONYM)}</div>
     <div class="ttfw-full">{e(APP_NAME)}</div>
-    <div class="ttfw-ver">versión {e(__version__)}</div>
+    <div class="ttfw-ver">{e(VERSION_LABEL)}</div>
     <div class="ttfw-h">AUTORES</div>
     {authors}
     <div class="ttfw-inst">{e(INSTITUTION)}</div>
