@@ -74,6 +74,9 @@ jobs:
         shell: pwsh
         run: |
           $v = python -c "from ttf.version import __version__; print(__version__)"
+          if ("${{ github.ref_type }}" -eq "tag" -and "${{ github.ref_name }}" -ne "v$v") {
+            throw "Tag ${{ github.ref_name }} does not match the version in ttf/version.py (v$v). Update the version before tagging."
+          }
           Copy-Item .\dist\TTF.exe ".\dist\TTF-$v-windows-x64.exe"
           Get-ChildItem .\dist
       - uses: actions/upload-artifact@v4

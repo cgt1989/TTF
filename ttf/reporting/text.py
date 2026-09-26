@@ -72,7 +72,7 @@ def p_text(p) -> str:
 
 
 def _ttf_version(sw: dict) -> str:
-    """TTF version as cited in the methods, e.g. 'v0.3.0 (September Release)'."""
+    """TTF version as cited in the methods, e.g. 'v0.3.3 (September Release)'."""
     v = f"v{sw.get('ttf')}"
     return f"{v} ({sw['ttf_release']})" if sw.get("ttf_release") else v
 
