@@ -299,8 +299,32 @@ def r_script(cfg: StudyConfig, data_path: Optional[str] = None) -> str:
         "overlap": "A * (1 - e) + (1 - A) * e",
         "none": "rep(1, length(A))",
     }
-    a(f"d$ttf_weight <- {formulas.get(w.method, 'rep(1, length(A))')}  # method: {w.method}")
-    pct = truncation_percentiles(w)
+    psm = w.method == "matching"
+    if psm:
+        cal = "Inf" if not w.matching_caliper else f"{float(w.matching_caliper)!r} * sd_pool"
+        order = {"largest": "tr_idx[order(-lp[tr_idx], tr_idx)]", "smallest": "tr_idx[order(lp[tr_idx], tr_idx)]",
+                 "data": "tr_idx"}[w.matching_order]
+        a("# Propensity score matching: greedy nearest neighbour on logit(PS), same algorithm and order as TTF")
+        a("lp <- qlogis(pmin(pmax(e, 1e-12), 1 - 1e-12))")
+        a("sd_pool <- sqrt((var(lp[A == 1]) + var(lp[A == 0])) / 2)")
+        a(f"caliper <- {cal}; k_ratio <- {int(w.matching_ratio)}; replace <- {'TRUE' if w.matching_replacement else 'FALSE'}")
+        a("tr_idx <- which(A == 1); co_idx <- which(A == 0)")
+        a(f"tr_idx <- {order}")
+        a("avail <- rep(TRUE, length(co_idx))")
+        a("d$ttf_weight <- 0; d$ttf_match_set <- NA_integer_")
+        a("for (i in tr_idx) {")
+        a("  dist <- abs(lp[co_idx] - lp[i])")
+        a("  cand <- which((if (replace) rep(TRUE, length(co_idx)) else avail) & dist <= caliper)")
+        a("  if (length(cand) == 0) next")
+        a("  ch <- cand[order(dist[cand], co_idx[cand])][seq_len(min(k_ratio, length(cand)))]")
+        a("  d$ttf_weight[i] <- 1; d$ttf_match_set[i] <- i")
+        a("  d$ttf_weight[co_idx[ch]] <- d$ttf_weight[co_idx[ch]] + 1 / length(ch)")
+        a("  if (!replace) { avail[ch] <- FALSE; d$ttf_match_set[co_idx[ch]] <- i }")
+        a("}")
+        a("cat('Matched treated:', sum(d$ttf_weight[A == 1] > 0), 'of', sum(A == 1), '; matched comparators:', sum(d$ttf_weight[A == 0] > 0), '\\n')")
+    else:
+        a(f"d$ttf_weight <- {formulas.get(w.method, 'rep(1, length(A))')}  # method: {w.method}")
+    pct = truncation_percentiles(w) if not psm else None
     if pct:
         a(f"q <- quantile(d$ttf_weight, c({pct[0] / 100!r}, {pct[1] / 100!r}), type = 7)")
         a("d$ttf_weight <- pmin(pmax(d$ttf_weight, q[1]), q[2])  # truncation")
@@ -315,10 +339,12 @@ def r_script(cfg: StudyConfig, data_path: Optional[str] = None) -> str:
     a("  v0 <- if (bin) mean(x[A == 0]) * (1 - mean(x[A == 0])) else var(x[A == 0])")
     a("  (m1 - m0) / sqrt(if (att) v1 else (v1 + v0) / 2)")
     a("}")
-    att = "TRUE" if w.method == "att" else "FALSE"
+    att = "TRUE" if w.method in ("att", "matching") else "FALSE"
     a(f"balance <- data.frame(term = names(X), smd_before = sapply(X, smd, A = A, w = rep(1, length(A)), att = {att}),")
     a(f"                      smd_after = sapply(X, smd, A = A, w = d$ttf_weight, att = {att}))")
     a("print(balance, digits = 3)")
+    if psm:
+        a("d <- d[d$ttf_weight > 0, , drop = FALSE]; A <- d$ttf_treat  # matched sample for the outcome analysis")
     a("")
     if o.type == "time_to_event":
         a("# ---- 7. Survival analysis ----------------------------------------------------------")
@@ -332,6 +358,9 @@ def r_script(cfg: StudyConfig, data_path: Optional[str] = None) -> str:
         strata = " + strata(ttf_center)" if s.stratify_by_center and cfg.center.variable else ""
         clustered = bool(s.cluster_by_center and cfg.center.variable)
         clus = ", cluster = ttf_center" if clustered else ""
+        by_set = psm and not clustered and not w.matching_replacement
+        if by_set:
+            clus = ", cluster = ttf_match_set"
         a(f'cox <- coxph(Surv(ttf_time, ttf_event) ~ ttf_treat{strata}, data = d{wexpr}, robust = TRUE{clus}, ties = {_r(s.ties)})')
         a("print(summary(cox, conf.int = %r))" % s.confidence_level)
         a(f'zph <- cox.zph(cox, transform = {_r(s.ph_transform)})')
@@ -343,9 +372,10 @@ def r_script(cfg: StudyConfig, data_path: Optional[str] = None) -> str:
         for tau in h.rmst_tau:
             a(f"r1 <- ttf_rmst(d$ttf_time[A == 1], d$ttf_event[A == 1], {'d$ttf_weight[A == 1]' if weighted else 'rep(1, sum(A == 1))'}, {float(tau)!r})")
             a(f"r0 <- ttf_rmst(d$ttf_time[A == 0], d$ttf_event[A == 0], {'d$ttf_weight[A == 0]' if weighted else 'rep(1, sum(A == 0))'}, {float(tau)!r})")
-            if clustered:
+            if clustered or by_set:
+                cvar = "ttf_center" if clustered else "ttf_match_set"
                 a("cc <- numeric(nrow(d)); cc[A == 1] <- r1$contrib; cc[A == 0] <- -r0$contrib")
-                a("dd <- r1$rmst - r0$rmst; se <- ttf_cluster_se(cc, d$ttf_center)  # clustered by center")
+                a(f"dd <- r1$rmst - r0$rmst; se <- ttf_cluster_se(cc, d${cvar})  # clustered by {cvar}")
             else:
                 a("dd <- r1$rmst - r0$rmst; se <- sqrt(r1$se^2 + r0$se^2)")
             a(f"rmst <- rbind(rmst, data.frame(tau = {float(tau)!r}, rmst_treated = r1$rmst, rmst_comparator = r0$rmst, difference = dd, lower = dd - z * se, upper = dd + z * se))")
@@ -555,8 +585,49 @@ def stata_script(cfg: StudyConfig, data_path: Optional[str] = None) -> str:
         "overlap": "cond(ttf_treat == 1, 1 - ttf_ps, ttf_ps)",
         "none": "1",
     }
-    a(f"gen double ttf_weight = {formulas.get(w.method, '1')}")
-    pct = truncation_percentiles(w)
+    psm = w.method == "matching"
+    if psm:
+        a("* Propensity score matching: greedy nearest neighbour on logit(PS), same algorithm and order as TTF")
+        a("gen double ttf_lp = logit(min(max(ttf_ps, 1e-12), 1 - 1e-12))")
+        a("quietly summarize ttf_lp if ttf_treat == 1")
+        a("local v1 = r(Var)")
+        a("quietly summarize ttf_lp if ttf_treat == 0")
+        a("local v0 = r(Var)")
+        a(f"local caliper = {float(w.matching_caliper)!r} * sqrt((`v1' + `v0') / 2)" if w.matching_caliper else
+          "local caliper = c(maxdouble)")
+        a("gen double ttf_weight = 0")
+        a("gen double ttf_match_set = .")
+        a("mata:")
+        a('A = st_data(., "ttf_treat"); lp = st_data(., "ttf_lp")')
+        a(f"k = {int(w.matching_ratio)}; rep = {1 if w.matching_replacement else 0}; cal = strtoreal(st_local(\"caliper\"))")
+        a("tr = selectindex(A :== 1); co = selectindex(A :== 0)")
+        if w.matching_order == "largest":
+            a("tr = sort((-lp[tr], tr), (1, 2))[., 2]")
+        elif w.matching_order == "smallest":
+            a("tr = sort((lp[tr], tr), (1, 2))[., 2]")
+        a("avail = J(rows(co), 1, 1); wt = J(rows(A), 1, 0); ms = J(rows(A), 1, .)")
+        a("for (j = 1; j <= rows(tr); j++) {")
+        a("    i = tr[j]")
+        a("    dist = abs(lp[co] :- lp[i])")
+        a("    ok = (rep ? J(rows(co), 1, 1) : avail) :& (dist :<= cal)")
+        a("    cand = selectindex(ok)")
+        a("    if (length(cand) == 0) continue")
+        a("    s = sort((dist[cand], co[cand], cand), (1, 2))")
+        a("    m = min((k, rows(s)))")
+        a("    ch = s[1::m, 3]")
+        a("    wt[i] = 1; ms[i] = i")
+        a("    wt[co[ch]] = wt[co[ch]] :+ 1 / m")
+        a("    if (!rep) {")
+        a("        avail[ch] = J(m, 1, 0); ms[co[ch]] = J(m, 1, i)")
+        a("    }")
+        a("}")
+        a('st_store(., "ttf_weight", wt); st_store(., "ttf_match_set", ms)')
+        a("end")
+        a("count if ttf_treat == 1 & ttf_weight > 0")
+        a("keep if ttf_weight > 0  // matched sample for the outcome analysis")
+    else:
+        a(f"gen double ttf_weight = {formulas.get(w.method, '1')}")
+    pct = truncation_percentiles(w) if not psm else None
     if pct:
         a("* truncation at percentiles with linear interpolation (R type 7 / numpy default)")
         a("sort ttf_weight")
@@ -573,6 +644,8 @@ def stata_script(cfg: StudyConfig, data_path: Optional[str] = None) -> str:
         strata = ", strata(ttf_center)" if (s.stratify_by_center and cfg.center.variable) else ""
         ties = " efron" if s.ties == "efron" else " breslow"
         vce = "vce(cluster ttf_center)" if (s.cluster_by_center and cfg.center.variable) else "vce(robust)"
+        if psm and vce == "vce(robust)" and not w.matching_replacement:
+            vce = "vce(cluster ttf_match_set)"
         if s.cluster_by_center and cfg.center.variable:
             a(f'encode {cfg.center.variable}, gen(ttf_center)')
         a(f"stcox ttf_treat, {vce}{ties}" + (f" strata({cfg.center.variable})" if strata else ""))

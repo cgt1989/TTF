@@ -35,7 +35,8 @@ DIMENSION_LABELS = {
 }
 
 OPTION_LABELS = {
-    "iptw": "IPTW", "stabilized_iptw": "Stabilized IPTW", "overlap": "Overlap", "att": "ATT weights", "none": "Unadjusted",
+    "iptw": "IPTW", "stabilized_iptw": "Stabilized IPTW", "overlap": "Overlap", "att": "ATT weights", "matching": "PS matching",
+    "none": "Unadjusted",
     "p1_99": "1st/99th pct", "p2.5_97.5": "2.5/97.5 pct", "p5_95": "5th/95th pct",
     "complete_case": "Complete case", "missing_indicator": "Missing category",
 }
@@ -48,7 +49,7 @@ _ES = {
     "None": "Ninguno", "Included": "Incluida", "Excluded": "Excluida", "Applied": "Aplicado", "Not applied": "No aplicado",
     "Yes": "Sí", "No": "No", "Full follow-up": "Seguimiento completo", "Complete case": "Casos completos",
     "Missing category": "Categoría de faltantes", "Stabilized IPTW": "IPTW estabilizada", "Overlap": "Solapamiento",
-    "ATT weights": "Pesos ATT", "Unadjusted": "Sin ajustar", "1st/99th pct": "pct 1 y 99", "2.5/97.5 pct": "pct 2,5 y 97,5",
+    "ATT weights": "Pesos ATT", "PS matching": "Emparejamiento por PS", "Unadjusted": "Sin ajustar", "1st/99th pct": "pct 1 y 99", "2.5/97.5 pct": "pct 2,5 y 97,5",
     "5th/95th pct": "pct 5 y 95", "days": "días", "weeks": "semanas", "months": "meses", "years": "años",
 }
 

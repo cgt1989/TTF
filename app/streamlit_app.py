@@ -86,28 +86,29 @@ def table(df: pd.DataFrame) -> pd.DataFrame:
     return localize_frame(df, ss.lang)
 
 
-STEPS = [
-    ("data", tx("1. Data", "1. Datos")),
-    ("population", tx("2. Population", "2. Población")),
-    ("time_zero", tx("3. Time zero", "3. Tiempo cero")),
-    ("treatment", tx("4. Treatment", "4. Tratamiento")),
-    ("outcome", tx("5. Outcome", "5. Desenlace")),
-    ("covariates", tx("6. Baseline covariates", "6. Covariables basales")),
-    ("propensity_score", "7. Propensity score"),
-    ("weighting", tx("8. Weighting", "8. Ponderación")),
-    ("diagnostics", tx("9. Diagnostics", "9. Diagnóstico")),
-    ("survival", tx("10. Survival analysis", "10. Análisis de supervivencia")),
-    ("sensitivity", tx("11. Sensitivity analysis", "11. Análisis de sensibilidad")),
-    ("multiverse", tx("11b. Multiverse (optional)", "11b. Multiverso (opcional)")),
-    ("report", tx("12. Report", "12. Informe")),
-    ("dashboard", tx("Dashboard", "Panel de resultados")),
+STEP_NAMES = [
+    ("data", "1. Data", "1. Datos"),
+    ("population", "2. Population", "2. Población"),
+    ("time_zero", "3. Time zero", "3. Tiempo cero"),
+    ("treatment", "4. Treatment", "4. Tratamiento"),
+    ("outcome", "5. Outcome", "5. Desenlace"),
+    ("covariates", "6. Baseline covariates", "6. Covariables basales"),
+    ("propensity_score", "7. Propensity score", "7. Propensity score"),
+    ("weighting", "8. Weighting", "8. Ponderación"),
+    ("diagnostics", "9. Diagnostics", "9. Diagnóstico"),
+    ("survival", "10. Survival analysis", "10. Análisis de supervivencia"),
+    ("sensitivity", "11. Sensitivity analysis", "11. Análisis de sensibilidad"),
+    ("multiverse", "11b. Multiverse (optional)", "11b. Multiverso (opcional)"),
+    ("report", "12. Report", "12. Informe"),
+    ("dashboard", "Dashboard", "Panel de resultados"),
 ]
+STEPS = [(k, tx(en, es)) for k, en, es in STEP_NAMES]
 ICON = {"done": "✓", "warning": "⚠", "error": "✕", "pending": "○"}
 
 WEIGHTING_METHOD_LABELS = {
     "iptw": "IPTW (ATE)", "stabilized_iptw": tx("Stabilized IPTW (ATE)", "IPTW estabilizada (ATE)"),
     "overlap": tx("Overlap weighting (ATO)", "Ponderación por solapamiento (ATO)"), "att": tx("ATT weighting (ATT)", "Pesos ATT (ATT)"),
-    "none": tx("None (unadjusted)", "Ninguno (sin ajuste)"), "matching": tx("Matching (planned)", "Matching (previsto)"),
+    "none": tx("None (unadjusted)", "Ninguno (sin ajuste)"), "matching": tx("Propensity score matching (ATT)", "Emparejamiento por propensity score (ATT)"),
     "ipwra": tx("IPWRA (planned)", "IPWRA (previsto)"), "aipw": tx("AIPW (planned)", "AIPW (previsto)"),
 }
 ESTIMAND_HELP = {
@@ -221,7 +222,7 @@ def show_message(i):
     rec = loc(i.recommendation, ss.lang)
     text = f"**{severity(i.severity)}** · {msg}" + (f"  \n_{rec}_" if rec else "")
     if i.severity == CRITICAL:
-        st.error(text, icon="✕")
+        st.error(text, icon=":material/cancel:")
     elif i.severity == WARNING:
         st.warning(text, icon="⚠")
     else:
@@ -301,6 +302,11 @@ with st.sidebar:
     names = dict(STEPS)
     if "nav" not in ss:
         ss.nav = ss.step
+    elif ss.nav not in names:
+        # When a status icon (or the language) changes between runs, Streamlit may return the displayed
+        # label instead of the option; map it back to the step key so that navigation is not lost.
+        label = str(ss.nav).lstrip("✓⚠✕○ ").strip()
+        ss.nav = next((k for k, en, es in STEP_NAMES if label in (en, es)), ss.step)
     st.radio(tx("Workflow", "Flujo de trabajo"), [k for k, _ in STEPS], key="nav", label_visibility="collapsed",
              format_func=lambda k: f"{ICON[status[k]]}  {names[k]}")
     ss.step = ss.nav
@@ -816,16 +822,47 @@ def page_weighting():
     c1, c2 = st.columns(2)
     w.estimand = c1.selectbox(tx("Estimand", "Estimando"), list(ESTIMANDS), index=list(ESTIMANDS).index(w.estimand))
     c1.info(ESTIMAND_HELP[w.estimand])
-    methods = ["iptw", "stabilized_iptw", "overlap", "att", "none", "matching", "ipwra", "aipw"]
+    methods = ["iptw", "stabilized_iptw", "overlap", "att", "matching", "none", "ipwra", "aipw"]
     w.method = c2.selectbox(tx("Method", "Método"), methods, index=methods.index(w.method), format_func=WEIGHTING_METHOD_LABELS.get)
     implied = METHOD_ESTIMAND.get(w.method)
     if implied and implied != w.estimand:
         c2.error(tx(f"This method targets the {implied}. Change the estimand or the method.",
                     f"Este método estima el {implied}. Cambie el estimando o el método."))
+    if w.method == "matching":
+        st.markdown(tx("#### Propensity score matching", "#### Emparejamiento por propensity score"))
+        st.caption(tx("Greedy nearest-neighbour matching on the logit of the PS. Each treated participant is matched to up to k comparators "
+                      "within the caliper; unmatched participants keep weight 0 and are excluded from the matched analysis.",
+                      "Vecino más cercano voraz sobre el logit del PS. Cada tratado se empareja con hasta k comparadores dentro del caliper; "
+                      "los no emparejados reciben peso 0 y quedan fuera del análisis emparejado."))
+        c1, c2, c3, c4 = st.columns(4)
+        w.matching_ratio = int(c1.number_input(tx("Comparators per treated (k)", "Comparadores por tratado (k)"), 1, 10, int(w.matching_ratio)))
+        use_cal = c2.checkbox(tx("Use caliper", "Usar caliper"), w.matching_caliper is not None)
+        if use_cal:
+            w.matching_caliper = float(c2.number_input(tx("Caliper (SD of logit PS)", "Caliper (DE del logit del PS)"), 0.01, 2.0,
+                                                       float(w.matching_caliper or 0.2), step=0.05,
+                                                       help=tx("0.2 is the width recommended by Austin (2011).",
+                                                               "0,2 es el ancho recomendado por Austin (2011).")))
+        else:
+            w.matching_caliper = None
+        w.matching_replacement = c3.checkbox(tx("With replacement", "Con reemplazo"), w.matching_replacement,
+                                             help=tx("Useful when comparators are scarce; use bootstrap confidence intervals.",
+                                                     "Útil cuando hay pocos comparadores; use intervalos de confianza bootstrap."))
+        orders = ["largest", "smallest", "data"]
+        w.matching_order = c4.selectbox(tx("Order of treated", "Orden de los tratados"), orders, index=orders.index(w.matching_order),
+                                        format_func={"largest": tx("Descending PS", "PS decreciente"), "smallest": tx("Ascending PS", "PS creciente"),
+                                                     "data": tx("Data order", "Orden de los datos")}.get)
+        core = core_result()
+        mt = core.adjustment.matching if (core is not None and core.adjustment is not None) else None
+        if mt is not None:
+            m = st.columns(4)
+            m[0].metric(tx("Matched treated", "Tratados emparejados"), f"{mt.n_treated_matched} / {mt.n_treated}")
+            m[1].metric(tx("Matched comparators", "Comparadores emparejados"), f"{mt.n_comparator_matched} / {mt.n_comparator}")
+            m[2].metric(tx("Unmatched treated", "Tratados sin pareja"), mt.n_treated_unmatched)
+            m[3].metric(tx("Caliper (logit PS)", "Caliper (logit PS)"), "-" if mt.caliper_width is None else f"{mt.caliper_width:.4f}")
     st.markdown(tx("#### Weight truncation", "#### Truncamiento de pesos"))
     c1, c2, c3 = st.columns(3)
     w.truncation = c1.radio(tx("Truncation", "Truncamiento"), list(TRUNCATION_OPTIONS), index=list(TRUNCATION_OPTIONS).index(w.truncation),
-                            format_func=TRUNCATION_LABELS.get)
+                            format_func=TRUNCATION_LABELS.get, disabled=w.method == "matching")
     if w.truncation == "custom":
         w.truncation_lower = c2.number_input(tx("Lower percentile", "Percentil inferior"), 0.0, 49.0, float(w.truncation_lower or 1.0))
         w.truncation_upper = c3.number_input(tx("Upper percentile", "Percentil superior"), 51.0, 100.0, float(w.truncation_upper or 99.0))
@@ -843,7 +880,7 @@ def page_weighting():
     if core is not None and core.adjustment is not None and not core.adjustment.weights_summary.empty:
         adj = core.adjustment
         st.dataframe(table(adj.weights_summary.round(3)), hide_index=True, width="stretch")
-        if w.method != "none":
+        if w.method != "none" and not (w.method == "matching" and not w.matching_replacement):
             fig(F.weight_distribution(adj.weights, adj.treat, labels(), lang=ss.lang))
     show_issues("weighting")
 
@@ -867,7 +904,7 @@ def page_diagnostics():
     if adj is not None and not adj.balance.empty:
         c1, c2 = st.columns([1, 1])
         with c1:
-            fig(F.love_plot(adj.balance, cfg().thresholds.smd_threshold, lang=ss.lang))
+            fig(F.love_plot(adj.balance, cfg().thresholds.smd_threshold, lang=ss.lang, matched=cfg().weighting.method == "matching"))
         with c2:
             b = adj.balance_summary
             st.metric(tx("Maximum |SMD| before → after", "|SMD| máxima antes → después"), f"{b['max_smd_before']:.3f} → {b['max_smd_after']:.3f}")
@@ -879,7 +916,8 @@ def page_diagnostics():
             st.metric(tx("Maximum weight", "Peso máximo"), f"{pos['max_weight']:.2f}")
         st.dataframe(table(T.balance_display(adj.balance)), hide_index=True, width="stretch")
         fig(F.ps_distribution(adj.data["ttf_ps"].to_numpy(), adj.treat, labels(),
-                              adj.weights if cfg().weighting.method != "none" else None, lang=ss.lang))
+                              adj.weights if cfg().weighting.method != "none" else None, lang=ss.lang,
+                              matched=cfg().weighting.method == "matching"))
     with st.expander(tx("All validation messages", "Todos los mensajes de validación")):
         st.dataframe(issues_frame(rep.issues, ss.lang), hide_index=True, width="stretch")
 
@@ -950,7 +988,9 @@ def page_survival():
         fig(F.km_plot(sv.km, u, None, risk, pts, h.max_followup, lang=ss.lang))
     with c2:
         if sv.km_weighted:
-            fig(F.km_plot(sv.km_weighted, u, None, risk, pts, h.max_followup, weighted=True, lang=ss.lang))
+            psm = cfg().weighting.method == "matching"
+            fig(F.km_plot(sv.km_weighted, u, None, _risk_table(sv.km_weighted, pts) if psm else risk, pts, h.max_followup,
+                          weighted=True, lang=ss.lang, matched=psm))
     st.dataframe(table(T.survival_display(sv.survival_at)), hide_index=True, width="stretch")
     st.markdown(tx("#### Cox model", "#### Modelo de Cox"))
     st.dataframe(table(pd.concat([sv.cox.summary().assign(model="weighted" if sv.weighted else "unweighted"),
@@ -1058,7 +1098,7 @@ def page_sensitivity():
         params = {}
         cols = list(ss.df.columns)
         if t == "weighting_method":
-            params["method"] = st.selectbox(tx("Method", "Método"), ["iptw", "stabilized_iptw", "overlap", "att"],
+            params["method"] = st.selectbox(tx("Method", "Método"), ["iptw", "stabilized_iptw", "overlap", "att", "matching"],
                                             format_func=WEIGHTING_METHOD_LABELS.get)
         elif t == "truncation":
             params["truncation"] = st.selectbox(tx("Truncation", "Truncamiento"), ["p1_99", "p2.5_97.5", "p5_95"],
@@ -1147,7 +1187,7 @@ def page_multiverse():
     st.caption(tx("An empty selection keeps a decision fixed at the value of the primary analysis; the primary analysis is always included.",
                   "Una selección vacía mantiene la decisión fija en el valor del análisis principal; el análisis principal siempre se incluye."))
     c1, c2 = st.columns(2)
-    wl = {k: v for k, v in WEIGHTING_METHOD_LABELS.items() if k in ("iptw", "stabilized_iptw", "overlap", "att", "none")}
+    wl = {k: v for k, v in WEIGHTING_METHOD_LABELS.items() if k in ("iptw", "stabilized_iptw", "overlap", "att", "matching", "none")}
     mv.weighting_methods = multiselect(c1, tx("Weighting methods (changing the method may change the estimand)",
                                              "Métodos de ponderación (cambiar el método puede cambiar el estimando)"), list(wl),
                                           default=[x for x in mv.weighting_methods if x in wl], format_func=wl.get)
@@ -1364,7 +1404,8 @@ def page_dashboard():
                tx(f"median {sm['hr_median']:.2f}", f"mediana {sm['hr_median']:.2f}"))
         metric(c[2], tx("CI excludes 1", "IC excluye 1"), f"{sm['pct_ci_below_1'] + sm['pct_ci_above_1']:.0f}%")
     if res.survival is not None and res.survival.km_weighted:
-        fig(F.km_plot(res.survival.km_weighted, u, None, None, None, cfg().horizon.max_followup, weighted=True, lang=ss.lang))
+        fig(F.km_plot(res.survival.km_weighted, u, None, None, None, cfg().horizon.max_followup, weighted=True, lang=ss.lang,
+                      matched=cfg().weighting.method == "matching"))
 
 
 PAGES = {

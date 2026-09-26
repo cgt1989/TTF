@@ -76,7 +76,7 @@ Capturas de la interfaz con los datos de demostración: [docs/screenshots](docs/
 | 5 | Outcome | Tiempo hasta el evento (desde fechas o variable precalculada), binario o continuo; censura, horizonte temporal y tabla de mecanismos de censura |
 | 6 | Baseline covariates | Selección y clasificación de covariables, confirmación de su medición basal y advertencias temporales y conceptuales |
 | 7 | Propensity score | Regresión logística con coeficientes, OR, IC 95% y distribución del PS (los valores p no se usan para seleccionar covariables) |
-| 8 | Weighting | Estimando (ATE, ATT, ATO), IPTW, IPTW estabilizada, ponderación por solapamiento, pesos ATT; truncamiento y *trimming* explícitos |
+| 8 | Weighting | Estimando (ATE, ATT, ATO), IPTW, IPTW estabilizada, ponderación por solapamiento, pesos ATT y emparejamiento por propensity score (PSM); truncamiento y *trimming* explícitos |
 | 9 | Diagnostics | Validación del análisis (15 comprobaciones), SMD antes y después, Love plot, positividad y pesos |
 | 10 | Survival analysis | Kaplan-Meier sin ponderar y ponderado, Cox ponderado con varianza robusta, residuos de Schoenfeld, RMST y bootstrap opcional |
 | 11 | Sensitivity analysis | Métodos alternativos, truncamiento, *trimming*, especificación del PS, horizontes, subgrupos exploratorios y análisis por centro |
@@ -109,6 +109,16 @@ En el panel superior, cada especificación aparece ordenada según su hazard rat
 
 La segunda figura resume, para cada opción alternativa, el cociente promedio entre el hazard ratio obtenido y el de la opción del análisis principal, estimado con un modelo lineal descriptivo del log HR sobre todas las decisiones. En los datos de demostración, excluir `egfr_mutation` del propensity score fue la decisión con mayor influencia (cociente 0,93), mientras que el método de ponderación y el truncamiento modificaron el HR en menos de un 1%. Ambas figuras, la tabla de especificaciones y los resúmenes se muestran en el paso 11b y se incorporan al informe final cuando el multiverso se incluye en el análisis.
 
+## Emparejamiento por propensity score
+
+Además de la ponderación, el paso 8 ofrece emparejamiento por propensity score (PSM) para estimar el ATT. Cada participante tratado se empareja con hasta *k* comparadores mediante el algoritmo voraz del vecino más cercano sobre el logit del propensity score, con o sin reemplazo y dentro de un caliper expresado en desviaciones estándar combinadas del logit (0,2 por defecto, según Austin, 2011). Los tratados se procesan en un orden determinista (por defecto, de mayor a menor propensity score), por lo que los scripts de R y Stata reproducen exactamente la misma muestra emparejada.
+
+La muestra emparejada se representa mediante pesos (1 para los tratados emparejados, la suma de 1/*k* para cada comparador y 0 para los no emparejados). Así, el balance antes del ajuste y el análisis crudo siguen usando toda la cohorte, mientras que las curvas de Kaplan-Meier, el modelo de Cox y el RMST ajustados se estiman en la muestra emparejada. Sin reemplazo, la varianza robusta se agrupa por conjunto emparejado; con reemplazo, la aplicación advierte que esa varianza no considera la reutilización de comparadores y recomienda el bootstrap, que repite el emparejamiento en cada réplica. También se informan los tratados que quedan sin pareja, porque en ese caso la estimación se refiere a los tratados emparejados y no a todos los tratados.
+
+<p align="center"><img src="docs/screenshots/matching.png" width="720" alt="Paso 8: emparejamiento por propensity score"></p>
+
+El informe [examples/demo_report_psm_es.html](examples/demo_report_psm_es.html) muestra un análisis completo con emparejamiento (configuración en `examples/demo_config_psm.json`). En los datos simulados hay casi dos tratados por cada comparador, por lo que el emparejamiento 1:1 sin reemplazo dejaría sin pareja a cerca de la mitad de los tratados. Por eso el ejemplo usa emparejamiento 1:1 con reemplazo, caliper de 0,2 e intervalos bootstrap. Se emparejaron 587 de 600 tratados con 210 comparadores distintos y la SMD máxima bajó de 0,38 a 0,13. El hazard ratio fue 0,69 (IC 95% robusto 0,55 a 0,87; bootstrap 0,52 a 0,78). El informe advierte el desbalance residual en cinco términos y que un mismo comparador llegó a representar a 19 tratados.
+
 ## Principios metodológicos incorporados
 
 * Las covariables del PS deben ser basales; las variables que definen el tratamiento, el desenlace o la censura se bloquean y las declaradas posteriores al tiempo cero impiden el análisis.
@@ -127,6 +137,7 @@ Los estimadores se implementaron de forma transparente en `ttf/outcome` y se con
 * Kaplan-Meier con pesos (varianza robusta) y sin pesos (Greenwood), IC log-log y mediana con su IC.
 * RMST sin ponderar idéntico a la fórmula de `survRM2`.
 * El script R exportado reproduce el HR, su IC, la prueba de riesgos proporcionales y las diferencias de RMST del motor de la aplicación (`tests/test_pipeline.py`).
+* Emparejamiento por propensity score (1:1 y 1:k, con y sin reemplazo): la muestra emparejada, el hazard ratio con varianza agrupada por conjunto emparejado, la prueba de riesgos proporcionales y el RMST coinciden con el script de R exportado y `survival` (`tests/test_matching.py`).
 * Hazard acumulado de Nelson-Aalen (con y sin pesos), Cox con errores agrupados por centro, hazard ratios por centro, Q de Cochran, I² y prueba de interacción tratamiento × centro: idénticos a R.
 
 El do-file de Stata sigue los mismos pasos, pero no se ejecutó en el entorno de pruebas. El multiverso se reproduce con el script de Python.
@@ -155,7 +166,7 @@ packaging/           lanzador de escritorio y especificación de PyInstaller (TT
 
 ## Limitaciones de la versión v0.3.0 (September Release)
 
-* Métodos previstos pero no implementados: *matching*, IPWRA, AIPW, Super Learner, GBM y random forest para el PS, imputación múltiple, formatos SAV y DTA.
+* Métodos previstos pero no implementados: emparejamiento óptimo o completo (*full matching*), IPWRA, AIPW, Super Learner, GBM y random forest para el PS, imputación múltiple, formatos SAV y DTA.
 * No se implementan diseños con clonación, censura artificial y ponderación (periodos de gracia, estrategias sostenidas) ni ensayos secuenciales; la aplicación advierte cuando el diseño los requeriría.
 * La varianza robusta trata los pesos como fijos; para el análisis final se recomienda el bootstrap que reestima el propensity score.
 * La prueba de riesgos proporcionales con pesos de probabilidad inversa es aproximada, por lo que se acompaña de diagnósticos gráficos.
@@ -179,5 +190,8 @@ Carlos González-Torres, Eva Madrid, Jean-Gabriel Minonzio y Leonel Muñoz (Univ
 8. Ferguson EL, Zimmerman SC, Jiang C, Choi M, Meyers TJ, Hoffmann TJ, et al. Uncertainty in the estimated effects of statin initiation on risk of dementia: using a multiverse analysis to assess sources of variability. Eur J Epidemiol. 2025;40(4):407-17. doi:10.1007/s10654-025-01231-y
 9. Austin PC. Variance estimation when using inverse probability of treatment weighting (IPTW) with survival analysis. Stat Med. 2016;35(30):5642-55. doi:10.1002/sim.7084
 10. Royston P, Parmar MKB. Restricted mean survival time: an alternative to the hazard ratio for the design and analysis of randomized trials with a time-to-event outcome. BMC Med Res Methodol. 2013;13:152. doi:10.1186/1471-2288-13-152
+11. Austin PC. Optimal caliper widths for propensity-score matching when estimating differences in means and differences in proportions in observational studies. Pharm Stat. 2011;10(2):150-61. doi:10.1002/pst.433
+12. Austin PC. The use of propensity score methods with survival or time-to-event outcomes: reporting measures of effect similar to those used in randomized experiments. Stat Med. 2014;33(7):1242-58. doi:10.1002/sim.5984
+13. Austin PC, Cafri G. Variance estimation when using propensity-score matching with replacement with survival or time-to-event outcomes. Stat Med. 2020;39(11):1623-40. doi:10.1002/sim.8502
 
 El informe automático incluye la lista completa de referencias citadas en cada análisis.
