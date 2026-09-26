@@ -213,7 +213,11 @@
     "truncation_upper": null,
     "ps_trimming": "none",
     "ps_trim_lower": null,
-    "ps_trim_upper": null
+    "ps_trim_upper": null,
+    "matching_ratio": 1,
+    "matching_caliper": 0.2,
+    "matching_replacement": false,
+    "matching_order": "largest"
   },
   "survival": {
     "ties": "efron",

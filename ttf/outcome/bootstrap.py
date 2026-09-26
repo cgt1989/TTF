@@ -42,6 +42,8 @@ class BootstrapResult:
 
 
 def _estimates(df: pd.DataFrame, config: StudyConfig, taus: list[float]) -> dict:
+    if config.weighting.method != "none" and W in df:
+        df = df[df[W] > 0]  # matching: unmatched participants (weight 0) are not part of the analysed sample
     a = df[TREAT].to_numpy(float)
     w = df[W].to_numpy(float) if config.weighting.method != "none" else None
     out = {}

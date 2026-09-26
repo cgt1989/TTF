@@ -1,0 +1,325 @@
+{
+  "app_version": "0.3.0",
+  "created_at": "",
+  "title": "First-line afatinib versus platinum-based chemotherapy in EGFR-mutated advanced NSCLC (simulated data)",
+  "data": {
+    "filename": "demo_nsclc.csv",
+    "sha256": "c791a58ae8511c71d25fda3a56d738a894f5a92621aa5c07013cdd69076a03d5",
+    "n_rows": 0,
+    "n_columns": 0,
+    "sheet": null,
+    "id_variable": "patient_id",
+    "variable_types": {},
+    "date_formats": {
+      "diagnosis_date": "%Y-%m-%d",
+      "treatment_start_date": "%Y-%m-%d",
+      "death_date": "%Y-%m-%d",
+      "last_followup_date": "%Y-%m-%d",
+      "lost_to_followup_date": "%Y-%m-%d"
+    },
+    "descriptions": {}
+  },
+  "population": {
+    "criteria": [
+      {
+        "variable": "age",
+        "operator": ">=",
+        "value": 18,
+        "kind": "inclusion",
+        "label": "Age ≥ 18 years"
+      },
+      {
+        "variable": "ecog",
+        "operator": "<=",
+        "value": 2,
+        "kind": "inclusion",
+        "label": "ECOG performance status ≤ 2"
+      },
+      {
+        "variable": "egfr_status",
+        "operator": "==",
+        "value": "positive",
+        "kind": "inclusion",
+        "label": "EGFR mutation positive"
+      },
+      {
+        "variable": "prior_systemic_treatment",
+        "operator": "==",
+        "value": "Yes",
+        "kind": "exclusion",
+        "label": "Prior systemic treatment"
+      }
+    ],
+    "description": "Adults with EGFR-mutated advanced NSCLC starting first-line systemic treatment"
+  },
+  "time_zero": {
+    "definition": "treatment_start",
+    "date_variable": "treatment_start_date",
+    "description": "Date of initiation of first-line treatment",
+    "common_to_all_strategies": true
+  },
+  "treatment": {
+    "variable": "treatment",
+    "treated_level": "Afatinib",
+    "comparator_level": "Chemotherapy",
+    "treated_label": "Afatinib",
+    "comparator_label": "Chemotherapy",
+    "start_date_variable": "treatment_start_date",
+    "grace_period_days": 0.0,
+    "description": "Initiation of first-line afatinib",
+    "comparator_description": "Initiation of first-line platinum-based chemotherapy"
+  },
+  "outcome": {
+    "type": "time_to_event",
+    "name": "Overall survival",
+    "description": "Death from any cause",
+    "input_mode": "dates",
+    "event_date_variable": "death_date",
+    "event_indicator_variable": "death",
+    "event_indicator_value": 1,
+    "time_variable": null,
+    "time_variable_unit": "months",
+    "variable": null,
+    "binary_event_value": 1,
+    "time_unit": "months",
+    "negative_time_handling": "block"
+  },
+  "censoring": {
+    "last_followup_variable": "last_followup_date",
+    "loss_to_followup_variable": "lost_to_followup_date",
+    "administrative_end_date": "2023-12-31",
+    "other_rules": []
+  },
+  "horizon": {
+    "max_followup": 60,
+    "rmst_tau": [
+      24,
+      36
+    ],
+    "primary_tau": 24,
+    "time_points": [
+      6,
+      12,
+      24,
+      36,
+      48,
+      60
+    ]
+  },
+  "covariates": {
+    "covariates": [
+      {
+        "name": "age",
+        "type": "continuous",
+        "timing": "baseline",
+        "reference_level": null,
+        "ordinal_coding": "categorical",
+        "measurement_date_variable": null,
+        "description": "Age at treatment initiation (years)",
+        "rationale": ""
+      },
+      {
+        "name": "sex",
+        "type": "binary",
+        "timing": "baseline",
+        "reference_level": "Male",
+        "ordinal_coding": "categorical",
+        "measurement_date_variable": null,
+        "description": "",
+        "rationale": ""
+      },
+      {
+        "name": "ecog",
+        "type": "ordinal",
+        "timing": "baseline",
+        "reference_level": 0,
+        "ordinal_coding": "categorical",
+        "measurement_date_variable": null,
+        "description": "ECOG performance status at baseline",
+        "rationale": ""
+      },
+      {
+        "name": "stage",
+        "type": "categorical",
+        "timing": "baseline",
+        "reference_level": "IIIB",
+        "ordinal_coding": "categorical",
+        "measurement_date_variable": null,
+        "description": "",
+        "rationale": ""
+      },
+      {
+        "name": "egfr_mutation",
+        "type": "categorical",
+        "timing": "baseline",
+        "reference_level": "del19",
+        "ordinal_coding": "categorical",
+        "measurement_date_variable": null,
+        "description": "",
+        "rationale": ""
+      },
+      {
+        "name": "brain_metastases",
+        "type": "binary",
+        "timing": "baseline",
+        "reference_level": "No",
+        "ordinal_coding": "categorical",
+        "measurement_date_variable": null,
+        "description": "",
+        "rationale": ""
+      },
+      {
+        "name": "smoking",
+        "type": "categorical",
+        "timing": "baseline",
+        "reference_level": "Never",
+        "ordinal_coding": "categorical",
+        "measurement_date_variable": null,
+        "description": "",
+        "rationale": ""
+      },
+      {
+        "name": "comorbidity_index",
+        "type": "continuous",
+        "timing": "baseline",
+        "reference_level": null,
+        "ordinal_coding": "categorical",
+        "measurement_date_variable": null,
+        "description": "",
+        "rationale": ""
+      },
+      {
+        "name": "center",
+        "type": "categorical",
+        "timing": "baseline",
+        "reference_level": "H01",
+        "ordinal_coding": "categorical",
+        "measurement_date_variable": null,
+        "description": "",
+        "rationale": ""
+      }
+    ]
+  },
+  "propensity_score": {
+    "method": "logistic",
+    "missing_data": "complete_case",
+    "max_iter": 100
+  },
+  "weighting": {
+    "method": "matching",
+    "estimand": "ATT",
+    "truncation": "none",
+    "truncation_lower": null,
+    "truncation_upper": null,
+    "ps_trimming": "none",
+    "ps_trim_lower": null,
+    "ps_trim_upper": null,
+    "matching_ratio": 1,
+    "matching_caliper": 0.2,
+    "matching_replacement": true,
+    "matching_order": "largest"
+  },
+  "survival": {
+    "ties": "efron",
+    "variance": "bootstrap",
+    "n_bootstrap": 200,
+    "bootstrap_seed": 20240101,
+    "confidence_level": 0.95,
+    "km_conf_type": "log-log",
+    "ph_transform": "km",
+    "stratify_by_center": false,
+    "cluster_by_center": false
+  },
+  "center": {
+    "variable": "center",
+    "min_participants": 20,
+    "min_events": 5
+  },
+  "sensitivity": {
+    "analyses": [
+      {
+        "label": "Sin ajustar",
+        "type": "unadjusted",
+        "params": {},
+        "exploratory": false
+      },
+      {
+        "label": "Pesos ATT (mismo estimando)",
+        "type": "weighting_method",
+        "params": {
+          "method": "att"
+        },
+        "exploratory": false
+      },
+      {
+        "label": "IPTW estabilizada (ATE)",
+        "type": "weighting_method",
+        "params": {
+          "method": "stabilized_iptw"
+        },
+        "exploratory": false
+      },
+      {
+        "label": "Horizonte de 36 meses",
+        "type": "horizon",
+        "params": {
+          "max_followup": 36
+        },
+        "exploratory": false
+      },
+      {
+        "label": "Cox estratificado por centro",
+        "type": "stratify_center",
+        "params": {},
+        "exploratory": false
+      },
+      {
+        "label": "Subgrupos por sexo",
+        "type": "subgroup",
+        "params": {
+          "variable": "sex",
+          "levels": [
+            "Female",
+            "Male"
+          ]
+        },
+        "exploratory": true
+      }
+    ]
+  },
+  "multiverse": {
+    "enabled": false,
+    "weighting_methods": [],
+    "truncations": [],
+    "trimming_levels": [],
+    "optional_covariates": [],
+    "optional_criteria": [],
+    "missing_strategies": [],
+    "horizons": [],
+    "stratify_center": [],
+    "max_specifications": 300,
+    "seed": 20240101
+  },
+  "report": {
+    "language": "es",
+    "title": "Afatinib versus quimioterapia en CPNM EGFR+ con emparejamiento por propensity score (datos simulados)",
+    "investigators": "",
+    "data_source_description": "",
+    "target_trial_rationale": ""
+  },
+  "thresholds": {
+    "smd_threshold": 0.1,
+    "ps_extreme_low": 0.025,
+    "ps_extreme_high": 0.975,
+    "max_weight_warning": 10.0,
+    "ess_fraction_warning": 0.5,
+    "min_group_size": 30,
+    "group_ratio_warning": 5.0,
+    "min_events_total": 10,
+    "min_events_per_group": 5,
+    "min_category_count": 5,
+    "high_missing_fraction": 0.2,
+    "ps_parameters_per_subject": 10.0,
+    "ph_alpha": 0.05
+  }
+}

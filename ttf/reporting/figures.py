@@ -60,10 +60,11 @@ TXT = {
         "max": "max", "love": "Covariate balance (Love plot)", "unadj": "Unadjusted", "weighted": "Weighted",
         "smd": "Standardized mean difference (reference lines at ±{t:g})", "surv": "Survival probability",
         "time": "Time since time zero ({u})", "at_risk": "Number at risk", "km_u": "Kaplan-Meier (unweighted)",
-        "km_w": "Kaplan-Meier (weighted)", "sch": "Scaled Schoenfeld residuals", "smooth": "Smoothed β(t)",
+        "km_w": "Kaplan-Meier (weighted)", "km_m": "Kaplan-Meier (matched sample)", "sch": "Scaled Schoenfeld residuals", "smooth": "Smoothed β(t)",
         "cox": "Cox estimate (β = {b:.3f})", "null": "No effect (β = 0)", "beta": "β(t) for {t} (log hazard ratio)",
         "gt": "Grambsch-Therneau test ({tr} transform): p = {p:.3g}", "loglog": "Log-minus-log survival", "logt": "log(time, {u})",
-        "forest": "Sensitivity analyses", "hr": "Hazard ratio (95% CI)", "timeaxis": "Time",
+        "forest": "Sensitivity analyses", "hr": "Hazard ratio (95% CI)", "timeaxis": "Time", "matched": "Matched",
+        "matched_sample": "Matched sample",
         "units": {"days": "days", "weeks": "weeks", "months": "months", "years": "years"},
     },
     "es": {
@@ -73,10 +74,11 @@ TXT = {
         "max": "máx.", "love": "Balance de covariables (Love plot)", "unadj": "Sin ajustar", "weighted": "Ponderado",
         "smd": "Diferencia de medias estandarizada (líneas de referencia en ±{t:g})", "surv": "Probabilidad de supervivencia",
         "time": "Tiempo desde el tiempo cero ({u})", "at_risk": "Número en riesgo", "km_u": "Kaplan-Meier (sin ponderar)",
-        "km_w": "Kaplan-Meier (ponderado)", "sch": "Residuos de Schoenfeld escalados", "smooth": "β(t) suavizado",
+        "km_w": "Kaplan-Meier (ponderado)", "km_m": "Kaplan-Meier (muestra emparejada)", "sch": "Residuos de Schoenfeld escalados", "smooth": "β(t) suavizado",
         "cox": "Estimación de Cox (β = {b:.3f})", "null": "Sin efecto (β = 0)", "beta": "β(t) para {t} (log hazard ratio)",
         "gt": "Prueba de Grambsch-Therneau (transformación {tr}): p = {p:.3g}", "loglog": "Supervivencia log(−log)",
         "logt": "log(tiempo, {u})", "forest": "Análisis de sensibilidad", "hr": "Hazard ratio (IC 95%)", "timeaxis": "Tiempo",
+        "matched": "Emparejado", "matched_sample": "Muestra emparejada",
         "units": {"days": "días", "weeks": "semanas", "months": "meses", "years": "años"},
     },
 }
@@ -156,7 +158,8 @@ def flow_diagram(flow: list, n_initial: int, n_treated: int, n_comparator: int, 
 # ---------------------------------------------------------------------------
 
 
-def ps_distribution(ps: np.ndarray, a: np.ndarray, labels: tuple[str, str], w: Optional[np.ndarray] = None, lang: str = "en"):
+def ps_distribution(ps: np.ndarray, a: np.ndarray, labels: tuple[str, str], w: Optional[np.ndarray] = None, lang: str = "en",
+                    matched: bool = False):
     tx = _tx(lang)
     ps, a = np.asarray(ps), np.asarray(a)
     bins = np.linspace(0, 1, 41)
@@ -171,7 +174,7 @@ def ps_distribution(ps: np.ndarray, a: np.ndarray, labels: tuple[str, str], w: O
         w = np.asarray(w)
         wh1, _ = np.histogram(ps[a == 1], bins=bins, weights=w[a == 1])
         wh0, _ = np.histogram(ps[a == 0], bins=bins, weights=w[a == 0])
-        ax.step(bins, np.append(wh1, wh1[-1]), where="post", color=INK, lw=1.0, label=tx["pseudo"])
+        ax.step(bins, np.append(wh1, wh1[-1]), where="post", color=INK, lw=1.0, label=tx["matched_sample"] if matched else tx["pseudo"])
         ax.step(bins, -np.append(wh0, wh0[-1]), where="post", color=INK, lw=1.0)
     ax.axhline(0, color=MUTED, lw=0.8)
     ax.set_xlim(0, 1)
@@ -203,7 +206,7 @@ def weight_distribution(w: np.ndarray, a: np.ndarray, labels: tuple[str, str], l
     return fig
 
 
-def love_plot(balance: pd.DataFrame, threshold: float = 0.10, lang: str = "en"):
+def love_plot(balance: pd.DataFrame, threshold: float = 0.10, lang: str = "en", matched: bool = False):
     tx = _tx(lang)
     b = balance.iloc[::-1]
     n = len(b)
@@ -213,7 +216,7 @@ def love_plot(balance: pd.DataFrame, threshold: float = 0.10, lang: str = "en"):
     for t in (-threshold, threshold):
         ax.axvline(t, color=C_REF, lw=0.9)
     ax.scatter(b["smd_unweighted"], y, s=34, facecolors=SURFACE, edgecolors=C_BEFORE, linewidths=1.4, label=tx["unadj"], zorder=3)
-    ax.scatter(b["smd_weighted"], y, s=34, color=C_AFTER, edgecolors=SURFACE, linewidths=1.0, label=tx["weighted"], zorder=4)
+    ax.scatter(b["smd_weighted"], y, s=34, color=C_AFTER, edgecolors=SURFACE, linewidths=1.0, label=tx["matched"] if matched else tx["weighted"], zorder=4)
     ax.set_yticks(y)
     ax.set_yticklabels(b["label"], fontsize=8.5)
     ax.grid(axis="y", visible=False)
@@ -233,7 +236,7 @@ def love_plot(balance: pd.DataFrame, threshold: float = 0.10, lang: str = "en"):
 
 def km_plot(curves: dict, time_unit: str, title: Optional[str] = None, risk_table: Optional[pd.DataFrame] = None,
             time_points: Optional[list[float]] = None, x_max: Optional[float] = None, show_ci: bool = True,
-            weighted: bool = False, lang: str = "en"):
+            weighted: bool = False, lang: str = "en", matched: bool = False):
     tx = _tx(lang)
     unit = tx["units"].get(time_unit, time_unit)
     colors = [C_TREAT, C_COMP]
@@ -261,7 +264,7 @@ def km_plot(curves: dict, time_unit: str, title: Optional[str] = None, risk_tabl
     ax.set_xlim(0, x_max) if x_max else ax.set_xlim(left=0)
     ax.set_xlabel(tx["time"].format(u=unit))
     ax.legend(loc="upper right")
-    ax.set_title(title or (tx["km_w"] if weighted else tx["km_u"]))
+    ax.set_title(title or (tx["km_m"] if matched else tx["km_w"] if weighted else tx["km_u"]))
     if axt is not None:
         axt.set_axis_off()
         for i, lab in enumerate(curves.keys()):

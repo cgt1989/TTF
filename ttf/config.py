@@ -45,8 +45,9 @@ DAYS_PER_UNIT = {"days": 1.0, "weeks": 7.0, "months": 365.25 / 12.0, "years": 36
 PS_METHODS = ("logistic",)
 PS_METHODS_PLANNED = ("super_learner", "gbm", "random_forest")
 MISSING_STRATEGIES = ("complete_case", "missing_indicator")
-WEIGHTING_METHODS = ("iptw", "stabilized_iptw", "overlap", "att", "none")
-WEIGHTING_METHODS_PLANNED = ("matching", "ipwra", "aipw")
+WEIGHTING_METHODS = ("iptw", "stabilized_iptw", "overlap", "att", "matching", "none")
+WEIGHTING_METHODS_PLANNED = ("ipwra", "aipw")
+MATCHING_ORDERS = ("largest", "smallest", "data")
 ESTIMANDS = ("ATE", "ATT", "ATO")
 TRUNCATION_OPTIONS = ("none", "p1_99", "p2.5_97.5", "p5_95", "custom")
 PS_TRIMMING_OPTIONS = ("none", "symmetric", "custom")
@@ -76,6 +77,7 @@ METHOD_ESTIMAND = {
     "stabilized_iptw": "ATE",
     "overlap": "ATO",
     "att": "ATT",
+    "matching": "ATT",
     "none": None,
 }
 
@@ -241,6 +243,13 @@ class WeightingConfig:
     ps_trimming: str = "none"
     ps_trim_lower: Optional[float] = None
     ps_trim_upper: Optional[float] = None
+    #: Propensity score matching (method = "matching"): comparators per treated participant, caliper in
+    #: pooled standard deviations of the logit(PS) (None = no caliper), matching with replacement and
+    #: order in which treated participants are matched ("largest" PS first, "smallest" first or "data" order).
+    matching_ratio: int = 1
+    matching_caliper: Optional[float] = 0.2
+    matching_replacement: bool = False
+    matching_order: str = "largest"
 
 
 @dataclass
