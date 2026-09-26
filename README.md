@@ -74,9 +74,8 @@ Capturas de la interfaz con los datos de demostración: [docs/screenshots](docs/
 | 9 | Diagnostics | Validación del análisis (15 comprobaciones), SMD antes y después, Love plot, positividad y pesos |
 | 10 | Survival analysis | Kaplan-Meier sin ponderar y ponderado, Cox ponderado con varianza robusta, residuos de Schoenfeld, RMST y bootstrap opcional |
 | 11 | Sensitivity analysis | Métodos alternativos, truncamiento, *trimming*, especificación del PS, horizontes, subgrupos exploratorios y análisis por centro |
-| 12 | Report | Análisis final, informe automático (español o inglés), lista TARGET, configuración, resultados y scripts |
-
 | 11b | Multiverse (opcional) | Multiverso de ensayos objetivo: variación conjunta de decisiones metodológicas y curva de especificación |
+| 12 | Report | Análisis final, informe automático (español o inglés), lista TARGET, configuración, resultados y scripts |
 
 La barra lateral indica el estado de cada etapa (✓ completada, ⚠ advertencia, ✕ error, ○ pendiente). Las etapas se pueden revisar en cualquier orden sin perder la configuración.
 
@@ -93,6 +92,16 @@ Al definir la variable centro (paso 11), TTF ofrece:
 ## Multiverso de ensayos objetivo (opcional)
 
 El paso 11b permite variar conjuntamente decisiones metodológicas defendibles: método de ponderación, truncamiento, *trimming*, covariables opcionales, criterios de elegibilidad opcionales, manejo de datos faltantes, horizonte temporal y estratificación por centro. Cada combinación se analiza con el proceso completo y los resultados se muestran como una curva de especificación, junto con la distribución de los hazard ratios, la proporción de especificaciones cuyo intervalo excluye el valor nulo, el cociente entre la varianza atribuible a las especificaciones y la varianza muestral, y el cambio promedio del log hazard ratio asociado a cada decisión. El multiverso describe la dependencia del resultado respecto de las decisiones analíticas; no es una prueba de hipótesis ni se usa para elegir una especificación.
+
+Las figuras siguientes corresponden a los datos simulados de demostración (`examples/demo_nsclc.csv`). Se variaron siete decisiones: método de ponderación (IPTW estabilizada, IPTW, solapamiento), truncamiento de pesos (ninguno, percentiles 1 y 99), inclusión de `comorbidity_index` y de `egfr_mutation`, aplicación del criterio de exclusión por tratamiento sistémico previo, horizonte temporal (60 o 36 meses) y estratificación del Cox por centro, lo que produjo 192 especificaciones.
+
+<p align="center"><img src="docs/figures/multiverse_specification_curve.png" width="820" alt="Curva de especificación del multiverso de demostración"></p>
+
+En el panel superior, cada especificación aparece ordenada según su hazard ratio, con su IC 95%; la forma del marcador indica el estimando (círculo, ATE; cuadrado, ATO) y el círculo naranja señala el análisis principal. El panel inferior muestra las opciones que definen cada especificación; en negro, la opción del análisis principal. En este ejemplo, los 192 hazard ratios se situaron entre 0,58 y 0,67 (mediana 0,62), todos los IC 95% excluyeron el 1 y el análisis principal (HR 0,64) ocupó el percentil 71. La varianza del log HR entre especificaciones fue el 23% de la varianza muestral promedio.
+
+<p align="center"><img src="docs/figures/multiverse_decision_influence.png" width="720" alt="Influencia descriptiva de cada decisión"></p>
+
+La segunda figura resume, para cada opción alternativa, el cociente promedio entre el hazard ratio obtenido y el de la opción del análisis principal, estimado con un modelo lineal descriptivo del log HR sobre todas las decisiones. En los datos de demostración, excluir `egfr_mutation` del propensity score fue la decisión con mayor influencia (cociente 0,93), mientras que el método de ponderación y el truncamiento modificaron el HR en menos de un 1%. Ambas figuras, la tabla de especificaciones y los resúmenes se muestran en el paso 11b y se incorporan al informe final cuando el multiverso se incluye en el análisis.
 
 ## Principios metodológicos incorporados
 
@@ -112,7 +121,6 @@ Los estimadores se implementaron de forma transparente en `ttf/outcome` y se con
 * Kaplan-Meier con pesos (varianza robusta) y sin pesos (Greenwood), IC log-log y mediana con su IC.
 * RMST sin ponderar idéntico a la fórmula de `survRM2`.
 * El script R exportado reproduce el HR, su IC, la prueba de riesgos proporcionales y las diferencias de RMST del motor de la aplicación (`tests/test_pipeline.py`).
-
 * Hazard acumulado de Nelson-Aalen (con y sin pesos), Cox con errores agrupados por centro, hazard ratios por centro, Q de Cochran, I² y prueba de interacción tratamiento × centro: idénticos a R.
 
 El do-file de Stata sigue los mismos pasos, pero no se ejecutó en el entorno de pruebas. El multiverso se reproduce con el script de Python.

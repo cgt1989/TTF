@@ -113,6 +113,7 @@ def test_report_with_centers_and_multiverse(demo, lang):
     html = build_report(res, lang)
     assert html.count("<img") >= 12
     assert ("Multiverso" if lang == "es" else "Multiverse") in html
+    assert ("Puntos a la izquierda de 1" if lang == "es" else "Points left of 1") in html
     assert "\u2014" not in re.sub(r"<[^>]+>", " ", html)
 
 
