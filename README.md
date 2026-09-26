@@ -16,6 +16,24 @@ streamlit run app/streamlit_app.py          # interfaz tipo wizard
 
 En la interfaz, el botón *Load simulated demonstration data* carga una cohorte simulada de cáncer de pulmón EGFR+ (afatinib frente a quimioterapia) con una configuración completa.
 
+### Ejecutable para Windows
+
+`TTF.exe` es un ejecutable único con el icono de TTF que no requiere instalar Python. Al abrirlo se inicia un servidor local (solo accesible desde el propio equipo, en `127.0.0.1`) y la interfaz se abre en el navegador predeterminado; cerrar la ventana de consola detiene la aplicación. Los datos no salen del equipo.
+
+* Descarga: en la pestaña *Actions* del repositorio, ejecución más reciente del flujo *Tests and Windows executable*, artefacto `TTF-windows-x64`. Al publicar una etiqueta `v*` (por ejemplo `v0.1.0`) el ejecutable se adjunta automáticamente a la *release* correspondiente.
+* El primer arranque puede tardar entre 20 y 60 segundos, porque el ejecutable descomprime sus componentes.
+* El ejecutable no está firmado digitalmente, por lo que Windows SmartScreen puede mostrar una advertencia (*Más información* > *Ejecutar de todas formas*).
+* `TTF.exe --selftest` ejecuta el análisis de demostración sin interfaz y verifica la instalación.
+
+Compilación local en Windows:
+
+```bash
+pip install -r requirements.txt pyinstaller
+pip install -e .
+python packaging/make_version_info.py
+pyinstaller packaging/ttf.spec --noconfirm      # resultado: dist/TTF.exe
+```
+
 Ejecución sin interfaz a partir de una configuración guardada:
 
 ```bash
@@ -92,6 +110,7 @@ ttf/
   reporting/         tablas, figuras, texto, lista TARGET e informe HTML    (Reporting engine)
   export/            scripts reproducibles en Python, R y Stata
 app/streamlit_app.py interfaz (Frontend)
+packaging/           lanzador de escritorio y especificación de PyInstaller (TTF.exe)
 ```
 
 ## Limitaciones de la versión 0.1.0
