@@ -15,7 +15,7 @@ datas = [
     (os.path.join(ROOT, "ttf", "assets"), os.path.join("ttf", "assets")),
 ]
 binaries = []
-hiddenimports = collect_submodules("ttf")
+hiddenimports = collect_submodules("ttf") + ["tkinter", "tkinter.font"]
 # The interface script is executed by Streamlit at run time, so its imports are declared explicitly.
 for pkg in ("streamlit", "statsmodels", "scipy", "matplotlib", "pandas", "numpy", "jinja2", "markupsafe", "openpyxl"):
     d, b, h = collect_all(pkg)
@@ -34,10 +34,20 @@ a = Analysis(
     binaries=binaries,
     datas=datas,
     hiddenimports=hiddenimports,
-    excludes=["cryptography", "tkinter", "PyQt5", "PyQt6", "PySide2", "PySide6", "IPython", "jupyter", "notebook", "pytest", "playwright"],
+    excludes=["cryptography", "PyQt5", "PyQt6", "PySide2", "PySide6", "IPython", "jupyter", "notebook", "pytest", "playwright"],
     noarchive=False,
 )
 pyz = PYZ(a.pure)
+
+# Loading image shown while the single-file executable unpacks (closed by the launcher).
+splash = Splash(
+    os.path.join(ROOT, "ttf", "assets", "ttf_splash.png"),
+    binaries=a.binaries,
+    datas=a.datas,
+    text_pos=None,
+    minify_script=True,
+    always_on_top=False,
+)
 
 icon = os.path.join(ROOT, "ttf", "assets", "ttf_icon.ico")
 version_file = os.path.join(ROOT, "packaging", "version_info.txt")
@@ -45,6 +55,8 @@ version_file = os.path.join(ROOT, "packaging", "version_info.txt")
 exe = EXE(
     pyz,
     a.scripts,
+    splash,
+    splash.binaries,
     a.binaries,
     a.datas,
     [],

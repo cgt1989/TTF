@@ -111,13 +111,50 @@ def draw_ico(path: str) -> str:
     return path
 
 
+def _font(size: int, bold: bool = False):
+    from PIL import ImageFont
+
+    import matplotlib
+
+    name = "DejaVuSans-Bold.ttf" if bold else "DejaVuSans.ttf"
+    path = os.path.join(matplotlib.get_data_path(), "fonts", "ttf", name)
+    try:
+        return ImageFont.truetype(path, size)
+    except OSError:
+        return ImageFont.load_default()
+
+
+def draw_splash(path: str) -> str:
+    """Loading image shown by the executable while it unpacks."""
+    from PIL import Image, ImageDraw
+
+    from ttf.version import APP_ACRONYM, APP_NAME, __version__
+
+    w, h = 520, 260
+    img = Image.new("RGB", (w, h), "#16324f")
+    d = ImageDraw.Draw(img)
+    icon_path = asset_path("ttf_icon_96.png")
+    if not os.path.exists(icon_path):
+        draw_png(icon_path, 96)
+    icon = Image.open(icon_path).convert("RGBA")
+    img.paste(icon, (34, (h - 96) // 2 - 16), icon)
+    d.text((154, 62), APP_ACRONYM, font=_font(44, True), fill="#ffffff")
+    d.text((156, 118), APP_NAME, font=_font(17), fill="#dbe6f2")
+    d.text((156, 146), f"versión {__version__}", font=_font(13), fill="#a9bfd8")
+    d.text((34, h - 40), "Iniciando la aplicación...", font=_font(13), fill="#a9bfd8")
+    img.save(path)
+    return path
+
+
 def write_assets() -> None:
     os.makedirs(os.path.dirname(asset_path("x")), exist_ok=True)
     with open(asset_path("ttf_icon.svg"), "w", encoding="utf-8") as fh:
         fh.write(svg())
     draw_png(asset_path("ttf_icon.png"), 256)
     draw_png(asset_path("ttf_favicon.png"), 64)
+    draw_png(asset_path("ttf_icon_96.png"), 96)
     draw_ico(asset_path("ttf_icon.ico"))
+    draw_splash(asset_path("ttf_splash.png"))
 
 
 if __name__ == "__main__":

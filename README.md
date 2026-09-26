@@ -16,14 +16,21 @@ streamlit run app/streamlit_app.py          # interfaz tipo wizard
 
 En la interfaz, el botón *Load simulated demonstration data* carga una cohorte simulada de cáncer de pulmón EGFR+ (afatinib frente a quimioterapia) con una configuración completa.
 
+### Ventana de bienvenida
+
+Al abrir TTF, por cualquiera de sus vías, se muestra una ventana de bienvenida con los autores y las capacidades de la aplicación: una ventana nativa al abrir `TTF.exe` y un diálogo en la interfaz web al usar `streamlit run`. La casilla *No volver a mostrar* guarda la preferencia en el perfil del usuario (`%APPDATA%\TTF\settings.json` en Windows, `~/.config/ttf/settings.json` en otros sistemas) y el botón *Acerca de TTF* de la barra lateral la vuelve a abrir.
+
+<p align="center"><img src="docs/screenshots/welcome_exe.png" width="620" alt="Ventana de bienvenida de TTF"></p>
+
 ### Ejecutable para Windows
 
 `TTF.exe` es un ejecutable único con el icono de TTF que no requiere instalar Python. Al abrirlo se inicia un servidor local (solo accesible desde el propio equipo, en `127.0.0.1`) y la interfaz se abre en el navegador predeterminado; cerrar la ventana de consola detiene la aplicación. Los datos no salen del equipo.
 
-* Descarga: en la pestaña *Actions* del repositorio, ejecución más reciente del flujo *Tests and Windows executable*, artefacto `TTF-windows-x64`. Al publicar una etiqueta `v*` (por ejemplo `v0.1.0`) el ejecutable se adjunta automáticamente a la *release* correspondiente.
+* Descarga: sección [Releases](https://github.com/cgt1989/TTF/releases) del repositorio, archivo `TTF-<versión>-windows-x64.exe`. Cada etiqueta `v*` genera la *release* correspondiente; las compilaciones intermedias quedan como artefacto `TTF-windows-x64` en la pestaña *Actions*.
+* Mientras el ejecutable se descomprime se muestra una pantalla de carga y, a continuación, la ventana de bienvenida.
 * El primer arranque puede tardar entre 20 y 60 segundos, porque el ejecutable descomprime sus componentes.
 * El ejecutable no está firmado digitalmente, por lo que Windows SmartScreen puede mostrar una advertencia (*Más información* > *Ejecutar de todas formas*).
-* `TTF.exe --selftest` ejecuta el análisis de demostración sin interfaz y verifica la instalación.
+* `TTF.exe --selftest` ejecuta el análisis de demostración sin interfaz y verifica la instalación; `TTF.exe --no-welcome` omite la ventana de bienvenida.
 
 Compilación local en Windows:
 
@@ -120,6 +127,12 @@ packaging/           lanzador de escritorio y especificación de PyInstaller (TT
 * La varianza robusta trata los pesos como fijos; para el análisis final se recomienda el bootstrap que reestima el propensity score.
 * La prueba de riesgos proporcionales con pesos de probabilidad inversa es aproximada, por lo que se acompaña de diagnósticos gráficos.
 * Los datos de demostración son simulados y no deben interpretarse clínicamente.
+
+## Autores
+
+Carlos González-Torres, Eva Madrid, Jean-Gabriel Minonzio y Leonel Muñoz (Universidad de Valparaíso).
+
+<p><img src="ttf/assets/falp_logo.png" width="200" alt="Fundación Arturo López Pérez (FALP)"></p>
 
 ## Referencias metodológicas principales
 
