@@ -1,0 +1,59 @@
+"""Methodological references cited by the automated report (Vancouver style).
+
+Every entry was checked against PubMed or the publisher record before
+inclusion. References are cited in the report only where the corresponding
+method is actually used.
+"""
+
+REFERENCES = {
+    "hernan2016": "Hernán MA, Robins JM. Using big data to emulate a target trial when a randomized trial is not available. "
+                  "Am J Epidemiol. 2016;183(8):758-64. doi:10.1093/aje/kwv254",
+    "hernan2016b": "Hernán MA, Sauer BC, Hernández-Díaz S, Platt R, Shrier I. Specifying a target trial prevents immortal time bias "
+                   "and other self-inflicted injuries in observational analyses. J Clin Epidemiol. 2016;79:70-5. "
+                   "doi:10.1016/j.jclinepi.2016.04.014",
+    "target2025": "Cashin AG, Hansford HJ, Hernán MA, Swanson SA, Lee H, Jones MD, et al. Transparent reporting of observational "
+                  "studies emulating a target trial: the TARGET statement. JAMA. 2025;334(12):1084-93. doi:10.1001/jama.2025.13350",
+    "austin2015": "Austin PC, Stuart EA. Moving towards best practice when using inverse probability of treatment weighting (IPTW) "
+                  "using the propensity score to estimate causal treatment effects in observational studies. Stat Med. "
+                  "2015;34(28):3661-79. doi:10.1002/sim.6607",
+    "cole2008": "Cole SR, Hernán MA. Constructing inverse probability weights for marginal structural models. Am J Epidemiol. "
+                "2008;168(6):656-64. doi:10.1093/aje/kwn164",
+    "li2018": "Li F, Morgan KL, Zaslavsky AM. Balancing covariates via propensity score weighting. J Am Stat Assoc. "
+              "2018;113(521):390-400. doi:10.1080/01621459.2016.1260466",
+    "thomas2020": "Thomas LE, Li F, Pencina MJ. Overlap weighting: a propensity score method that mimics attributes of a "
+                  "randomized clinical trial. JAMA. 2020;323(23):2417-8. doi:10.1001/jama.2020.7819",
+    "austin2009": "Austin PC. Balance diagnostics for comparing the distribution of baseline covariates between treatment groups "
+                  "in propensity-score matched samples. Stat Med. 2009;28(25):3083-107. doi:10.1002/sim.3697",
+    "xie2005": "Xie J, Liu C. Adjusted Kaplan-Meier estimator and log-rank test with inverse probability of treatment weighting "
+               "for survival data. Stat Med. 2005;24(20):3089-110. doi:10.1002/sim.2174",
+    "linwei1989": "Lin DY, Wei LJ. The robust inference for the Cox proportional hazards model. J Am Stat Assoc. "
+                  "1989;84(408):1074-8. doi:10.1080/01621459.1989.10478874",
+    "grambsch1994": "Grambsch PM, Therneau TM. Proportional hazards tests and diagnostics based on weighted residuals. "
+                    "Biometrika. 1994;81(3):515-26. doi:10.1093/biomet/81.3.515",
+    "royston2013": "Royston P, Parmar MKB. Restricted mean survival time: an alternative to the hazard ratio for the design and "
+                   "analysis of randomized trials with a time-to-event outcome. BMC Med Res Methodol. 2013;13:152. "
+                   "doi:10.1186/1471-2288-13-152",
+    "austin2016": "Austin PC. Variance estimation when using inverse probability of treatment weighting (IPTW) with survival "
+                  "analysis. Stat Med. 2016;35(30):5642-55. doi:10.1002/sim.7084",
+    "hernan2010": "Hernán MA. The hazards of hazard ratios. Epidemiology. 2010;21(1):13-5. doi:10.1097/EDE.0b013e3181c1ea43",
+}
+
+
+class Citer:
+    """Numbers references in order of first citation."""
+
+    def __init__(self) -> None:
+        self.order: list[str] = []
+
+    def __call__(self, *keys: str) -> str:
+        nums = []
+        for k in keys:
+            if k not in REFERENCES:
+                raise KeyError(k)
+            if k not in self.order:
+                self.order.append(k)
+            nums.append(self.order.index(k) + 1)
+        return "[" + ",".join(str(n) for n in sorted(nums)) + "]"
+
+    def bibliography(self) -> list[str]:
+        return [f"{i + 1}. {REFERENCES[k]}" for i, k in enumerate(self.order)]

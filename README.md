@@ -1,2 +1,115 @@
-# TTF
-Target Trial Facilitator 
+<p align="center"><img src="ttf/assets/ttf_icon.svg" width="120" alt="Icono de Target Trial Facilitator (TTF)"></p>
+
+# Target Trial Facilitator (TTF)
+
+Aplicación web para el análisis reproducible de estudios observacionales mediante emulación de un ensayo objetivo (*Target Trial Emulation*, TTE). TTF guía al investigador desde la importación de la base de datos hasta un informe metodológico completo, registra cada decisión analítica y exporta scripts que reproducen el análisis en Python, R y Stata.
+
+La versión 0.1.0 implementa el diseño que describe la guía TARGET (Cashin et al., JAMA 2025): emulación de un ensayo pragmático de grupos paralelos con asignación individual y ajuste por confusores basales.
+
+## Instalación y uso
+
+```bash
+pip install -r requirements.txt
+pip install -e .
+streamlit run app/streamlit_app.py          # interfaz tipo wizard
+```
+
+En la interfaz, el botón *Load simulated demonstration data* carga una cohorte simulada de cáncer de pulmón EGFR+ (afatinib frente a quimioterapia) con una configuración completa.
+
+Ejecución sin interfaz a partir de una configuración guardada:
+
+```bash
+ttf-run examples/demo_config.json examples/demo_nsclc.csv --out resultados --lang es
+```
+
+Se generan el informe HTML, los resultados en JSON, la base analítica con las variables derivadas, el registro de procesamiento y los scripts `ttf_analysis.py`, `ttf_analysis.R` y `ttf_analysis.do`.
+
+Pruebas automatizadas:
+
+```bash
+python -m pytest
+```
+
+Capturas de la interfaz con los datos de demostración: [docs/screenshots](docs/screenshots). Un informe de ejemplo generado automáticamente está en [examples/demo_report_es.html](examples/demo_report_es.html) y los scripts exportados en [examples/](examples).
+
+<p align="center"><img src="docs/screenshots/survival.png" width="720" alt="Paso 10: análisis de supervivencia"></p>
+
+## Flujo de trabajo
+
+| Paso | Módulo | Contenido |
+|---|---|---|
+| 1 | Data | Importación (CSV, XLSX), perfil de variables, inferencia de tipos corregible, identificadores, variables constantes y con datos faltantes |
+| 2 | Population | Criterios de inclusión y exclusión secuenciales, N en tiempo real y diagrama de flujo |
+| 3 | Time zero | Definición del inicio del seguimiento y detección de tiempo inmortal respecto del inicio del tratamiento |
+| 4 | Treatment | Variable, categoría de tratamiento y de comparador, tamaños de grupo y desproporción |
+| 5 | Outcome | Tiempo hasta el evento (desde fechas o variable precalculada), binario o continuo; censura, horizonte temporal y tabla de mecanismos de censura |
+| 6 | Baseline covariates | Selección y clasificación de covariables, confirmación de su medición basal y advertencias temporales y conceptuales |
+| 7 | Propensity score | Regresión logística con coeficientes, OR, IC 95% y distribución del PS (los valores p no se usan para seleccionar covariables) |
+| 8 | Weighting | Estimando (ATE, ATT, ATO), IPTW, IPTW estabilizada, ponderación por solapamiento, pesos ATT; truncamiento y *trimming* explícitos |
+| 9 | Diagnostics | Validación del análisis (15 comprobaciones), SMD antes y después, Love plot, positividad y pesos |
+| 10 | Survival analysis | Kaplan-Meier sin ponderar y ponderado, Cox ponderado con varianza robusta, residuos de Schoenfeld, RMST y bootstrap opcional |
+| 11 | Sensitivity analysis | Métodos alternativos, truncamiento, *trimming*, especificación del PS, horizontes, subgrupos exploratorios y análisis por centro |
+| 12 | Report | Análisis final, informe automático (español o inglés), lista TARGET, configuración, resultados y scripts |
+
+La barra lateral indica el estado de cada etapa (✓ completada, ⚠ advertencia, ✕ error, ○ pendiente). Las etapas se pueden revisar en cualquier orden sin perder la configuración.
+
+## Principios metodológicos incorporados
+
+* Las covariables del PS deben ser basales; las variables que definen el tratamiento, el desenlace o la censura se bloquean y las declaradas posteriores al tiempo cero impiden el análisis.
+* El balance se evalúa con diferencias de medias estandarizadas, con el mismo denominador antes y después del ajuste; no se usan pruebas de hipótesis.
+* Truncamiento y *trimming* nunca se aplican de forma silenciosa y quedan registrados en el informe.
+* Los tiempos de seguimiento negativos bloquean el análisis salvo decisión explícita de excluirlos.
+* Los problemas críticos detienen el análisis; las advertencias se muestran y se incorporan a la interpretación.
+* El informe distingue estimando y modelo, y formula la interpretación causal condicionada a los supuestos de identificación.
+
+## Validación numérica
+
+Los estimadores se implementaron de forma transparente en `ttf/outcome` y se contrastaron con R 4.3.3 y el paquete `survival` 3.5-8 (`tests/test_survival_reference.py`):
+
+* Cox ponderado (Efron y Breslow, con y sin estratos): coeficientes, varianza robusta y del modelo, y log-verosimilitud idénticos hasta 1e-5.
+* `cox.zph` (transformaciones km, rank e identity, con pesos y estratos): estadísticos idénticos hasta 1e-4.
+* Kaplan-Meier con pesos (varianza robusta) y sin pesos (Greenwood), IC log-log y mediana con su IC.
+* RMST sin ponderar idéntico a la fórmula de `survRM2`.
+* El script R exportado reproduce el HR, su IC, la prueba de riesgos proporcionales y las diferencias de RMST del motor de la aplicación (`tests/test_pipeline.py`).
+
+El do-file de Stata sigue los mismos pasos, pero no se ejecutó en el entorno de pruebas.
+
+## Arquitectura
+
+Véase [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) y la descripción de métodos en [docs/METHODS.md](docs/METHODS.md).
+
+```
+ttf/
+  config.py          configuración estructurada (JSON): única fuente de las decisiones analíticas
+  audit.py           problemas de validación (Critical, Warning, Information) y registro de procesamiento
+  data/              importación y perfil de variables                      (Data processing)
+  design/            población, tiempo cero, tratamiento, desenlace, censura (Study design)
+  adjustment/        propensity score, pesos, balance, positividad          (Confounding adjustment)
+  outcome/           Kaplan-Meier, Cox, Schoenfeld, RMST, bootstrap          (Outcome analysis)
+  sensitivity.py     análisis de sensibilidad y subgrupos                   (Sensitivity analysis)
+  validation.py      motor de validación                                    (Validation engine)
+  pipeline.py        orquestación y resultados estructurados
+  reporting/         tablas, figuras, texto, lista TARGET e informe HTML    (Reporting engine)
+  export/            scripts reproducibles en Python, R y Stata
+app/streamlit_app.py interfaz (Frontend)
+```
+
+## Limitaciones de la versión 0.1.0
+
+* Métodos previstos pero no implementados: *matching*, IPWRA, AIPW, Super Learner, GBM y random forest para el PS, imputación múltiple, formatos SAV y DTA.
+* No se implementan diseños con clonación, censura artificial y ponderación (periodos de gracia, estrategias sostenidas) ni ensayos secuenciales; la aplicación advierte cuando el diseño los requeriría.
+* La varianza robusta trata los pesos como fijos; para el análisis final se recomienda el bootstrap que reestima el propensity score.
+* La prueba de riesgos proporcionales con pesos de probabilidad inversa es aproximada, por lo que se acompaña de diagnósticos gráficos.
+* Los datos de demostración son simulados y no deben interpretarse clínicamente.
+
+## Referencias metodológicas principales
+
+1. Hernán MA, Robins JM. Using big data to emulate a target trial when a randomized trial is not available. Am J Epidemiol. 2016;183(8):758-64. doi:10.1093/aje/kwv254
+2. Hernán MA, Sauer BC, Hernández-Díaz S, Platt R, Shrier I. Specifying a target trial prevents immortal time bias and other self-inflicted injuries in observational analyses. J Clin Epidemiol. 2016;79:70-5. doi:10.1016/j.jclinepi.2016.04.014
+3. Cashin AG, Hansford HJ, Hernán MA, Swanson SA, Lee H, Jones MD, et al. Transparent reporting of observational studies emulating a target trial: the TARGET statement. JAMA. 2025;334(12):1084-93. doi:10.1001/jama.2025.13350
+4. Austin PC, Stuart EA. Moving towards best practice when using inverse probability of treatment weighting (IPTW) using the propensity score to estimate causal treatment effects in observational studies. Stat Med. 2015;34(28):3661-79. doi:10.1002/sim.6607
+5. Li F, Morgan KL, Zaslavsky AM. Balancing covariates via propensity score weighting. J Am Stat Assoc. 2018;113(521):390-400. doi:10.1080/01621459.2016.1260466
+6. Austin PC. Variance estimation when using inverse probability of treatment weighting (IPTW) with survival analysis. Stat Med. 2016;35(30):5642-55. doi:10.1002/sim.7084
+7. Royston P, Parmar MKB. Restricted mean survival time: an alternative to the hazard ratio for the design and analysis of randomized trials with a time-to-event outcome. BMC Med Res Methodol. 2013;13:152. doi:10.1186/1471-2288-13-152
+
+El informe automático incluye la lista completa de referencias citadas en cada análisis.
