@@ -4,7 +4,7 @@
 
 Aplicación web para el análisis reproducible de estudios observacionales mediante emulación de un ensayo objetivo (*Target Trial Emulation*, TTE). TTF guía al investigador desde la importación de la base de datos hasta un informe metodológico completo, registra cada decisión analítica y exporta scripts que reproducen el análisis en Python, R y Stata.
 
-La versión v0.3.0 (September Release) implementa el diseño que describe la guía TARGET (Cashin et al., JAMA 2025): emulación de un ensayo pragmático de grupos paralelos con asignación individual y ajuste por confusores basales.
+La versión v0.3.3 (September Release) implementa el diseño que describe la guía TARGET (Cashin et al., JAMA 2025): emulación de un ensayo pragmático de grupos paralelos con asignación individual y ajuste por confusores basales.
 
 ## Instalación y uso
 
@@ -13,6 +13,10 @@ pip install -r requirements.txt
 pip install -e .
 streamlit run app/streamlit_app.py          # interfaz tipo wizard
 ```
+
+La aplicación se abre en el paso 0, *Cómo preparar tus datos*, que explica en lenguaje sencillo el sentido de la emulación de ensayos objetivo y cómo organizar la base (una fila por participante, tratamiento 1/0, desenlace 1/0 con sus fechas o un tiempo en una sola unidad y covariables medidas en el tiempo cero o antes), con una plantilla CSV descargable.
+
+<p align="center"><img src="docs/screenshots/guide.png" width="720" alt="Paso 0: cómo preparar tus datos"></p>
 
 En la interfaz, el botón *Cargar datos de demostración* carga una cohorte simulada de cáncer de pulmón EGFR+ (afatinib frente a quimioterapia) con una configuración completa.
 
@@ -69,6 +73,7 @@ Capturas de la interfaz con los datos de demostración: [docs/screenshots](docs/
 
 | Paso | Módulo | Contenido |
 |---|---|---|
+| 0 | Cómo preparar tus datos | Guía previa a la carga: formato del archivo, codificación del tratamiento (1/0), del desenlace y del tiempo, covariables basales, plantilla descargable y lista de verificación |
 | 1 | Data | Importación (CSV, XLSX), perfil de variables, inferencia de tipos corregible, identificadores, variables constantes y con datos faltantes |
 | 2 | Population | Criterios de inclusión y exclusión secuenciales, N en tiempo real y diagrama de flujo |
 | 3 | Time zero | Definición del inicio del seguimiento y detección de tiempo inmortal respecto del inicio del tratamiento |
@@ -164,7 +169,7 @@ app/streamlit_app.py interfaz (Frontend)
 packaging/           lanzador de escritorio y especificación de PyInstaller (TTF.exe)
 ```
 
-## Limitaciones de la versión v0.3.0 (September Release)
+## Limitaciones de la versión v0.3.3 (September Release)
 
 * Métodos previstos pero no implementados: emparejamiento óptimo o completo (*full matching*), IPWRA, AIPW, Super Learner, GBM y random forest para el PS, imputación múltiple, formatos SAV y DTA.
 * No se implementan diseños con clonación, censura artificial y ponderación (periodos de gracia, estrategias sostenidas) ni ensayos secuenciales; la aplicación advierte cuando el diseño los requeriría.
@@ -175,6 +180,8 @@ packaging/           lanzador de escritorio y especificación de PyInstaller (TT
 ## Autores
 
 Carlos González-Torres, Eva Madrid, Jean-Gabriel Minonzio y Leonel Muñoz (Universidad de Valparaíso).
+
+Comentarios y sugerencias: carlos.gonzalezt@postgrado.uv.cl
 
 <p><img src="ttf/assets/falp_logo.png" width="200" alt="Fundación Arturo López Pérez (FALP)"></p>
 
