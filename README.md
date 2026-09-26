@@ -4,7 +4,7 @@
 
 Aplicación web para el análisis reproducible de estudios observacionales mediante emulación de un ensayo objetivo (*Target Trial Emulation*, TTE). TTF guía al investigador desde la importación de la base de datos hasta un informe metodológico completo, registra cada decisión analítica y exporta scripts que reproducen el análisis en Python, R y Stata.
 
-La versión 0.1.0 implementa el diseño que describe la guía TARGET (Cashin et al., JAMA 2025): emulación de un ensayo pragmático de grupos paralelos con asignación individual y ajuste por confusores basales.
+La versión v0.3.0 (September Release) implementa el diseño que describe la guía TARGET (Cashin et al., JAMA 2025): emulación de un ensayo pragmático de grupos paralelos con asignación individual y ajuste por confusores basales.
 
 ## Instalación y uso
 
@@ -146,7 +146,7 @@ app/streamlit_app.py interfaz (Frontend)
 packaging/           lanzador de escritorio y especificación de PyInstaller (TTF.exe)
 ```
 
-## Limitaciones de la versión 0.1.0
+## Limitaciones de la versión v0.3.0 (September Release)
 
 * Métodos previstos pero no implementados: *matching*, IPWRA, AIPW, Super Learner, GBM y random forest para el PS, imputación múltiple, formatos SAV y DTA.
 * No se implementan diseños con clonación, censura artificial y ponderación (periodos de gracia, estrategias sostenidas) ni ensayos secuenciales; la aplicación advierte cuando el diseño los requeriría.

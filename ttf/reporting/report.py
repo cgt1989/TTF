@@ -80,7 +80,7 @@ TEMPLATE = """<!doctype html>
 <title>{{ title }}</title><style>{{ css }}</style></head>
 <body><main>
 <header>{{ icon }}<div><h1>{{ title }}</h1>
-<div class="meta">Target Trial Facilitator (TTF) v{{ meta.app_version }} · {{ L.generated }} {{ meta.analysis_datetime }} ·
+<div class="meta">Target Trial Facilitator (TTF) {{ meta.app_version_label or ('v' ~ meta.app_version) }} · {{ L.generated }} {{ meta.analysis_datetime }} ·
 {{ L.data }}: {{ config.data.filename }} (SHA-256 {{ (config.data.sha256 or '')[:16] }})</div>
 {% if config.report.investigators %}<div class="meta">{{ config.report.investigators }}</div>{% endif %}</div></header>
 
