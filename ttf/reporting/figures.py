@@ -485,8 +485,8 @@ def specification_curve(result, lang: str = "en"):
     ax.yaxis.set_minor_locator(NullLocator())
     ax.yaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:g}"))
     ax.set_ylabel(tx["spec_hr"])
-    ax.set_title(tx["spec"])
-    ax.legend(loc="upper left", fontsize=7.5, ncol=2)
+    ax.set_title(tx["spec"], pad=20)
+    ax.legend(loc="lower left", bbox_to_anchor=(0, 1.0), fontsize=7.5, ncol=3, frameon=False, borderaxespad=0.2)
     ax.tick_params(labelbottom=False)
     ax.grid(axis="x", visible=False)
     # indicator panel
@@ -512,4 +512,38 @@ def specification_curve(result, lang: str = "en"):
     from matplotlib.ticker import MaxNLocator
     axd.xaxis.set_major_locator(MaxNLocator(nbins=10, integer=True))
     axd.xaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{int(v) + 1}" if v >= 0 else ""))
+    return fig
+
+
+def decision_influence_plot(influence: pd.DataFrame, lang: str = "en"):
+    """Average change in the hazard ratio associated with each decision option (relative to the primary option)."""
+    from ttf.multiverse import localize
+
+    es = lang == "es"
+    t = influence.copy()
+    t["label"] = [f"{localize(d, lang)}: {localize(o, lang)}" for d, o in zip(t["decision"], t["option"])]
+    t = t.iloc[::-1].reset_index(drop=True)
+    n = len(t)
+    fig, ax = plt.subplots(figsize=(7.6, max(2.4, 0.36 * n + 1.3)))
+    ax.axvline(1.0, color=INK_2, lw=0.9)
+    y = np.arange(n)
+    ax.hlines(y, 1.0, t["ratio_of_HR"], color=C_REF, lw=1.2)
+    ax.scatter(t["ratio_of_HR"], y, s=36, color=C_TREAT, zorder=3, lw=0)
+    ax.set_yticks(y)
+    ax.set_yticklabels(t["label"], fontsize=8.5)
+    ax.grid(axis="y", visible=False)
+    span = max(0.02, float(np.nanmax(np.abs(np.log(t["ratio_of_HR"])))) * 1.25)
+    ax.set_xscale("log")
+    ax.set_xlim(np.exp(-span), np.exp(span))
+    from matplotlib.ticker import FixedLocator, FuncFormatter, NullLocator
+    lo, hi = np.exp(-span), np.exp(span)
+    step = next(s for s in (0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1.0) if (hi - lo) / s <= 10)
+    ticks = np.arange(np.ceil(lo / step) * step, hi + 1e-12, step)
+    ticks = np.unique(np.round(np.append(ticks[ticks > 0], 1.0), 6))
+    ax.xaxis.set_major_locator(FixedLocator(ticks))
+    ax.xaxis.set_minor_locator(NullLocator())
+    ax.xaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:.3g}"))
+    ax.set_xlabel("Cociente de hazard ratios frente a la opción del análisis principal" if es else
+                  "Ratio of hazard ratios relative to the option of the primary analysis")
+    ax.set_title("Influencia de cada decisión (descriptiva)" if es else "Influence of each decision (descriptive)")
     return fig

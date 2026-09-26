@@ -264,6 +264,8 @@ def figure_set(res, lang: Optional[str] = None) -> dict[str, bytes]:
     mv = getattr(res, "multiverse", None)
     if mv is not None and mv.summary.get("n_estimable"):
         out["spec_curve"] = F.to_png(F.specification_curve(mv, lang))
+        if len(mv.influence):
+            out["decision_influence"] = F.to_png(F.decision_influence_plot(mv.influence, lang))
     return out
 
 
@@ -452,6 +454,11 @@ def build_report(res, lang: Optional[str] = None, figures: Optional[dict[str, by
             for col in ("decision", "option", "reference"):
                 infl[col] = infl[col].map(lambda v: localize(v, lang))
             add("Influencia de cada decisión (descriptiva)" if es else "Influence of each decision (descriptive)",
+                "decision_influence",
+                ("Puntos a la izquierda de 1: la opción reduce en promedio el hazard ratio respecto de la opción del análisis "
+                 "principal; a la derecha: lo aumenta." if es else
+                 "Points left of 1: the option lowers the hazard ratio on average relative to the option of the primary "
+                 "analysis; right of 1: it raises it."),
                 table=_table(infl.round(3), lang),
                 text=("Cambio promedio del log hazard ratio respecto de la opción del análisis principal, estimado con un modelo lineal "
                       "sobre todas las especificaciones; ratio_of_HR es su exponencial. Es una descripción, no una inferencia." if es else
