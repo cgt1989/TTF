@@ -47,13 +47,24 @@ class CenterCurves:
 def center_curves(df: pd.DataFrame, config: StudyConfig) -> Optional[CenterCurves]:
     if CENTER not in df or TIME not in df:
         return None
+    return group_curves(df, config, df[CENTER].astype(str))
+
+
+def group_curves(df: pd.DataFrame, config: StudyConfig, groups: pd.Series, order: Optional[list] = None) -> Optional[CenterCurves]:
+    """Kaplan-Meier and Nelson-Aalen curves by strategy within each level of ``groups`` (centers or subgroups).
+
+    Weighted curves use the weights of the primary analysis and only participants with positive weight.
+    """
+    if TIME not in df:
+        return None
     lt, lc = _labels(config)
     weighted = config.weighting.method != "none" and W in df
     cl = config.survival.confidence_level
     km, kmw, na, naw, rows = {}, {}, {}, {}, []
-    centers = sorted(df[CENTER].astype(str).unique().tolist())
-    for c in centers:
-        g = df[df[CENTER].astype(str) == c]
+    g_all = groups.reindex(df.index)
+    levels = order or sorted(g_all.dropna().astype(str).unique().tolist())
+    for c in levels:
+        g = df[g_all.astype(str) == c]
         km[c], kmw[c], na[c], naw[c] = {}, {}, {}, {}
         for arm, v in ((lt, 1.0), (lc, 0.0)):
             s = g[g[TREAT] == v]
@@ -65,9 +76,46 @@ def center_curves(df: pd.DataFrame, config: StudyConfig) -> Optional[CenterCurve
             na[c][arm] = nelson_aalen(t, e, conf_level=cl)
             if weighted:
                 w = s[W].to_numpy(float)
-                kmw[c][arm] = kaplan_meier(t, e, w, conf_level=cl, conf_type=config.survival.km_conf_type)
-                naw[c][arm] = nelson_aalen(t, e, w, conf_level=cl)
-    return CenterCurves(centers, km, kmw if weighted else None, na, naw if weighted else None, pd.DataFrame(rows))
+                keep = w > 0
+                if keep.any():
+                    kmw[c][arm] = kaplan_meier(t[keep], e[keep], w[keep], conf_level=cl, conf_type=config.survival.km_conf_type)
+                    naw[c][arm] = nelson_aalen(t[keep], e[keep], w[keep], conf_level=cl)
+    return CenterCurves(levels, km, kmw if weighted else None, na, naw if weighted else None, pd.DataFrame(rows))
+
+
+def subgroup_labels(s: pd.Series, cutpoints: Optional[list] = None, n_groups: int = 3) -> tuple[pd.Series, list[str]]:
+    """Group labels of a variable: its categories, or intervals for numeric variables with many values.
+
+    Numeric variables with more than 6 distinct values are cut at ``cutpoints`` (left-closed intervals) or, if none
+    are given, at quantiles into ``n_groups`` groups of similar size.
+    """
+    num = pd.to_numeric(s, errors="coerce")
+    if num.notna().sum() == s.notna().sum() and num.nunique() > 6:
+        if cutpoints:
+            edges = [-np.inf] + sorted(float(c) for c in cutpoints) + [np.inf]
+        else:
+            q = np.unique(np.nanquantile(num, np.linspace(0, 1, max(int(n_groups), 2) + 1)[1:-1]))
+            edges = [-np.inf] + list(q) + [np.inf]
+        labels = []
+        for lo, hi in zip(edges[:-1], edges[1:]):
+            if np.isinf(lo):
+                labels.append(f"< {hi:g}")
+            elif np.isinf(hi):
+                labels.append(f"≥ {lo:g}")
+            else:
+                labels.append(f"[{lo:g}, {hi:g})")
+        cat = pd.cut(num, edges, right=False, labels=labels)
+        return cat.astype(object).where(cat.notna(), None), labels
+    lab = s.astype(object).where(s.notna(), None).map(lambda v: None if v is None else str(v))
+    return lab, sorted(lab.dropna().unique().tolist())
+
+
+def subgroup_curves(df: pd.DataFrame, config: StudyConfig, variable: str, cutpoints: Optional[list] = None,
+                    n_groups: int = 3) -> Optional[CenterCurves]:
+    if variable not in df:
+        return None
+    labels, order = subgroup_labels(df[variable], cutpoints, n_groups)
+    return group_curves(df, config, labels, order)
 
 
 @dataclass

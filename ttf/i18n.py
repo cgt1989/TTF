@@ -215,3 +215,24 @@ def localize_issues(issues, lang: str) -> list[dict]:
             d["step"] = STAGES_ES.get(d["step"], d["step"])
         rows.append(d)
     return rows
+
+
+#: Labels of the reasons for not adjusting for a variable.
+EXCLUSION_REASON_LABELS = {
+    "not_confounder": ("Not a confounder according to the DAG", "No es un confusor según el DAG"),
+    "mediator": ("Causal mediator", "Mediador causal"),
+    "collider": ("Collider", "Variable colisionadora"),
+    "post_treatment": ("Post-treatment variable", "Variable posterior al tratamiento"),
+    "instrument": ("Instrumental variable (related only to treatment)", "Variable instrumental (relacionada solo con el tratamiento)"),
+    "redundant": ("Redundant or represented by another variable", "Redundante o representada por otra variable"),
+    "insufficient_information": ("Insufficient information to establish its causal role",
+                                 "Información insuficiente para establecer su relación causal"),
+    "not_baseline": ("Not a baseline variable", "No corresponde a una variable basal"),
+    "other": ("Other reason", "Otra razón"),
+    "": ("No justification recorded", "Sin justificación registrada"),
+}
+
+
+def reason_label(code: str, lang: str) -> str:
+    en, es = EXCLUSION_REASON_LABELS.get(code or "", (code, code))
+    return es if lang == "es" else en
