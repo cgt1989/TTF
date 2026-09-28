@@ -350,14 +350,14 @@ def forest_plot(table: pd.DataFrame, estimate: str = "HR", lower: str = "HR_lowe
 # ---------------------------------------------------------------------------
 
 _CTX = {
-    "en": {"km": "Kaplan-Meier by center", "na": "Nelson-Aalen cumulative hazard by center", "w": "weighted", "u": "unweighted",
+    "en": {"km_by": "Kaplan-Meier by {v}", "km": "Kaplan-Meier by center", "na": "Nelson-Aalen cumulative hazard by center", "w": "weighted", "u": "unweighted",
            "cumhaz": "Cumulative hazard", "surv": "Survival probability", "center": "Center", "forest": "Hazard ratio by center",
            "strat": "Stratified by center (all)", "pooled": "Inverse-variance pooled", "hr": "Hazard ratio (95% CI)",
            "het": "Cochran Q = {q:.2f} (df {df}), p = {p:.3g}; I² = {i2:.0f}%; interaction p = {pi:.3g}",
            "spec": "Specification curve (multiverse of target trials)", "spec_hr": "Hazard ratio (95% CI)",
            "rank": "Specifications ranked by hazard ratio", "primary": "Primary analysis", "excl": "95% CI excludes 1",
            "incl": "95% CI includes 1"},
-    "es": {"km": "Kaplan-Meier por centro", "na": "Hazard acumulado de Nelson-Aalen por centro", "w": "ponderado", "u": "sin ponderar",
+    "es": {"km_by": "Kaplan-Meier por {v}", "km": "Kaplan-Meier por centro", "na": "Hazard acumulado de Nelson-Aalen por centro", "w": "ponderado", "u": "sin ponderar",
            "cumhaz": "Hazard acumulado", "surv": "Probabilidad de supervivencia", "center": "Centro", "forest": "Hazard ratio por centro",
            "strat": "Estratificado por centro (todos)", "pooled": "Combinado por varianza inversa", "hr": "Hazard ratio (IC 95%)",
            "het": "Q de Cochran = {q:.2f} (gl {df}), p = {p:.3g}; I² = {i2:.0f}%; p de interacción = {pi:.3g}",
@@ -368,7 +368,7 @@ _CTX = {
 
 
 def center_curves_plot(curves, kind: str = "km", weighted: bool = False, time_unit: str = "months", lang: str = "en",
-                       x_max: Optional[float] = None):
+                       x_max: Optional[float] = None, title: Optional[str] = None):
     tx = _CTX.get(lang, _CTX["en"])
     units = _tx(lang)["units"]
     data = (curves.km_weighted if weighted else curves.km) if kind == "km" else (curves.na_weighted if weighted else curves.na)
@@ -404,7 +404,7 @@ def center_curves_plot(curves, kind: str = "km", weighted: bool = False, time_un
         axes[-1][cidx].set_xlabel(units.get(time_unit, time_unit))
     handles = [plt.Line2D([0], [0], color=col, lw=2) for col in colors]
     fig.legend(handles, arms[:2], loc="upper right", ncol=2, frameon=False)
-    fig.suptitle(f"{tx[kind]} ({tx['w'] if weighted else tx['u']})", x=0.01, ha="left", fontsize=11, fontweight="bold")
+    fig.suptitle(f"{title or tx[kind]} ({tx['w'] if weighted else tx['u']})", x=0.01, ha="left", fontsize=11, fontweight="bold")
     fig.tight_layout(rect=(0, 0, 1, 0.94))
     return fig
 
@@ -556,3 +556,204 @@ def decision_influence_plot(influence: pd.DataFrame, lang: str = "en"):
                   "Ratio of hazard ratios relative to the option of the primary analysis")
     ax.set_title("Influencia de cada decisión (descriptiva)" if es else "Influence of each decision (descriptive)")
     return fig
+
+
+# ---------------------------------------------------------------------------
+# Causal diagram (DAG) of the declared adjustment set
+# ---------------------------------------------------------------------------
+
+_DAG = {
+    "en": {"title": "Causal diagram (DAG) of the declared adjustment set", "I": "Intervention", "O": "Outcome",
+           "adj": "Variable to adjust for", "no": "Variable to not adjust for:", "Z": "Z: instrumental variable",
+           "C": "C: collider", "M": "M: mediator", "P": "P: post-treatment", "other": "Not used (other reasons)",
+           "more": "and {k} more not used"},
+    "es": {"title": "Diagrama causal (DAG) del conjunto de ajuste declarado", "I": "Intervención", "O": "Desenlace",
+           "adj": "Variable para ajustar", "no": "Variable que no se ajusta:", "Z": "Z: variable instrumental",
+           "C": "C: colisionadora", "M": "M: mediadora", "P": "P: posterior al tratamiento", "other": "No usada (otros motivos)",
+           "more": "y {k} más no usadas"},
+}
+_DAG_STYLE = {
+    "io": dict(fc=SURFACE, ec="#16324f", lw=2.0, text="#16324f"),
+    "adj": dict(fc="#cfe8cf", ec="#2e7d32", lw=1.6, text="#1b4d1e", arrow="#2e7d32"),
+    "red": dict(fc="#f8d7d2", ec="#c9695c", lw=1.3, text="#8e3b30", arrow="#d59a91"),
+    "grey": dict(fc="#ecebe8", ec="#bdbbb5", lw=1.0, text="#6d6b66"),
+}
+
+
+def dag_plot(treatment: str, outcome: str, adjust: list, excluded: list, lang: str = "en"):
+    """Diagram of the causal structure implied by the covariate classification.
+
+    ``excluded`` is a list of (name, reason). Adjustment variables are drawn as common causes of treatment and
+    outcome, mediators between them, colliders as common effects, instruments as causes of treatment only and
+    post-treatment variables as effects of treatment. The figure represents declared assumptions, not
+    relationships estimated from the data.
+    """
+    tx = _DAG.get(lang, _DAG["en"])
+    short = lambda s, n=18: (str(s) if len(str(s)) <= n else str(s)[: n - 1] + "…")  # noqa: E731
+    groups = {"Z": [], "M": [], "C": [], "P": [], "other": []}
+    for name, reason in excluded:
+        key = {"instrument": "Z", "mediator": "M", "collider": "C", "post_treatment": "P"}.get(reason, "other")
+        groups[key].append(name)
+    fig, ax = plt.subplots(figsize=(11.5, 6.6))
+    ax.set_xlim(-0.6, 16.2)
+    ax.set_ylim(-3.6, 8.4)
+    ax.set_axis_off()
+    nodes, edges = {}, []
+
+    def node(key, x, y, label, style, fs=8.5, tag=None):
+        s_ = _DAG_STYLE[style]
+        txt = f"{tag}  {label}" if tag else label
+        nodes[key] = (ax.text(x, y, txt, ha="center", va="center", fontsize=fs, color=s_["text"], zorder=4,
+                              fontweight="bold" if style == "io" else "normal",
+                              bbox=dict(boxstyle="ellipse,pad=0.45" if style == "io" else "round,pad=0.45,rounding_size=0.8",
+                                        fc=s_["fc"], ec=s_["ec"], lw=s_["lw"])), style)
+
+    node("I", 1.5, 2.6, f"I  {short(treatment, 20)}", "io", fs=10)
+    node("O", 10.5, 2.6, f"O  {short(outcome, 20)}", "io", fs=10)
+    edges.append(("I", "O", "#16324f", 2.0, 1.0))
+    n = len(adjust)
+    # adjustment nodes in up to three rows; labels are shortened until every row fits without overlap
+    width, x0 = 8.4, 1.8
+    for maxlen in (16, 12, 9):
+        chars = max([len(short(v, maxlen)) for v in adjust] or [1])
+        per_max = max(1, int(width / (0.09 * chars + 0.7)))
+        rows = int(np.ceil(n / per_max)) if n else 1
+        if rows <= 3:
+            break
+    per_row = int(np.ceil(n / rows)) if n else 1
+    step = width / per_row
+    if rows > 3:
+        ax.set_ylim(-3.6, 5.0 + 1.25 * (rows - 1) + 1.0)
+        fig.set_size_inches(11.5, 6.6 + 0.7 * (rows - 3))
+    ac = _DAG_STYLE["adj"]["arrow"]
+    for k, name in enumerate(adjust):
+        r, j = divmod(k, per_row)
+        x = x0 + (j + 0.5) * step + (0.25 * step if r % 2 else 0)
+        node(f"a{k}", x, 5.0 + 1.25 * r, short(name, maxlen), "adj", fs=8)
+        edges += [(f"a{k}", "I", ac, 1.0, 0.75), (f"a{k}", "O", ac, 1.0, 0.75)]
+    rc = _DAG_STYLE["red"]["arrow"]
+    for k, name in enumerate(groups["Z"][:3]):
+        node(f"z{k}", 0.4 + 1.8 * k, -0.4, short(name, 14), "red", fs=8, tag="Z")
+        edges.append((f"z{k}", "I", rc, 1.1, 1.0))
+    for k, name in enumerate(groups["M"][:3]):
+        node(f"m{k}", 5.2 + 2.2 * k, 1.45, short(name, 14), "red", fs=8, tag="M")
+        edges += [("I", f"m{k}", rc, 1.1, 1.0), (f"m{k}", "O", rc, 1.1, 1.0)]
+    for k, name in enumerate(groups["P"][:3]):
+        node(f"p{k}", 3.6 + 2.1 * k, -1.0, short(name, 14), "red", fs=8, tag="P")
+        edges.append(("I", f"p{k}", rc, 1.1, 1.0))
+    for k, name in enumerate(groups["C"][:3]):
+        node(f"c{k}", 9.8 + 1.8 * k, -1.5, short(name, 14), "red", fs=8, tag="C")
+        edges += [("I", f"c{k}", rc, 1.1, 1.0), ("O", f"c{k}", rc, 1.1, 1.0)]
+    hidden = sum(max(len(groups[g]) - 3, 0) for g in ("Z", "M", "P", "C"))
+    others = groups["other"]
+    shown = others[:8]
+    for k, name in enumerate(shown):
+        node(f"o{k}", 0.9 + 1.7 * k, -2.95, short(name, 12), "grey", fs=7.2)
+    extra = len(others) - len(shown) + hidden
+    if extra > 0:
+        ax.text(14.0, -2.95, tx["more"].format(k=extra), fontsize=8, color=INK_2, va="center")
+    # arrows clipped at the border of each node
+    fig.canvas.draw()
+    inv = ax.transData.inverted()
+    boxes = {}
+    for key, (t, style) in nodes.items():
+        bb = t.get_bbox_patch().get_window_extent()
+        (x0, y0), (x1, y1) = inv.transform([(bb.x0, bb.y0), (bb.x1, bb.y1)])
+        boxes[key] = ((x0 + x1) / 2, (y0 + y1) / 2, (x1 - x0) / 2, (y1 - y0) / 2, style)
+
+    def border(key, dx, dy):
+        cx, cy, hw, hh, style = boxes[key]
+        if style == "io":
+            f = 1.0 / np.sqrt((dx / hw) ** 2 + (dy / hh) ** 2)
+        else:
+            f = min(hw / abs(dx) if dx else np.inf, hh / abs(dy) if dy else np.inf)
+        return cx + f * dx, cy + f * dy
+
+    for a_, b_, col, lw, alpha in edges:
+        (ax_, ay_), (bx_, by_) = boxes[a_][:2], boxes[b_][:2]
+        dx, dy = bx_ - ax_, by_ - ay_
+        start = border(a_, dx, dy)
+        end = border(b_, -dx, -dy)
+        ax.annotate("", xy=end, xytext=start, zorder=2,
+                    arrowprops=dict(arrowstyle="-|>", color=col, lw=lw, alpha=alpha, shrinkA=1, shrinkB=2, mutation_scale=11))
+    # legend
+    lx, ly = 12.8, 7.2
+    items = [("io", "I", tx["I"]), ("io", "O", tx["O"]), ("adj", "", tx["adj"]), ("red", "", tx["no"]),
+             (None, "", tx["Z"]), (None, "", tx["C"]), (None, "", tx["M"]), (None, "", tx["P"]), ("grey", "", tx["other"])]
+    for k, (style, tag, label) in enumerate(items):
+        y = ly - 0.75 * k
+        if style:
+            s_ = _DAG_STYLE[style]
+            ax.text(lx, y, tag or "   ", ha="center", va="center", fontsize=9, color=s_["text"], fontweight="bold",
+                    bbox=dict(boxstyle="ellipse,pad=0.35", fc=s_["fc"], ec=s_["ec"], lw=s_["lw"]))
+            ax.text(lx + 0.55, y, label, va="center", fontsize=8.8, color=INK)
+        else:
+            ax.text(lx + 0.55, y, label, va="center", fontsize=8.3, color=INK_2)
+    ax.set_title(tx["title"], loc="left")
+    return fig
+
+
+# ---------------------------------------------------------------------------
+# Propensity score overlap (densities before and after adjustment)
+# ---------------------------------------------------------------------------
+
+_OVL = {"en": {"title": "Propensity score overlap", "u": "Unadjusted sample", "a": "Adjusted sample", "m": "Matched sample",
+               "d": "Density", "x": "Propensity score"},
+        "es": {"title": "Solapamiento del propensity score", "u": "Muestra sin ajustar", "a": "Muestra ajustada",
+               "m": "Muestra emparejada", "d": "Densidad", "x": "Propensity score"}}
+
+
+def _wkde(x: np.ndarray, w: Optional[np.ndarray], grid: np.ndarray) -> np.ndarray:
+    from scipy.stats import gaussian_kde
+
+    keep = np.ones_like(x, bool) if w is None else (w > 0)
+    x = x[keep]
+    if x.size < 2 or np.ptp(x) == 0:
+        return np.zeros_like(grid)
+    kde = gaussian_kde(x, weights=None if w is None else w[keep])
+    return kde(grid)
+
+
+def ps_overlap(ps: np.ndarray, a: np.ndarray, labels: tuple[str, str], w: Optional[np.ndarray] = None, lang: str = "en",
+               matched: bool = False):
+    """Kernel densities of the propensity score by strategy, before and (if weights are given) after adjustment."""
+    tx = _OVL.get(lang, _OVL["en"])
+    ps, a = np.asarray(ps, float), np.asarray(a, float)
+    panels = [(tx["u"], None)] + ([(tx["m"] if matched else tx["a"], np.asarray(w, float))] if w is not None else [])
+    fig, axes = plt.subplots(1, len(panels), figsize=(5.2 * len(panels) + 0.6, 3.6), sharey=True, squeeze=False)
+    grid = np.linspace(0, 1, 400)
+    for ax, (title, ww) in zip(axes[0], panels):
+        for v, col, lab in ((1.0, C_TREAT, labels[0]), (0.0, C_COMP, labels[1])):
+            m = a == v
+            dens = _wkde(ps[m], None if ww is None else ww[m], grid)
+            ax.fill_between(grid, dens, color=col, alpha=0.35, lw=0)
+            ax.plot(grid, dens, color=col, lw=1.4, label=lab)
+        ax.set_title(title, fontsize=10)
+        ax.set_xlim(0, 1)
+        ax.set_ylim(bottom=0)
+        ax.set_xlabel(tx["x"])
+    axes[0][0].set_ylabel(tx["d"])
+    axes[0][-1].legend(frameon=False, fontsize=8.5)
+    fig.suptitle(tx["title"], x=0.01, ha="left", fontsize=11, fontweight="bold")
+    fig.tight_layout(rect=(0, 0, 1, 0.93))
+    return fig
+
+
+def to_bytes(fig, fmt: str = "png", dpi: int = 300) -> bytes:
+    """Figure in the requested format (png, pdf, svg, tiff, jpeg) and resolution."""
+    buf = io.BytesIO()
+    kw = {"format": fmt, "dpi": dpi, "bbox_inches": "tight"}
+    if fmt in ("jpeg", "jpg"):
+        kw["pil_kwargs"] = {"quality": 95}
+    if fmt in ("tiff", "tif"):
+        kw["pil_kwargs"] = {"compression": "tiff_lzw"}
+    fig.savefig(buf, **kw)
+    plt.close(fig)
+    return buf.getvalue()
+
+
+def subgroup_km_plot(curves, variable: str, weighted: bool = False, time_unit: str = "months", lang: str = "en",
+                     x_max: Optional[float] = None):
+    """Kaplan-Meier curves by strategy within each subgroup of ``variable`` (descriptive)."""
+    tx = _CTX.get(lang, _CTX["en"])
+    return center_curves_plot(curves, "km", weighted, time_unit, lang, x_max, title=tx["km_by"].format(v=variable))

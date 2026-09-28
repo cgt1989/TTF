@@ -6,6 +6,11 @@ method is actually used.
 """
 
 REFERENCES = {
+    "vanderweele2019": "VanderWeele TJ. Principles of confounder selection. Eur J Epidemiol. 2019;34(3):211-9. "
+                       "doi:10.1007/s10654-019-00494-6",
+    "tennant2021": "Tennant PWG, Murray EJ, Arnold KF, Berrie L, Fox MP, Gadd SC, et al. Use of directed acyclic graphs (DAGs) to "
+                   "identify confounders in applied health research: review and recommendations. Int J Epidemiol. "
+                   "2021;50(2):620-32. doi:10.1093/ije/dyaa213",
     "hernan2016": "Hernán MA, Robins JM. Using big data to emulate a target trial when a randomized trial is not available. "
                   "Am J Epidemiol. 2016;183(8):758-64. doi:10.1093/aje/kwv254",
     "hernan2016b": "Hernán MA, Sauer BC, Hernández-Díaz S, Platt R, Shrier I. Specifying a target trial prevents immortal time bias "

@@ -12,7 +12,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from ttf.config import (CensoringConfig, CenterConfig, CovariateConfig, CovariateSpec, Criterion, DataSourceConfig,
+from ttf.config import (CensoringConfig, CenterConfig, CovariateConfig, CovariateSpec, Criterion, DataSourceConfig, ExcludedVariable,
                         HorizonConfig, OutcomeConfig, PopulationConfig, ReportConfig, SensitivityConfig, SensitivitySpec,
                         StudyConfig, SurvivalConfig, TimeZeroConfig, TreatmentConfig, WeightingConfig)
 
@@ -125,9 +125,14 @@ def demo_config(filename: str = "demo_nsclc.csv") -> StudyConfig:
         censoring=CensoringConfig(last_followup_variable="last_followup_date", loss_to_followup_variable="lost_to_followup_date",
                                   administrative_end_date="2023-12-31"),
         horizon=HorizonConfig(max_followup=60, rmst_tau=[24, 36], primary_tau=24, time_points=[6, 12, 24, 36, 48, 60]),
-        covariates=CovariateConfig(covs),
+        covariates=CovariateConfig(covs, [
+            ExcludedVariable("egfr_status", "other", "Eligibility criterion: constant (all positive) in the eligible population"),
+            ExcludedVariable("prior_systemic_treatment", "other", "Exclusion criterion: constant in the eligible population"),
+            ExcludedVariable("diagnosis_date", "redundant", "Calendar date; disease stage and ECOG capture baseline severity"),
+            ExcludedVariable("response_3m", "post_treatment", "Measured 3 months after treatment initiation"),
+        ]),
         weighting=WeightingConfig("stabilized_iptw", "ATE", "none"),
-        survival=SurvivalConfig(ties="efron", variance="robust", n_bootstrap=200),
+        survival=SurvivalConfig(ties="efron", variance="robust", n_bootstrap=200, km_subgroup_variable="sex"),
         center=CenterConfig("center"),
         sensitivity=SensitivityConfig([
             SensitivitySpec("Unadjusted", "unadjusted"),

@@ -4,7 +4,7 @@
 
 Aplicación web para el análisis reproducible de estudios observacionales mediante emulación de un ensayo objetivo (*Target Trial Emulation*, TTE). TTF guía al investigador desde la importación de la base de datos hasta un informe metodológico completo, registra cada decisión analítica y exporta scripts que reproducen el análisis en Python, R y Stata.
 
-La versión v0.3.3 (September Release) implementa el diseño que describe la guía TARGET (Cashin et al., JAMA 2025): emulación de un ensayo pragmático de grupos paralelos con asignación individual y ajuste por confusores basales.
+La versión v1.0.0 (September Release) implementa el diseño que describe la guía TARGET (Cashin et al., JAMA 2025): emulación de un ensayo pragmático de grupos paralelos con asignación individual y ajuste por confusores basales.
 
 ## Instalación y uso
 
@@ -79,16 +79,47 @@ Capturas de la interfaz con los datos de demostración: [docs/screenshots](docs/
 | 3 | Time zero | Definición del inicio del seguimiento y detección de tiempo inmortal respecto del inicio del tratamiento |
 | 4 | Treatment | Variable, categoría de tratamiento y de comparador, tamaños de grupo y desproporción |
 | 5 | Outcome | Tiempo hasta el evento (desde fechas o variable precalculada), binario o continuo; censura, horizonte temporal y tabla de mecanismos de censura |
-| 6 | Baseline covariates | Selección y clasificación de covariables, confirmación de su medición basal y advertencias temporales y conceptuales |
-| 7 | Propensity score | Regresión logística con coeficientes, OR, IC 95% y distribución del PS (los valores p no se usan para seleccionar covariables) |
+| 6 | Baseline covariates | Clasificación obligatoria de todas las variables disponibles (ajuste o no utilizada, con justificación opcional), DAG construido a partir de la clasificación, confirmación de la medición basal y advertencias temporales y conceptuales |
+| 7 | Propensity score | Regresión logística con coeficientes, OR, IC 95%, distribución y solapamiento del PS (los valores p no se usan para seleccionar covariables) |
 | 8 | Weighting | Estimando (ATE, ATT, ATO), IPTW, IPTW estabilizada, ponderación por solapamiento, pesos ATT y emparejamiento por propensity score (PSM); truncamiento y *trimming* explícitos |
-| 9 | Diagnostics | Validación del análisis (15 comprobaciones), SMD antes y después, Love plot, positividad y pesos |
-| 10 | Survival analysis | Kaplan-Meier sin ponderar y ponderado, Cox ponderado con varianza robusta, residuos de Schoenfeld, RMST y bootstrap opcional |
+| 9 | Diagnostics | Validación del análisis (15 comprobaciones), SMD antes y después, Love plot, solapamiento del PS antes y después del ajuste, positividad y pesos |
+| 10 | Survival analysis | Kaplan-Meier sin ponderar y ponderado, curvas por subgrupos, Cox ponderado con varianza robusta, residuos de Schoenfeld, RMST y bootstrap opcional |
 | 11 | Sensitivity analysis | Métodos alternativos, truncamiento, *trimming*, especificación del PS, horizontes, subgrupos exploratorios y análisis por centro |
 | 11b | Multiverse (opcional) | Multiverso de ensayos objetivo: variación conjunta de decisiones metodológicas y curva de especificación |
-| 12 | Report | Análisis final, informe automático (español o inglés), lista TARGET, configuración, resultados y scripts |
+| 12 | Report | Análisis final, informe automático (español o inglés) con opción de guardarlo como PDF, figuras en alta calidad, lista TARGET, configuración, resultados y scripts |
 
 La barra lateral indica el estado de cada etapa (✓ completada, ⚠ advertencia, ✕ error, ○ pendiente). Las etapas se pueden revisar en cualquier orden sin perder la configuración.
+
+## Novedades de la versión 1.0.0
+
+### Selección causal de covariables y DAG
+
+El paso 6 ya no se limita a elegir covariables. Un recuadro recuerda que la selección debe apoyarse en el conocimiento clínico y el razonamiento causal, y no en asociaciones estadísticas ni en valores p. A continuación, la aplicación muestra el tratamiento y el desenlace, que quedan excluidos del propensity score, y exige clasificar **todas** las variables disponibles como *Ajustar (propensity score)* o *No utilizar en el ajuste*. Si una base tiene 30 variables, 1 de tratamiento, 1 de desenlace y 8 elegidas para el ajuste, TTF identifica las 20 restantes sin clasificar y no permite avanzar hasta que se clasifiquen (un botón las marca en bloque como *No utilizar en el ajuste*). Cada decisión admite una justificación opcional que no bloquea el análisis: no es un confusor según el DAG, mediador causal, variable colisionadora, variable posterior al tratamiento, variable instrumental, redundante o representada por otra variable, información insuficiente para establecer su relación causal, no corresponde a una variable basal u otra razón con texto libre.
+
+Con cada cambio se redibuja un diagrama acíclico dirigido (DAG): las covariables de ajuste aparecen como causas comunes del tratamiento (I) y del desenlace (O); los instrumentos (Z), mediadores (M), colisionadoras (C) y variables posteriores al tratamiento (P) se sitúan en su posición causal en rojo, y el resto de las variables no utilizadas, en gris. El diagrama representa los supuestos declarados por el equipo investigador y no relaciones estimadas a partir de los datos. Se incorpora al informe, junto con la tabla de clasificación y sus justificaciones, como registro reproducible de las decisiones de ajuste, y los scripts de R y Stata lo documentan en comentarios.
+
+<p align="center"><img src="docs/screenshots/covariates.png" width="720" alt="Paso 6: clasificación causal de las variables y DAG"></p>
+
+En el paso 9, un segundo recuadro advierte que un buen balance estadístico no demuestra que el conjunto de ajuste sea causalmente correcto.
+
+### Panel de código en vivo
+
+El interruptor *Código en vivo*, junto al selector de idioma, divide la interfaz en tres zonas: los pasos a la izquierda, el análisis en el centro y, a la derecha, el código de R, Stata o Python equivalente al paso actual (lectura del CSV, criterios de elegibilidad, tiempo cero, propensity score, pesos, balance, Kaplan-Meier y Cox). El código se regenera a partir de la configuración con cada cambio y corresponde a las secciones de los scripts exportados; el script completo se puede ver y descargar desde el mismo panel.
+
+<p align="center"><img src="docs/screenshots/code_panel.png" width="720" alt="Panel de código en vivo"></p>
+
+### Figuras, solapamiento del PS y curvas por subgrupos
+
+* **Solapamiento del propensity score.** Además de los histogramas especulares, los pasos 7 y 9 y el informe muestran las densidades kernel del PS por estrategia en la muestra sin ajustar y en la ajustada (o emparejada).
+* **Kaplan-Meier por subgrupos.** El paso 10 permite dibujar las curvas por estrategia dentro de los niveles de cualquier variable (por ejemplo, sexo o edad categorizada). Las variables numéricas con muchos valores se agrupan por puntos de corte definidos por el usuario o por cuantiles. Es un análisis descriptivo: las curvas ajustadas usan los pesos del análisis principal y el propensity score no se reestima dentro de cada subgrupo.
+* **Figuras en alta calidad.** El paso 12 exporta las figuras seleccionadas en PNG, PDF, SVG, TIFF o JPEG, a 150, 300, 600 o 1200 ppp, en un archivo ZIP.
+* **Informe en PDF.** El informe HTML incluye un botón *Guardar como PDF* que abre el cuadro de impresión del navegador; el botón no aparece en el documento impreso.
+
+<p align="center"><img src="docs/screenshots/figure_export.png" width="720" alt="Exportación de figuras en alta calidad"></p>
+
+### Próximas implementaciones
+
+El botón *Próximas implementaciones*, bajo *Acerca de TTF*, resume los desarrollos planificados: validación de la aplicación mediante una emulación de ensayo objetivo completa, comparada con un análisis de referencia definido previamente por los autores; análisis económicos (costos, costo efectividad y otras metodologías); una versión nativa sin dependencia de Streamlit; una versión para Mac, e interoperabilidad con plataformas de captura de datos clínicos como REDCap.
 
 ## Datos multicéntricos
 
@@ -127,6 +158,7 @@ El informe [examples/demo_report_psm_es.html](examples/demo_report_psm_es.html) 
 ## Principios metodológicos incorporados
 
 * Las covariables del PS deben ser basales; las variables que definen el tratamiento, el desenlace o la censura se bloquean y las declaradas posteriores al tiempo cero impiden el análisis.
+* Todas las variables disponibles deben clasificarse explícitamente (ajuste o no utilizada) antes de avanzar, y la clasificación se documenta como un DAG declarado (VanderWeele, 2019; Tennant et al., 2021).
 * El balance se evalúa con diferencias de medias estandarizadas, con el mismo denominador antes y después del ajuste; no se usan pruebas de hipótesis.
 * Truncamiento y *trimming* nunca se aplican de forma silenciosa y quedan registrados en el informe.
 * Los tiempos de seguimiento negativos bloquean el análisis salvo decisión explícita de excluirlos.
@@ -164,12 +196,12 @@ ttf/
   validation.py      motor de validación                                    (Validation engine)
   pipeline.py        orquestación y resultados estructurados
   reporting/         tablas, figuras, texto, lista TARGET e informe HTML    (Reporting engine)
-  export/            scripts reproducibles en Python, R y Stata
+  export/            scripts reproducibles en Python, R y Stata y código por paso (panel en vivo)
 app/streamlit_app.py interfaz (Frontend)
 packaging/           lanzador de escritorio y especificación de PyInstaller (TTF.exe)
 ```
 
-## Limitaciones de la versión v0.3.3 (September Release)
+## Limitaciones de la versión v1.0.0 (September Release)
 
 * Métodos previstos pero no implementados: emparejamiento óptimo o completo (*full matching*), IPWRA, AIPW, Super Learner, GBM y random forest para el PS, imputación múltiple, formatos SAV y DTA.
 * No se implementan diseños con clonación, censura artificial y ponderación (periodos de gracia, estrategias sostenidas) ni ensayos secuenciales; la aplicación advierte cuando el diseño los requeriría.
@@ -200,5 +232,7 @@ Comentarios y sugerencias: carlos.gonzalezt@postgrado.uv.cl
 11. Austin PC. Optimal caliper widths for propensity-score matching when estimating differences in means and differences in proportions in observational studies. Pharm Stat. 2011;10(2):150-61. doi:10.1002/pst.433
 12. Austin PC. The use of propensity score methods with survival or time-to-event outcomes: reporting measures of effect similar to those used in randomized experiments. Stat Med. 2014;33(7):1242-58. doi:10.1002/sim.5984
 13. Austin PC, Cafri G. Variance estimation when using propensity-score matching with replacement with survival or time-to-event outcomes. Stat Med. 2020;39(11):1623-40. doi:10.1002/sim.8502
+14. VanderWeele TJ. Principles of confounder selection. Eur J Epidemiol. 2019;34(3):211-9. doi:10.1007/s10654-019-00494-6
+15. Tennant PWG, Murray EJ, Arnold KF, Berrie L, Fox MP, Gadd SC, et al. Use of directed acyclic graphs (DAGs) to identify confounders in applied health research: review and recommendations. Int J Epidemiol. 2021;50(2):620-32. doi:10.1093/ije/dyaa213
 
 El informe automático incluye la lista completa de referencias citadas en cada análisis.
