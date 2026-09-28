@@ -26,6 +26,18 @@ Emparejamiento voraz del vecino más cercano sobre el logit del PS. Caliper = c 
 
 SMD para variables continuas: (m1 - m0)/DE_ref; para proporciones: (p1 - p0)/sqrt(p(1 - p) combinada). DE_ref se calcula en la muestra sin ponderar (combinada para ATE y ATO, del grupo tratado para ATT) y se mantiene tras la ponderación. Se informan además las razones de varianzas de las variables continuas. La positividad se describe con la distribución del PS por grupo, la región de soporte común, los PS cercanos a 0 o 1, la distribución de los pesos y el tamaño muestral efectivo de Kish, (Σw)²/Σw².
 
+## Clasificación causal de las variables (DAG declarado)
+
+Las variables candidatas son todas las columnas de la base, salvo las que definen el tratamiento, el desenlace, el tiempo cero, la censura y el identificador, y las de tipo identificador o texto. Cada una debe clasificarse como covariable de ajuste o como no utilizada en el ajuste; las pendientes generan la advertencia `COV_UNCLASSIFIED` y bloquean el avance en la interfaz, y una variable clasificada de ambas formas genera `COV_CONFLICTING_CLASSIFICATION`. La justificación es opcional. El DAG se construye de forma determinista a partir de la clasificación: covariables de ajuste como causas comunes de I y O; instrumentos como causas solo de I; mediadores en la vía I → M → O; colisionadoras como efectos comunes de I y O; variables posteriores al tratamiento como efectos de I, y el resto como nodos sin aristas. El diagrama no se estima a partir de los datos y no modifica el modelo del PS, que usa exactamente las covariables de ajuste. El criterio sigue los principios de selección de confusores de VanderWeele (2019) y las recomendaciones de reporte de DAG de Tennant et al. (2021).
+
+## Solapamiento del propensity score
+
+Densidades kernel gaussianas (`scipy.stats.gaussian_kde`, ancho de banda de Scott) del PS por estrategia en [0, 1]: sin ponderar en la muestra completa y, si hay ajuste, ponderadas por los pesos del análisis principal usando solo los participantes con peso positivo (muestra emparejada en el PSM). Es una descripción gráfica de la positividad y no una prueba.
+
+## Kaplan-Meier por subgrupos
+
+Las curvas se estiman por estrategia dentro de cada nivel de la variable elegida. Las variables numéricas con más de 6 valores distintos se agrupan en intervalos cerrados por la izquierda, [a, b), definidos por puntos de corte del usuario o por los cuantiles que forman *k* grupos de tamaño similar (3 por defecto). Las curvas ajustadas usan los pesos del análisis principal y los participantes con peso positivo; el PS no se reestima dentro de los subgrupos, por lo que el balance dentro de cada subgrupo no está garantizado y el análisis es descriptivo.
+
 ## Kaplan-Meier
 
 S(t) = Π(1 - d_j/n_j) con recuentos ponderados. La varianza de log S(t) se estima con el jackknife infinitesimal:

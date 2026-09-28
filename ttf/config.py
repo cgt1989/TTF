@@ -36,6 +36,9 @@ from ttf.version import __version__
 VARIABLE_TYPES = ("continuous", "binary", "categorical", "ordinal", "date", "identifier", "text")
 COVARIATE_TYPES = ("continuous", "binary", "categorical", "ordinal")
 COVARIATE_TIMING = ("baseline", "post_baseline", "unknown")
+#: Reasons for not adjusting for an available variable (the justification is optional).
+EXCLUSION_REASONS = ("not_confounder", "mediator", "collider", "post_treatment", "instrument", "redundant",
+                     "insufficient_information", "not_baseline", "other")
 CRITERION_OPERATORS = ("==", "!=", ">", ">=", "<", "<=", "in", "not_in", "between", "is_missing", "not_missing")
 TIME_ZERO_DEFINITIONS = ("treatment_start", "diagnosis", "eligibility", "intervention", "custom")
 OUTCOME_TYPES = ("time_to_event", "binary", "continuous")
@@ -212,8 +215,24 @@ class CovariateSpec:
 
 
 @dataclass
+class ExcludedVariable:
+    """An available variable deliberately left out of the adjustment set, with an optional justification."""
+
+    name: str = ""
+    reason: str = ""
+    note: str = ""
+
+
+@dataclass
 class CovariateConfig:
     covariates: list[CovariateSpec] = field(default_factory=list)
+    #: Variables classified as "not used in the adjustment". Together with ``covariates`` they record the
+    #: causal reasoning behind the adjustment set (and the DAG drawn from it).
+    excluded: list[ExcludedVariable] = field(default_factory=list)
+
+    @property
+    def excluded_names(self) -> list[str]:
+        return [e.name for e in self.excluded]
 
     @property
     def names(self) -> list[str]:
@@ -264,6 +283,11 @@ class SurvivalConfig:
     stratify_by_center: bool = False
     #: Cluster-robust (sandwich) variance with the center as cluster, for Cox and RMST.
     cluster_by_center: bool = False
+    #: Kaplan-Meier curves by subgroup (descriptive): variable and, for numeric variables, cut points
+    #: (empty = quantile groups, see ``km_subgroup_groups``).
+    km_subgroup_variable: Optional[str] = None
+    km_subgroup_cutpoints: list[float] = field(default_factory=list)
+    km_subgroup_groups: int = 3
 
 
 @dataclass

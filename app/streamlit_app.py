@@ -66,11 +66,17 @@ st.markdown("""
 <style>
 .st-key-lang_switch {position: fixed; top: 0.55rem; right: 1.4rem; z-index: 1000001; width: 10.5rem !important;}
 .st-key-lang_switch [data-testid="stWidgetLabel"] {display: none;}
+.st-key-code_switch {position: fixed; top: 0.95rem; right: 12.6rem; z-index: 1000001; width: auto !important;}
+.st-key-code_panel {position: sticky; top: 3.2rem; border-left: 1px solid rgba(49, 51, 63, 0.15); padding-left: 1rem;}
 </style>
 """, unsafe_allow_html=True)
 with st.container(key="lang_switch"):
     st.selectbox("Idioma / Language", list(LANGUAGES), key="lang", format_func=lambda k: "🌐  " + LANGUAGES[k],
                  label_visibility="collapsed", on_change=_on_language_change)
+with st.container(key="code_switch"):
+    st.toggle(tx("Live code", "Código en vivo"), key="show_code",
+              help=tx("Show, next to the analysis, the R, Stata or Python code equivalent to the current step.",
+                      "Muestra, junto al análisis, el código de R, Stata o Python equivalente al paso actual."))
 
 
 def unit(u: str) -> str:
@@ -286,6 +292,42 @@ def welcome_dialog():
     _dialog()
 
 
+UPCOMING = [
+    (("Validation of the application through a complete Target Trial Emulation",
+      "Validación de la aplicación mediante una Target Trial Emulation completa"),
+     ("Evaluation of TTF by conducting a target trial emulation from scratch, comparing the decisions and results obtained with a "
+      "reference analysis previously defined by the creators of the application.",
+      "Evaluación de TTF mediante la realización de una emulación de target trial desde cero, comparando las decisiones y resultados "
+      "obtenidos con un análisis de referencia previamente definido por los creadores de la aplicación.")),
+    (("Economic analyses", "Implementación de análisis económicos"),
+     ("Progressive incorporation of tools to perform economic analyses associated with the evaluation of health interventions, "
+      "potentially including cost analyses, cost-effectiveness and other relevant methodologies.",
+      "Incorporación progresiva de herramientas para realizar análisis económicos asociados a la evaluación de intervenciones en "
+      "salud, incluyendo potencialmente análisis de costos, costo efectividad y otras metodologías pertinentes.")),
+    (("Native version without Streamlit dependency", "Versión nativa sin dependencia de Streamlit"), ("", "")),
+    (("Version for macOS", "Versión para Mac"), ("", "")),
+    (("Interoperability with clinical data management and capture platforms",
+      "Interoperabilidad con plataformas de gestión y captura de datos clínicos"),
+     ("Development of mechanisms to facilitate importing and exporting data from platforms such as REDCap, integrating the data "
+      "collected in clinical or research systems directly into the TTF workflow.",
+      "Desarrollo de mecanismos para facilitar la importación y exportación de datos desde plataformas como REDCap, permitiendo "
+      "integrar los datos recopilados en sistemas clínicos o de investigación directamente al flujo de trabajo de TTF.")),
+]
+
+
+def upcoming_dialog():
+    @st.dialog(tx("Upcoming features", "Próximas implementaciones"), width="large")
+    def _dialog():
+        st.caption(tx(f"Main developments planned after {VERSION_LABEL}.", f"Principales desarrollos planificados después de {VERSION_LABEL}."))
+        for title, text in UPCOMING:
+            body = tx(*text)
+            st.markdown(f"- **{tx(*title)}**" + (f": {body[:1].lower() + body[1:]}" if body else ""))
+        st.info(tx("Suggestions are welcome at **carlos.gonzalezt@postgrado.uv.cl**.",
+                   "Las sugerencias son bienvenidas en **carlos.gonzalezt@postgrado.uv.cl**."), icon="✉️")
+
+    _dialog()
+
+
 if "welcome_done" not in ss:
     ss.welcome_done = True
     if os.environ.get("TTF_WELCOME_SHOWN") != "1" and user_settings.show_welcome():
@@ -316,6 +358,8 @@ with st.sidebar:
     st.caption(tx("✓ completed · ⚠ warning · ✕ error · ○ pending", "✓ completada · ⚠ advertencia · ✕ error · ○ pendiente"))
     if st.button(tx("About TTF", "Acerca de TTF"), width="stretch"):
         welcome_dialog()
+    if st.button(tx("Upcoming features", "Próximas implementaciones"), width="stretch", key="upcoming"):
+        upcoming_dialog()
     st.divider()
     st.download_button(tx("Save configuration (JSON)", "Guardar configuración (JSON)"), cfg().to_json(), file_name="ttf_config.json",
                        mime="application/json", width="stretch")
@@ -336,11 +380,15 @@ def _goto(step: str):
 def nav_buttons():
     order = [k for k, _ in STEPS]
     i = order.index(ss.step)
-    c1, _, c3 = st.columns([1, 4, 1])
+    c1, _, c3 = st.columns([2, 3, 2] if ss.get("show_code") else [1, 4, 1])
     if i > 0:
         c1.button(tx("← Previous", "← Anterior"), width="stretch", on_click=_goto, args=(order[i - 1],))
     if i < len(order) - 1:
-        c3.button(tx("Next →", "Siguiente →"), width="stretch", type="primary", on_click=_goto, args=(order[i + 1],))
+        blocked = ss.step == "covariates" and bool(pending_classification())
+        c3.button(tx("Next →", "Siguiente →"), width="stretch", type="primary", on_click=_goto, args=(order[i + 1],),
+                  disabled=blocked, key="next_step",
+                  help=tx("Classify every available variable to continue.", "Clasifique todas las variables disponibles para continuar.")
+                  if blocked else None)
 
 
 def header(title: str, subtitle: str = ""):
@@ -696,51 +744,204 @@ def page_outcome():
     show_issues("outcome")
 
 
+COVARIATE_GUIDANCE = (
+    ("Covariate selection should rest mainly on clinical knowledge and causal reasoning, not only on the statistical associations "
+     "observed in the data.\n\n"
+     "The propensity score does not determine which variables are confounders. Causal reasoning determines which variables should "
+     "enter the propensity score model.\n\n"
+     "Prioritize pre-treatment variables, that is, variables measured before treatment assignment that may be related to the choice "
+     "of treatment and/or to the outcome. Consider the clinical evidence and previous literature and, when possible, use a DAG "
+     "(Directed Acyclic Graph) to define the adjustment set.\n\n"
+     "Avoid selecting covariates only by their p value in bivariate analyses. Do not include variables measured after treatment "
+     "initiation, mediators or variables that may act as colliders.\n\n"
+     "Before selecting a covariate, ask yourself: Did it exist before treatment? Could it be related to treatment assignment? "
+     "Could it be related to the outcome? Does its inclusion help block a confounding path?\n\n"
+     "The goal is not to include as many variables as possible, but to define a causally appropriate adjustment set for the research "
+     "question."),
+    ("La selección de covariables debe basarse principalmente en el conocimiento clínico y el razonamiento causal, y no únicamente "
+     "en las asociaciones estadísticas observadas en los datos.\n\n"
+     "El propensity score no determina qué variables son confusoras. El razonamiento causal determina qué variables deben incluirse "
+     "en el modelo del propensity score.\n\n"
+     "Priorice variables pretratamiento, es decir, medidas antes de la asignación de la intervención, que puedan estar relacionadas "
+     "con la elección del tratamiento y/o con el outcome. Considere la evidencia clínica, la literatura previa y, cuando sea posible, "
+     "utilice un DAG (Directed Acyclic Graph) para definir el conjunto de ajuste.\n\n"
+     "Evite seleccionar covariables únicamente por su valor de p en análisis bivariados. No incluya variables posteriores al inicio "
+     "del tratamiento, mediadores o variables que puedan actuar como colliders.\n\n"
+     "Antes de seleccionar una covariable, pregúntese: ¿Existía antes del tratamiento? ¿Podría estar relacionada con la asignación "
+     "del tratamiento? ¿Podría estar relacionada con el outcome? ¿Su inclusión contribuye a bloquear una vía de confusión?\n\n"
+     "El objetivo no es incluir el mayor número posible de variables, sino definir un conjunto de ajuste causalmente apropiado para "
+     "la pregunta de investigación."),
+)
+BALANCE_GUIDANCE = (
+    ("**Statistical balance does not show that the adjustment set is causally correct.**\n\n"
+     "Good balance after adjustment indicates that the distributions of the selected covariates are more comparable between "
+     "treatment groups, but it does not by itself validate the causal specification of the model.\n\n"
+     "The choice of the adjustment set should be justified before assessing balance, using clinical knowledge, previous evidence "
+     "and causal reasoning."),
+    ("**El balance estadístico no demuestra que el conjunto de ajuste sea causalmente correcto.**\n\n"
+     "Un buen balance después del ajuste indica que las distribuciones de las covariables seleccionadas son más comparables entre "
+     "los grupos de tratamiento, pero no valida por sí mismo la especificación causal del modelo.\n\n"
+     "La selección del conjunto de ajuste debe justificarse antes de evaluar el balance, utilizando conocimiento clínico, evidencia "
+     "previa y razonamiento causal."),
+)
+ROLE_KEYS = ("adjust", "not_used", "unclassified")
+
+
+def role_label(k: str) -> str:
+    return {"adjust": tx("Adjust (propensity score)", "Ajustar (propensity score)"),
+            "not_used": tx("Do not use in the adjustment", "No utilizar en el ajuste"),
+            "unclassified": tx("Not classified", "Sin clasificar")}[k]
+
+
+def guidance(text: tuple[str, str], title: tuple[str, str]):
+    with st.container(border=True, key=f"guide_{title[0][:12].replace(' ', '_')}"):
+        st.markdown(f"**{tx(*title)}**")
+        st.markdown(tx(*text))
+
+
+def pending_classification() -> list[str]:
+    """Available variables not yet classified as adjustment covariate or 'not used' (Step 6)."""
+    if ss.df is None:
+        return []
+    from ttf.design.time_zero import unclassified_variables
+
+    return unclassified_variables(ss.df.columns, cfg(), variable_types(ss.df, cfg().data.variable_types))
+
+
+def _bump_classification():
+    ss.cls_ver = ss.get("cls_ver", 0) + 1
+
+
 def page_covariates():
     header(tx("Step 6 · Baseline covariates", "Paso 6 · Covariables basales"),
-           tx("Covariates of the propensity score. Only variables measured at or before time zero; never mediators, outcomes or "
-              "post-treatment variables. Do not select covariates by p values.",
-              "Covariables del propensity score. Solo variables medidas en el tiempo cero o antes; nunca mediadores, desenlaces ni "
-              "variables posteriores al tratamiento. No seleccione covariables por valores p."))
+           tx("Classify every available variable: adjustment covariate of the propensity score or not used in the adjustment. "
+              "The causal diagram is built from your classification.",
+              "Clasifique todas las variables disponibles: covariable de ajuste del propensity score o no utilizada en el ajuste. "
+              "El diagrama causal se construye a partir de su clasificación."))
+    guidance(COVARIATE_GUIDANCE, ("Causal reasoning before statistics", "Razonamiento causal antes que estadística"))
     if need_data():
         return
-    from ttf.design.time_zero import POST_BASELINE_PATTERN, reserved_variables
+    from ttf.config import EXCLUSION_REASONS, ExcludedVariable
+    from ttf.design.time_zero import POST_BASELINE_PATTERN, classifiable_variables, reserved_variables
+    from ttf.i18n import reason_label
+    from ttf.reporting.report import dag_names
 
-    covs = cfg().covariates.covariates
-    reserved = reserved_variables(cfg())
-    vt = variable_types(ss.df, cfg().data.variable_types)
-    available = [c for c in ss.df.columns if c not in reserved and vt.get(c) not in ("identifier", "text")]
-    c1, c2 = st.columns([1, 1])
-    with c1:
-        st.markdown(tx("**Available variables**", "**Variables disponibles**"))
-        rest = [a for a in available if a not in [c.name for c in covs]]
-        st.dataframe(pd.DataFrame({tx("variable", "variable"): rest,
-                                   tx("type", "tipo"): [value(vt[a]) for a in rest],
-                                   tx("flag", "alerta"): [tx("name suggests post-baseline", "el nombre sugiere una medición posterior")
-                                                          if POST_BASELINE_PATTERN.search(a) else "" for a in rest]}),
-                     hide_index=True, width="stretch", height=300)
-    with c2:
-        sel = multiselect(st, tx("Selected baseline covariates", "Covariables basales seleccionadas"), available,
-                             default=[c.name for c in covs if c.name in available])
-    old = {c.name: c for c in covs}
-    new = []
-    for name in sel:
-        if name in old:
-            new.append(old[name])
-        else:
-            t = vt.get(name)
-            t = t if t in COVARIATE_TYPES else "categorical"
-            new.append(CovariateSpec(name=name, type=t, timing="unknown", description=cfg().data.descriptions.get(name, "")))
-    if [c.name for c in new] != [c.name for c in covs]:
-        cfg().covariates.covariates = new
+    c = cfg()
+    cv = c.covariates
+    vt = variable_types(ss.df, c.data.variable_types)
+    available = classifiable_variables(ss.df.columns, c, vt)
+    reserved = reserved_variables(c)
+    ver = ss.get("cls_ver", 0)
+
+    tn, on = dag_names(c)
+    st.markdown(tx("#### 1. Roles defined in previous steps", "#### 1. Roles definidos en los pasos anteriores"))
+    m = st.columns(3)
+    metric(m[0], tx("Treatment", "Tratamiento"), tn, tx("Excluded from the propensity score", "Excluido del propensity score"))
+    metric(m[1], tx("Outcome", "Desenlace"), on, tx("Excluded from the propensity score", "Excluido del propensity score"))
+    role_es = {"treatment": "tratamiento", "treatment start date": "fecha de inicio del tratamiento", "time zero": "tiempo cero",
+               "outcome event date": "fecha del evento", "outcome event indicator": "indicador del evento", "outcome time": "tiempo",
+               "outcome": "desenlace", "last follow-up date": "fecha de último control", "loss to follow-up date": "fecha de pérdida",
+               "censoring date": "fecha de censura", "identifier": "identificador"}
+    others = [f"{k} ({role_es.get(v, v) if ss.lang == 'es' else v})" for k, v in reserved.items() if k not in (tn, on)]
+    metric(m[2], tx("Design variables", "Variables del diseño"), str(len(reserved)),
+           tx("Dates, identifier and censoring variables are not classified", "Fechas, identificador y censura no se clasifican"))
+    if others:
+        st.caption(", ".join(others))
+
+    st.markdown(tx("#### 2. Classify every available variable", "#### 2. Clasifique todas las variables disponibles"))
+    adjust = {s.name for s in cv.covariates}
+    excl = {e.name: e for e in cv.excluded}
+    reasons = [""] + list(EXCLUSION_REASONS)
+    reason_lab = {r: ("" if r == "" else reason_label(r, ss.lang)) for r in reasons}
+    rows = []
+    for v in available:
+        role = "adjust" if v in adjust else ("not_used" if v in excl else "unclassified")
+        e = excl.get(v)
+        rows.append({"variable": v, "type": value(vt.get(v, "")),
+                     "flag": tx("name suggests post-baseline", "el nombre sugiere una medición posterior") if POST_BASELINE_PATTERN.search(v) else "",
+                     "role": role_label(role), "reason": reason_lab.get(e.reason, "") if e else "", "note": e.note if e else ""})
+    tab = pd.DataFrame(rows, columns=["variable", "type", "flag", "role", "reason", "note"])
+    ed = st.data_editor(
+        tab, hide_index=True, width="stretch", key=f"cls_editor_{ver}", disabled=["variable", "type", "flag"],
+        height=min(38 + 35 * max(len(tab), 1), 460),
+        column_config={
+            "variable": st.column_config.Column(tx("variable", "variable")),
+            "type": st.column_config.Column(tx("type", "tipo")),
+            "flag": st.column_config.Column(tx("flag", "alerta")),
+            "role": st.column_config.SelectboxColumn(tx("classification", "clasificación"), options=[role_label(k) for k in ROLE_KEYS],
+                                                     required=True),
+            "reason": st.column_config.SelectboxColumn(
+                tx("justification (optional)", "justificación (opcional)"), options=[reason_lab[r] for r in reasons],
+                help=tx("Why the variable is not used in the adjustment. Optional; it does not block the analysis.",
+                        "Por qué la variable no se utiliza en el ajuste. Opcional; no bloquea el análisis.")),
+            "note": st.column_config.TextColumn(tx("note (free text)", "nota (texto libre)")),
+        })
+    from_role = {role_label(k): k for k in ROLE_KEYS}
+    from_reason = {lab: r for r, lab in reason_lab.items()}
+    new_cov = [s for s in cv.covariates if s.name not in available]      # keep variables no longer classifiable (flagged by validation)
+    new_exc = [e for e in cv.excluded if e.name not in available]
+    old_cov = {s.name: s for s in cv.covariates}
+    for _, r in ed.iterrows():
+        v, role = r["variable"], from_role.get(r["role"], "unclassified")
+        reason = from_reason.get(r["reason"] or "", "")
+        note = r["note"] or ""
+        if role == "unclassified" and (reason or note):
+            role = "not_used"                   # a justification implies the decision not to adjust
+        if role == "adjust":
+            t = vt.get(v)
+            new_cov.append(old_cov.get(v) or CovariateSpec(name=v, type=t if t in COVARIATE_TYPES else "categorical", timing="unknown",
+                                                           description=c.data.descriptions.get(v, "")))
+        elif role == "not_used":
+            new_exc.append(ExcludedVariable(v, reason, note))
+    order = {v: i for i, v in enumerate(available)}
+    keep_order = lambda lst: sorted(lst, key=lambda x: order.get(x.name, -1))  # noqa: E731
+    new_cov, new_exc = keep_order(new_cov), keep_order(new_exc)
+    if ([(s.name) for s in new_cov], [(e.name, e.reason, e.note) for e in new_exc]) != \
+            ([s.name for s in cv.covariates], [(e.name, e.reason, e.note) for e in cv.excluded]):
+        cv.covariates, cv.excluded = new_cov, new_exc
+        _bump_classification()
         st.rerun()
+
+    pending = pending_classification()
+    m = st.columns(4)
+    metric(m[0], tx("Classified", "Clasificadas"), f"{len(available) - len(pending)} / {len(available)}")
+    metric(m[1], tx("Adjustment", "Ajuste"), str(len(cv.covariates)))
+    metric(m[2], tx("Not used", "No utilizadas"), str(len(cv.excluded)))
+    metric(m[3], tx("Not classified", "Sin clasificar"), str(len(pending)))
+    if pending:
+        st.warning(tx(f"{len(pending)} variables are not classified yet: {', '.join(pending)}. Classify every variable before "
+                      "continuing; the justification is optional.",
+                      f"Aún quedan {len(pending)} variables sin clasificar: {', '.join(pending)}. Clasifique todas las variables antes "
+                      "de continuar; la justificación es opcional."), icon=":material/rule:")
+        if st.button(tx(f"Classify the {len(pending)} remaining variables as “Do not use in the adjustment”",
+                        f"Clasificar las {len(pending)} variables restantes como «No utilizar en el ajuste»"), key="cls_rest"):
+            cv.excluded = keep_order(cv.excluded + [ExcludedVariable(v) for v in pending])
+            _bump_classification()
+            st.rerun()
+    else:
+        st.success(tx("All available variables are classified.", "Todas las variables disponibles están clasificadas."),
+                   icon=":material/check_circle:")
+
+    st.markdown(tx("#### 3. Causal diagram (DAG) of the declared classification",
+                   "#### 3. Diagrama causal (DAG) de la clasificación declarada"))
+    fig(F.dag_plot(tn, on, cv.names, [(e.name, e.reason) for e in cv.excluded], ss.lang))
+    st.caption(tx("The diagram represents your declared assumptions, not relationships estimated from the data. Variables justified as "
+                  "instrument, mediator, collider or post-treatment are drawn in red in their causal position; the remaining variables "
+                  "not used are drawn in grey. It is included in the report as a reproducible record of the adjustment decisions.",
+                  "El diagrama representa los supuestos declarados, no relaciones estimadas a partir de los datos. Las variables "
+                  "justificadas como instrumento, mediador, colisionadora o posterior al tratamiento se dibujan en rojo en su posición "
+                  "causal; el resto de las variables no utilizadas se dibuja en gris. Se incluye en el informe como registro "
+                  "reproducible de las decisiones de ajuste."))
+
+    new = cv.covariates
     if new:
-        st.markdown(tx("**Classification and timing** (edit if needed)", "**Clasificación y temporalidad** (edite si es necesario)"))
+        st.markdown(tx("#### 4. Adjustment covariates: type and timing (edit if needed)",
+                       "#### 4. Covariables de ajuste: tipo y temporalidad (edite si es necesario)"))
         tab = pd.DataFrame([{"name": c.name, "type": c.type, "timing": c.timing,
                              "reference_level": "" if c.reference_level is None else str(c.reference_level),
                              "ordinal_coding": c.ordinal_coding, "measurement_date_variable": c.measurement_date_variable or "",
                              "rationale": c.rationale, "description": c.description} for c in new])
-        ed = st.data_editor(tab, hide_index=True, width="stretch", key="cov_editor", disabled=["name"],
+        ed = st.data_editor(tab, hide_index=True, width="stretch", key=f"cov_editor_{ss.get('cls_ver', 0)}", disabled=["name"],
                             column_config={
                                 "name": st.column_config.Column(tx("name", "nombre")),
                                 "type": st.column_config.SelectboxColumn(tx("type", "tipo"), options=list(COVARIATE_TYPES), required=True),
@@ -810,7 +1011,14 @@ def page_ps():
     m[3].metric(tx("Converged", "Convergió"), tx("yes", "sí") if pm.converged else "no")
     st.dataframe(table(T.ps_model_table(pm)), hide_index=True, width="stretch")
     adj = core.adjustment
-    fig(F.ps_distribution(adj.data["ttf_ps"].to_numpy(), adj.treat, labels(), lang=ss.lang))
+    c1, c2 = st.columns(2)
+    with c1:
+        fig(F.ps_distribution(adj.data["ttf_ps"].to_numpy(), adj.treat, labels(), lang=ss.lang))
+    with c2:
+        fig(F.ps_overlap(adj.data["ttf_ps"].to_numpy(), adj.treat, labels(), lang=ss.lang))
+    st.caption(tx("Left: mirrored histograms. Right: kernel densities (overlap); wide overlap is compatible with positivity.",
+                  "Izquierda: histogramas especulares. Derecha: densidades kernel (solapamiento); un solapamiento amplio es compatible "
+                  "con la positividad."))
     st.dataframe(table(adj.ps_summary.round(3)), hide_index=True, width="stretch")
     show_issues("propensity_score")
 
@@ -905,6 +1113,8 @@ def page_diagnostics():
     st.dataframe(rep.checklist_frame(ss.lang), hide_index=True, width="stretch")
     adj = core.adjustment
     if adj is not None and not adj.balance.empty:
+        st.markdown(tx("#### Covariate balance and positivity", "#### Balance de covariables y positividad"))
+        guidance(BALANCE_GUIDANCE, ("Balance is not causal validation", "El balance no es una validación causal"))
         c1, c2 = st.columns([1, 1])
         with c1:
             fig(F.love_plot(adj.balance, cfg().thresholds.smd_threshold, lang=ss.lang, matched=cfg().weighting.method == "matching"))
@@ -918,9 +1128,13 @@ def page_diagnostics():
                       f"{pos['ess_treated']:.0f} / {pos['ess_comparator']:.0f}")
             st.metric(tx("Maximum weight", "Peso máximo"), f"{pos['max_weight']:.2f}")
         st.dataframe(table(T.balance_display(adj.balance)), hide_index=True, width="stretch")
-        fig(F.ps_distribution(adj.data["ttf_ps"].to_numpy(), adj.treat, labels(),
-                              adj.weights if cfg().weighting.method != "none" else None, lang=ss.lang,
-                              matched=cfg().weighting.method == "matching"))
+        w = adj.weights if cfg().weighting.method != "none" else None
+        psm = cfg().weighting.method == "matching"
+        c1, c2 = st.columns([2, 3])
+        with c1:
+            fig(F.ps_distribution(adj.data["ttf_ps"].to_numpy(), adj.treat, labels(), w, lang=ss.lang, matched=psm))
+        with c2:
+            fig(F.ps_overlap(adj.data["ttf_ps"].to_numpy(), adj.treat, labels(), w, lang=ss.lang, matched=psm))
     with st.expander(tx("All validation messages", "Todos los mensajes de validación")):
         st.dataframe(issues_frame(rep.issues, ss.lang), hide_index=True, width="stretch")
 
@@ -1014,9 +1228,63 @@ def page_survival():
                       "Interpretación: diferencia promedio del tiempo libre de evento dentro del horizonte τ."))
         st.dataframe(table(pd.DataFrame([r.to_dict() for r in sv.rmst]).round(3)), hide_index=True, width="stretch")
     st.dataframe(table(sv.events.round(3)), hide_index=True, width="stretch")
+    if core.adjustment is not None:
+        render_subgroups(core)
     if cfg().center.variable and core.adjustment is not None:
         render_centers(core)
     show_issues("survival", core)
+
+
+def render_subgroups(core):
+    """Kaplan-Meier curves by subgroups of a variable chosen by the user (descriptive)."""
+    from ttf.design.time_zero import reserved_variables
+    from ttf.outcome.centers import subgroup_curves, subgroup_labels
+
+    st.markdown(tx("### Kaplan-Meier curves by subgroup (descriptive)", "### Curvas de Kaplan-Meier por subgrupos (descriptivo)"))
+    s = cfg().survival
+    data = core.adjustment.data
+    vt = variable_types(ss.df, cfg().data.variable_types)
+    reserved = reserved_variables(cfg())
+    cand = [c for c in ss.df.columns if c in data and c not in reserved and vt.get(c) not in ("identifier", "text", "date")]
+    cand = sorted(cand, key=lambda c: (c not in cfg().covariates.names, list(ss.df.columns).index(c)))
+    opts, i = opt(cand, s.km_subgroup_variable)
+    c1, c2, c3 = st.columns([2, 2, 1])
+    var = c1.selectbox(tx("Subgroup variable", "Variable de subgrupos"), opts, index=i, format_func=fmt_none, key="km_sub_var",
+                       help=tx("For example sex, categorized age or any baseline variable.",
+                               "Por ejemplo sexo, edad categorizada o cualquier variable basal."))
+    s.km_subgroup_variable = var
+    if not var:
+        st.caption(tx("Choose a variable to draw the curves; the selection is added to the report.",
+                      "Elija una variable para dibujar las curvas; la selección se añade al informe."))
+        return
+    num = pd.to_numeric(data[var], errors="coerce")
+    if num.notna().sum() == data[var].notna().sum() and num.nunique() > 6:
+        cuts = c2.text_input(tx("Cut points (comma separated; empty = quantile groups)",
+                                "Puntos de corte (separados por comas; vacío = grupos por cuantiles)"),
+                             ", ".join(f"{x:g}" for x in s.km_subgroup_cutpoints), key="km_sub_cuts")
+        try:
+            s.km_subgroup_cutpoints = [float(x) for x in cuts.replace(";", ",").split(",") if x.strip()]
+        except ValueError:
+            st.error(tx("Cut points must be numeric.", "Los puntos de corte deben ser numéricos."))
+        if not s.km_subgroup_cutpoints:
+            s.km_subgroup_groups = int(c3.number_input(tx("Groups", "Grupos"), 2, 6, int(s.km_subgroup_groups), key="km_sub_groups"))
+    else:
+        s.km_subgroup_cutpoints = []
+    weighted = cfg().weighting.method != "none"
+    sg = subgroup_curves(data, cfg(), var, s.km_subgroup_cutpoints, s.km_subgroup_groups)
+    if sg is None:
+        return
+    ncol = min(3, len(sg.centers))
+    with (st.columns([ncol, 3 - ncol])[0] if ncol < 3 else st.container()):   # keep the panel size of the 3-column layout
+        fig(F.subgroup_km_plot(sg, var, weighted, cfg().outcome.time_unit, ss.lang, cfg().horizon.max_followup))
+    lab, order = subgroup_labels(data[var], s.km_subgroup_cutpoints, s.km_subgroup_groups)
+    n = pd.crosstab(lab, data["ttf_treat"].map({1: labels()[0], 0: labels()[1]})).reindex(order)
+    st.dataframe(n, width="stretch")
+    st.caption(tx("Descriptive analysis. Adjusted curves use the weights of the primary analysis; the propensity score is not "
+                  "re-estimated within subgroups, so balance within each subgroup is not guaranteed.",
+                  "Análisis descriptivo. Las curvas ajustadas usan los pesos del análisis principal; el propensity score no se "
+                  "reestima dentro de los subgrupos, por lo que el balance dentro de cada subgrupo no está garantizado.")
+               if weighted else tx("Descriptive, unadjusted analysis.", "Análisis descriptivo sin ajuste."))
 
 
 def render_centers(core):
@@ -1339,10 +1607,62 @@ def page_report():
         c[2].download_button(tx("Stata do-file", "Do-file de Stata"), scripts.stata_script(res.config), "ttf_analysis.do", width="stretch")
     except ImportError:
         st.caption(tx("Script export module not available in this build.", "El módulo de exportación de scripts no está disponible en esta versión."))
+    st.caption(tx("To save the report as PDF, open the HTML report in the browser and press “Save as PDF” (top right of the report).",
+                  "Para guardar el informe como PDF, ábralo en el navegador y pulse «Guardar como PDF» (arriba a la derecha del informe)."))
+    render_figure_export(res, r.language, list(figs))
     st.markdown(tx("#### Processing log", "#### Registro de procesamiento"))
     st.dataframe(localize_log(res.log.to_frame(ss.lang), ss.lang), hide_index=True, width="stretch")
     with st.expander(tx("Preview of the report", "Vista previa del informe")):
         st.components.v1.html(html_report, height=900, scrolling=True)
+
+
+FIGURE_LABELS = {
+    "flow": ("Participant flow diagram", "Diagrama de flujo"), "dag": ("Causal diagram (DAG)", "Diagrama causal (DAG)"),
+    "ps": ("Propensity score distribution", "Distribución del propensity score"),
+    "ps_overlap": ("Propensity score overlap", "Solapamiento del propensity score"),
+    "weights": ("Weight distribution", "Distribución de los pesos"), "love": ("Love plot (balance)", "Love plot (balance)"),
+    "km": ("Unweighted Kaplan-Meier curves", "Curvas de Kaplan-Meier sin ponderar"),
+    "km_weighted": ("Adjusted Kaplan-Meier curves", "Curvas de Kaplan-Meier ajustadas"),
+    "km_subgroup": ("Kaplan-Meier curves by subgroup", "Curvas de Kaplan-Meier por subgrupos"),
+    "schoenfeld": ("Schoenfeld residuals", "Residuos de Schoenfeld"), "loglog": ("Log(−log) plot", "Gráfico log(−log)"),
+    "forest": ("Sensitivity analyses (forest plot)", "Análisis de sensibilidad (forest plot)"),
+    "center_km": ("Kaplan-Meier by center", "Kaplan-Meier por centro"), "center_na": ("Nelson-Aalen by center", "Nelson-Aalen por centro"),
+    "center_forest": ("Hazard ratio by center", "Hazard ratio por centro"),
+    "spec_curve": ("Multiverse specification curve", "Curva de especificación del multiverso"),
+    "decision_influence": ("Multiverse decision influence", "Influencia de las decisiones del multiverso"),
+}
+FIGURE_FORMATS = {"png": "PNG", "pdf": tx("PDF (vector)", "PDF (vectorial)"), "svg": tx("SVG (vector)", "SVG (vectorial)"),
+                  "tiff": "TIFF (LZW)", "jpeg": "JPEG"}
+
+
+def render_figure_export(res, report_lang: str, available: list[str]):
+    """High-quality figures for manuscripts, with format and resolution selectors."""
+    import zipfile
+
+    from ttf.reporting.report import figure_set
+
+    st.markdown(tx("#### High-quality figures", "#### Figuras en alta calidad"))
+    c1, c2, c3 = st.columns([3, 1, 1])
+    names = multiselect(c1, tx("Figures", "Figuras"), available, default=available, key="fig_sel",
+                        format_func=lambda k: tx(*FIGURE_LABELS.get(k, (k, k))))
+    fmt = c2.selectbox(tx("Format", "Formato"), list(FIGURE_FORMATS), format_func=FIGURE_FORMATS.get, key="fig_fmt")
+    dpi = c3.selectbox("DPI", [150, 300, 600, 1200], index=1, key="fig_dpi",
+                       help=tx("Resolution of raster formats (PNG, TIFF, JPEG). Journals usually require 300 to 600 dpi.",
+                               "Resolución de los formatos de mapa de bits (PNG, TIFF, JPEG). Las revistas suelen exigir 300 a 600 dpi."))
+    key = (id(res), report_lang, fmt, dpi, tuple(names))
+    if st.button(tx("Prepare figures", "Preparar figuras"), disabled=not names, key="fig_prepare"):
+        with st.spinner(tx("Rendering figures", "Generando figuras")):
+            figs = figure_set(res, report_lang, fmt, dpi)
+            buf = io.BytesIO()
+            ext = "jpg" if fmt == "jpeg" else ("tif" if fmt == "tiff" else fmt)
+            with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+                for i, k in enumerate([n for n in names if n in figs], 1):
+                    z.writestr(f"ttf_fig{i:02d}_{k}.{ext}", figs[k])
+            ss.fig_zip = (key, buf.getvalue())
+    if ss.get("fig_zip") and ss.fig_zip[0] == key:
+        st.download_button(tx(f"Download {len(names)} figures ({fmt.upper()}, {dpi} dpi, ZIP)",
+                              f"Descargar {len(names)} figuras ({fmt.upper()}, {dpi} dpi, ZIP)"), ss.fig_zip[1],
+                           f"ttf_figures_{fmt}_{dpi}dpi.zip", "application/zip", key="fig_download")
 
 
 def page_dashboard():
@@ -1574,6 +1894,50 @@ PAGES = {
     "report": page_report, "dashboard": page_dashboard,
 }
 
-PAGES[ss.step]()
-st.divider()
-nav_buttons()
+def code_panel():
+    """Right-hand panel with the code of the current step, regenerated from the configuration on every change."""
+    from ttf.export.live import LANGUAGES as CODE_LANGUAGES, full_script, step_code
+
+    with st.container(key="code_panel"):
+        st.markdown(tx("#### ‹/› Live code", "#### ‹/› Código en vivo"))
+        lg = st.radio(tx("Language", "Lenguaje"), list(CODE_LANGUAGES), format_func=CODE_LANGUAGES.get, horizontal=True, key="code_lang",
+                      label_visibility="collapsed")
+        st.caption(tx(f"Code equivalent to “{dict(STEPS)[ss.step]}”, generated from the current configuration; it changes as you "
+                      "edit the analysis. The complete script reproduces the analysis from the CSV file.",
+                      f"Código equivalente a «{dict(STEPS)[ss.step]}», generado a partir de la configuración actual; cambia a medida "
+                      "que edita el análisis. El script completo reproduce el análisis desde el archivo CSV."))
+        hl = {"r": "r", "python": "python", "stata": None}[lg]
+        c = cfg()
+        if ss.step == "guide" or ss.df is None:
+            st.info(tx("Load data (Step 1) to see the code of each step.", "Cargue los datos (paso 1) para ver el código de cada paso."))
+            return
+        try:
+            code, full = step_code(c, ss.step, lg), full_script(c, lg)
+        except Exception as e:  # the configuration may be incomplete while the user edits it
+            st.caption(tx(f"The code will appear when the step is complete ({type(e).__name__}).",
+                          f"El código aparecerá cuando el paso esté completo ({type(e).__name__})."))
+            return
+        if code.count("\n") > 32:
+            with st.container(height=640, border=False):
+                st.code(code, language=hl, line_numbers=True, wrap_lines=True)
+        else:
+            st.code(code, language=hl, line_numbers=True, wrap_lines=True)
+        ext = {"r": "R", "stata": "do", "python": "py"}[lg]
+        with st.expander(tx("Complete script", "Script completo")):
+            st.code(full, language=hl)
+        st.download_button(tx("Download complete script", "Descargar script completo"), full, f"ttf_analysis.{ext}", width="stretch",
+                           key="code_download")
+
+
+if ss.get("show_code"):
+    main_col, code_col = st.columns([3, 2], gap="medium")
+    with main_col:
+        PAGES[ss.step]()
+        st.divider()
+        nav_buttons()
+    with code_col:
+        code_panel()
+else:
+    PAGES[ss.step]()
+    st.divider()
+    nav_buttons()

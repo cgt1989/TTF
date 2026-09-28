@@ -42,3 +42,31 @@ def test_every_step_renders(app, lang, guide_title):
         at.sidebar.radio(key="nav").set_value(step).run()
         assert not at.exception, (step, [e.value for e in at.exception])
         assert at.session_state["nav"] == step
+
+
+def test_code_panel_follows_steps(app):
+    at = app
+    at.sidebar.radio(key="nav").set_value("data").run()
+    at.button(key="load_demo").click().run()
+    at.toggle(key="show_code").set_value(True).run()
+    for step, fragment in (("population", "Eligibility criteria"), ("covariates", "Propensity score"), ("weighting", "Weights")):
+        at.sidebar.radio(key="nav").set_value(step).run()
+        assert not at.exception, [e.value for e in at.exception]
+        assert any(fragment in c.value for c in at.code), step
+    at.radio(key="code_lang").set_value("python").run()
+    assert any("CONFIG['weighting']" in c.value for c in at.code)
+
+
+def test_covariate_classification_gates_next_step(app):
+    at = app
+    at.sidebar.radio(key="nav").set_value("data").run()
+    at.button(key="load_demo").click().run()
+    at.sidebar.radio(key="nav").set_value("covariates").run()
+    assert not at.button(key="next_step").disabled
+    at.session_state["cfg"].covariates.excluded = at.session_state["cfg"].covariates.excluded[:1]
+    at.session_state["cls_ver"] = 99
+    at.run()
+    assert at.button(key="next_step").disabled
+    at.button(key="cls_rest").click().run()
+    assert not at.exception
+    assert not at.button(key="next_step").disabled
