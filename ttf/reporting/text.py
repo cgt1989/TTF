@@ -72,7 +72,7 @@ def p_text(p) -> str:
 
 
 def _ttf_version(sw: dict) -> str:
-    """TTF version as cited in the methods, e.g. 'v0.3.3 (September Release)'."""
+    """TTF version as cited in the methods, e.g. 'v1.0.0 (September Release)'."""
     v = f"v{sw.get('ttf')}"
     return f"{v} ({sw['ttf_release']})" if sw.get("ttf_release") else v
 
@@ -322,6 +322,23 @@ def methods(res, lang: str, cite: Citer) -> list[tuple[str, list[str]]]:
                 "Covariates were selected on substantive knowledge about confounding and not on statistical significance. " + miss_txt)]
     else:
         p = [_t(lang, "No se incluyeron covariables de ajuste.", "No adjustment covariates were included.")]
+    exc = cfg.covariates.excluded
+    if exc:
+        from ttf.i18n import reason_label
+
+        counts: dict[str, int] = {}
+        for e in exc:
+            counts[e.reason] = counts.get(e.reason, 0) + 1
+        low = lambda t: t[:1].lower() + t[1:]  # noqa: E731
+        why = "; ".join(f"{low(reason_label(k, lang))} (n = {v})" for k, v in counts.items())
+        p.append(_t(lang,
+                    f"Cada variable disponible en la base de datos se clasificó explícitamente según un diagrama acíclico dirigido (DAG) "
+                    f"declarado por el equipo investigador {cite('vanderweele2019', 'tennant2021')}. Además de las {len(covs)} covariables de ajuste, {len(exc)} variables se "
+                    f"clasificaron como no utilizadas en el ajuste: {why}. El tratamiento y el desenlace no formaron parte del modelo del "
+                    "propensity score.",
+                    f"Every variable available in the data set was explicitly classified according to a directed acyclic graph (DAG) "
+                    f"declared by the investigators {cite('vanderweele2019', 'tennant2021')}. Besides the {len(covs)} adjustment covariates, {len(exc)} variables were classified "
+                    f"as not used in the adjustment: {why}. Treatment and outcome were not part of the propensity score model."))
     sections.append((_t(lang, "Covariables basales y propensity score", "Baseline covariates and propensity score"), p))
     # Weighting
     wc = cfg.weighting

@@ -17,7 +17,7 @@ from ttf.i18n import join, loc, localize_frame, tr
 from ttf.adjustment.propensity import level_series
 from ttf.config import StudyConfig
 from ttf.design.cohort import CENTER, EVENT, TIME, TREAT, Cohort
-from ttf.design.time_zero import check_covariate_timing
+from ttf.design.time_zero import check_covariate_timing, unclassified_variables
 
 #: The fifteen checks of the specification and the issue codes that feed each one.
 CHECKS: list[tuple[int, str, tuple[str, ...]]] = [
@@ -77,6 +77,25 @@ def cohort_checks(cohort: Cohort, config: StudyConfig) -> list[Issue]:
         return issues
     a = df[TREAT]
     issues.extend(check_covariate_timing(df, config, df.get("ttf_t0"), cohort.var_types))
+    pending = unclassified_variables(df.columns, config, cohort.var_types)
+    if pending:
+        issues.append(Issue(WARNING, "COV_UNCLASSIFIED", "covariates",
+                            tr(f"{len(pending)} available variables were not classified as adjustment covariate or 'not used in the "
+                               f"adjustment': {', '.join(map(str, pending))}.",
+                               f"{len(pending)} variables disponibles no se clasificaron como covariable de ajuste ni como 'no usar en el "
+                               f"ajuste': {', '.join(map(str, pending))}."),
+                            recommendation=tr("Classify every available variable so that the adjustment set is an explicit causal "
+                                              "decision (Step 6).",
+                                              "Clasifique todas las variables disponibles para que el conjunto de ajuste sea una decisión "
+                                              "causal explícita (paso 6)."),
+                            n_affected=len(pending)))
+    both = sorted(set(config.covariates.names) & set(config.covariates.excluded_names))
+    if both:
+        issues.append(Issue(WARNING, "COV_CONFLICTING_CLASSIFICATION", "covariates",
+                            tr(f"Variables classified both for and against adjustment: {', '.join(both)}.",
+                               f"Variables clasificadas a la vez para el ajuste y como 'no usar': {', '.join(both)}."),
+                            recommendation=tr("Keep a single classification for each variable.",
+                                              "Mantenga una sola clasificación para cada variable.")))
     for cov in config.covariates.covariates:
         if cov.name not in df:
             continue

@@ -55,7 +55,9 @@ figcaption{font-size:.84rem;color:var(--ink2);margin-top:4px}
 .note{background:var(--soft);border-left:3px solid var(--accent);padding:8px 12px;border-radius:4px;font-size:.88rem}
 pre{background:var(--soft);padding:10px;border-radius:6px;overflow-x:auto;font-size:.75rem}
 ol.refs li{font-size:.86rem;margin-bottom:4px}
-@media print{main{max-width:none}h2{page-break-after:avoid}figure,table{page-break-inside:avoid}}
+.print{margin-left:auto;flex:none;border:1px solid var(--accent);background:#fff;color:var(--accent);border-radius:6px;padding:6px 12px;
+font:600 .85rem inherit;cursor:pointer} .print:hover{background:var(--accent);color:#fff}
+@media print{main{max-width:none}h2{page-break-after:avoid}figure,table{page-break-inside:avoid}.print{display:none}}
 """
 
 TEMPLATE = """<!doctype html>
@@ -65,7 +67,8 @@ TEMPLATE = """<!doctype html>
 <header>{{ icon }}<div><h1>{{ title }}</h1>
 <div class="meta">Target Trial Facilitator (TTF) {{ meta.app_version_label or ('v' ~ meta.app_version) }} · {{ L.generated }} {{ meta.analysis_datetime }} ·
 {{ L.data }}: {{ config.data.filename }} (SHA-256 {{ (config.data.sha256 or '')[:16] }})</div>
-{% if config.report.investigators %}<div class="meta">{{ config.report.investigators }}</div>{% endif %}</div></header>
+{% if config.report.investigators %}<div class="meta">{{ config.report.investigators }}</div>{% endif %}</div>
+<button class="print" type="button" onclick="window.print()" title="{{ L.print_hint }}">{{ L.print }}</button></header>
 
 <div class="note">{{ L.disclaimer }}</div>
 
@@ -113,7 +116,7 @@ TEMPLATE = """<!doctype html>
 """
 
 LABELS = {
-    "es": dict(generated="generado el", data="datos", dashboard="Resumen de resultados", validation="Validación del análisis",
+    "es": dict(print="Guardar como PDF", print_hint="Use «Guardar como PDF» como destino en el cuadro de impresión.", generated="generado el", data="datos", dashboard="Resumen de resultados", validation="Validación del análisis",
                validation_text="Comprobaciones automáticas realizadas antes de ejecutar el análisis final. Los problemas críticos impiden el análisis; "
                                "las advertencias se muestran y se consideran en la interpretación.",
                protocol="Especificación y emulación del ensayo objetivo", methods="Métodos", results="Resultados",
@@ -126,7 +129,7 @@ LABELS = {
                log="Registro de procesamiento de datos", software="Software y metadatos", config="Configuración completa del análisis (JSON)",
                disclaimer="Este informe se generó automáticamente a partir de decisiones registradas por el equipo investigador. Describe los "
                           "resultados de forma prudente y no sustituye el juicio epidemiológico ni la revisión crítica del análisis."),
-    "en": dict(generated="generated on", data="data", dashboard="Results summary", validation="Analysis validation",
+    "en": dict(print="Save as PDF", print_hint="Choose “Save as PDF” as the destination in the print dialog.", generated="generated on", data="data", dashboard="Results summary", validation="Analysis validation",
                validation_text="Automatic checks run before the final analysis. Critical problems block the analysis; warnings are displayed and "
                                "considered in the interpretation.",
                protocol="Target trial specification and emulation", methods="Methods", results="Results",
@@ -216,10 +219,28 @@ def labels_of(cfg) -> tuple[str, str]:
     return (t.treated_label or str(t.treated_level)), (t.comparator_label or str(t.comparator_level))
 
 
-def figure_set(res, lang: Optional[str] = None) -> dict[str, bytes]:
-    """All figures as PNG bytes (shared by the UI and the report)."""
+def dag_names(cfg) -> tuple[str, str]:
+    """Names of the treatment and outcome nodes of the covariate DAG."""
+    o = cfg.outcome
+    return (cfg.treatment.variable or "A"), (o.name or o.event_indicator_variable or o.variable or "Y")
+
+
+def subgroup_result(res):
+    """Kaplan-Meier curves by the subgroup variable chosen in the survival step, if any."""
+    sv = res.config.survival
+    adj = res.core.adjustment
+    if not sv.km_subgroup_variable or adj is None or res.core.survival is None:
+        return None
+    from ttf.outcome.centers import subgroup_curves
+
+    return subgroup_curves(adj.data, res.config, sv.km_subgroup_variable, sv.km_subgroup_cutpoints, sv.km_subgroup_groups)
+
+
+def figure_set(res, lang: Optional[str] = None, fmt: str = "png", dpi: int = 160) -> dict[str, bytes]:
+    """All figures as bytes in ``fmt`` at ``dpi`` (shared by the UI, the figure export and the report)."""
     cfg = res.config
     lang = lang or cfg.report.language or "en"
+    png = lambda fig: F.to_bytes(fig, fmt, dpi)  # noqa: E731
     core = res.core
     lt, lc = labels_of(cfg)
     out: dict[str, bytes] = {}
@@ -227,45 +248,53 @@ def figure_set(res, lang: Optional[str] = None) -> dict[str, bytes]:
     adj = core.adjustment
     data = adj.data if adj is not None else core.cohort.data
     a = data["ttf_treat"].to_numpy()
-    out["flow"] = F.to_png(F.flow_diagram(flow, core.cohort.n_initial, int((a == 1).sum()), int((a == 0).sum()), (lt, lc), lang))
+    out["flow"] = png(F.flow_diagram(flow, core.cohort.n_initial, int((a == 1).sum()), int((a == 0).sum()), (lt, lc), lang))
+    cv = cfg.covariates
+    if cv.covariates or cv.excluded:
+        out["dag"] = png(F.dag_plot(*dag_names(cfg), cv.names, [(e.name, e.reason) for e in cv.excluded], lang))
     if adj is not None and adj.ps_model is not None:
         w = adj.weights if cfg.weighting.method != "none" else None
         matched = cfg.weighting.method == "matching"
-        out["ps"] = F.to_png(F.ps_distribution(data["ttf_ps"].to_numpy(), a, (lt, lc), w, lang, matched=matched))
+        out["ps"] = png(F.ps_distribution(data["ttf_ps"].to_numpy(), a, (lt, lc), w, lang, matched=matched))
+        out["ps_overlap"] = png(F.ps_overlap(data["ttf_ps"].to_numpy(), a, (lt, lc), w, lang, matched=matched))
         if cfg.weighting.method != "none" and not (matched and not cfg.weighting.matching_replacement):
-            out["weights"] = F.to_png(F.weight_distribution(adj.weights, a, (lt, lc), lang))
+            out["weights"] = png(F.weight_distribution(adj.weights, a, (lt, lc), lang))
         if not adj.balance.empty:
-            out["love"] = F.to_png(F.love_plot(adj.balance, cfg.thresholds.smd_threshold, lang, matched=matched))
+            out["love"] = png(F.love_plot(adj.balance, cfg.thresholds.smd_threshold, lang, matched=matched))
     s = core.survival
     if s is not None:
         unit = cfg.outcome.time_unit
         xmax = cfg.horizon.max_followup
         pts = cfg.horizon.time_points or sorted(s.survival_at["time"].unique().tolist())
         risk_u = _risk_table(s.km, pts)
-        out["km"] = F.to_png(F.km_plot(s.km, unit, None, risk_u, pts, xmax, lang=lang))
+        out["km"] = png(F.km_plot(s.km, unit, None, risk_u, pts, xmax, lang=lang))
         if s.km_weighted:
             psm = cfg.weighting.method == "matching"
             risk_w = _risk_table(s.km_weighted, pts) if psm else risk_u
-            out["km_weighted"] = F.to_png(F.km_plot(s.km_weighted, unit, None, risk_w, pts, xmax, weighted=True, lang=lang, matched=psm))
+            out["km_weighted"] = png(F.km_plot(s.km_weighted, unit, None, risk_w, pts, xmax, weighted=True, lang=lang, matched=psm))
         if s.ph is not None:
-            out["schoenfeld"] = F.to_png(F.schoenfeld_plot(s.ph, float(s.cox.coef[0]), lang=lang))
-            out["loglog"] = F.to_png(F.loglog_plot(s.km_weighted or s.km, unit, lang))
+            out["schoenfeld"] = png(F.schoenfeld_plot(s.ph, float(s.cox.coef[0]), lang=lang))
+            out["loglog"] = png(F.loglog_plot(s.km_weighted or s.km, unit, lang))
+        sg = subgroup_result(res)
+        if sg is not None:
+            out["km_subgroup"] = png(F.subgroup_km_plot(sg, cfg.survival.km_subgroup_variable,
+                                                        cfg.weighting.method != "none", unit, lang, xmax))
     if res.sensitivity is not None and "HR" in res.sensitivity and res.sensitivity["HR"].notna().sum() > 1:
-        out["forest"] = F.to_png(F.forest_plot(res.sensitivity, lang=lang))
+        out["forest"] = png(F.forest_plot(res.sensitivity, lang=lang))
     cc = getattr(res, "center_curves", None)
     if cc is not None:
         weighted = cfg.weighting.method != "none"
         xmax = cfg.horizon.max_followup
-        out["center_km"] = F.to_png(F.center_curves_plot(cc, "km", weighted, cfg.outcome.time_unit, lang, xmax))
-        out["center_na"] = F.to_png(F.center_curves_plot(cc, "na", weighted, cfg.outcome.time_unit, lang, xmax))
+        out["center_km"] = png(F.center_curves_plot(cc, "km", weighted, cfg.outcome.time_unit, lang, xmax))
+        out["center_na"] = png(F.center_curves_plot(cc, "na", weighted, cfg.outcome.time_unit, lang, xmax))
     ce = getattr(res, "center_effects", None)
     if ce is not None and ce.n_estimable >= 1:
-        out["center_forest"] = F.to_png(F.center_forest(ce, lang))
+        out["center_forest"] = png(F.center_forest(ce, lang))
     mv = getattr(res, "multiverse", None)
     if mv is not None and mv.summary.get("n_estimable"):
-        out["spec_curve"] = F.to_png(F.specification_curve(mv, lang))
+        out["spec_curve"] = png(F.specification_curve(mv, lang))
         if len(mv.influence):
-            out["decision_influence"] = F.to_png(F.decision_influence_plot(mv.influence, lang))
+            out["decision_influence"] = png(F.decision_influence_plot(mv.influence, lang))
     return out
 
 
@@ -349,6 +378,27 @@ def build_report(res, lang: Optional[str] = None, figures: Optional[dict[str, by
                "Weighted values refer to the pseudo-population created by the weights. SMD: standardized mean difference.")))
     add("Datos faltantes por estrategia" if es else "Missing data by strategy",
         table=_table(T.missing_table(core.cohort.data, cfg, (lt, lc)), lang))
+    cv = cfg.covariates
+    if cv.covariates or cv.excluded:
+        from ttf.i18n import reason_label
+
+        rows = [{("Variable"): c.name, ("Rol" if es else "Role"): "Ajuste (propensity score)" if es else "Adjustment (propensity score)",
+                 ("Justificación" if es else "Justification"): "", ("Nota" if es else "Note"): ""} for c in cv.covariates]
+        rows += [{"Variable": e.name, ("Rol" if es else "Role"): "No utilizada en el ajuste" if es else "Not used in the adjustment",
+                  ("Justificación" if es else "Justification"): reason_label(e.reason, lang), ("Nota" if es else "Note"): e.note}
+                 for e in cv.excluded]
+        tn, on = dag_names(cfg)
+        add("Clasificación causal de las variables (DAG declarado)" if es else "Causal classification of variables (declared DAG)", "dag",
+            (f"Tratamiento ({tn}) y desenlace ({on}) excluidos del propensity score. Verde: variables de ajuste; rojo: variables que no "
+             "deben ajustarse (instrumentos, mediadores, colisionadores, variables posteriores al tratamiento); gris: otras variables no "
+             "utilizadas." if es else
+             f"Treatment ({tn}) and outcome ({on}) excluded from the propensity score. Green: adjustment variables; red: variables that "
+             "should not be adjusted for (instruments, mediators, colliders, post-treatment variables); grey: other variables not used."),
+            _table(pd.DataFrame(rows), lang),
+            text=("El diagrama representa los supuestos causales declarados por el equipo investigador al clasificar cada variable; no se "
+                  "estimó a partir de los datos y constituye un registro reproducible de las decisiones de ajuste." if es else
+                  "The diagram represents the causal assumptions declared by the investigators when classifying each variable; it was not "
+                  "estimated from the data and serves as a reproducible record of the adjustment decisions."))
     if adj is not None and adj.ps_model is not None:
         pm = adj.ps_model
         add("Modelo del propensity score" if es else "Propensity score model",
@@ -365,6 +415,11 @@ def build_report(res, lang: Optional[str] = None, figures: Optional[dict[str, by
              ("Histogramas especulares por estrategia; la línea negra muestra la pseudopoblación ponderada." if es else
               "Mirrored histograms by strategy; the black line shows the weighted pseudo-population.")),
             _table(adj.ps_summary.round(4), lang))
+        add("Solapamiento del propensity score" if es else "Propensity score overlap", "ps_overlap",
+            ("Densidades kernel del propensity score por estrategia antes y después del ajuste. Un solapamiento amplio es compatible con "
+             "el supuesto de positividad; zonas sin solapamiento indican participantes sin comparadores similares." if es else
+             "Kernel densities of the propensity score by strategy before and after adjustment. Wide overlap is compatible with the "
+             "positivity assumption; regions without overlap indicate participants without similar comparators."))
         if adj.matching is not None:
             mt = adj.matching
             rows = [(("Tratados emparejados" if es else "Matched treated"), f"{mt.n_treated_matched} / {mt.n_treated}"),
@@ -397,7 +452,11 @@ def build_report(res, lang: Optional[str] = None, figures: Optional[dict[str, by
             add("Balance de covariables" if es else "Covariate balance", "love",
                 (f"Love plot: SMD sin ajustar (círculos vacíos) y ponderadas (círculos llenos); líneas de referencia en ±{cfg.thresholds.smd_threshold:g}." if es else
                  f"Love plot: unadjusted (open circles) and weighted (filled circles) SMD; reference lines at ±{cfg.thresholds.smd_threshold:g}."),
-                _table(T.balance_display(adj.balance), lang))
+                _table(T.balance_display(adj.balance), lang),
+                text=("El balance estadístico no demuestra que el conjunto de ajuste sea causalmente correcto: indica que las covariables "
+                      "seleccionadas tienen distribuciones más comparables entre estrategias, pero no valida la especificación causal." if es else
+                      "Statistical balance does not show that the adjustment set is causally correct: it indicates that the selected "
+                      "covariates have more comparable distributions between strategies, but it does not validate the causal specification."))
     if s is not None:
         add("Mecanismos de fin de seguimiento" if es else "End of follow-up mechanisms",
             table=_table(censoring_table(data["ttf_time"], data["ttf_event"], data["ttf_end_reason"], data["ttf_treat"], (lt, lc)), lang))
@@ -415,6 +474,14 @@ def build_report(res, lang: Optional[str] = None, figures: Optional[dict[str, by
                 add("Curvas de Kaplan-Meier ponderadas" if es else "Weighted Kaplan-Meier curves", "km_weighted",
                     "Curvas en la pseudopoblación ponderada; IC 95% con varianza robusta. El número en riesgo mostrado es el observado (sin ponderar)." if es else
                     "Curves in the weighted pseudo-population; 95% CI with robust variance. The number at risk shown is observed (unweighted).")
+        if "km_subgroup" in b64:
+            v = cfg.survival.km_subgroup_variable
+            add(f"Curvas de Kaplan-Meier por subgrupos de {v}" if es else f"Kaplan-Meier curves by subgroups of {v}", "km_subgroup",
+                ("Análisis descriptivo. Las curvas ajustadas usan los pesos del análisis principal; el propensity score no se reestimó "
+                 "dentro de cada subgrupo, por lo que el balance dentro de los subgrupos no está garantizado." if es else
+                 "Descriptive analysis. Adjusted curves use the weights of the primary analysis; the propensity score was not re-estimated "
+                 "within each subgroup, so balance within subgroups is not guaranteed.")
+                if cfg.weighting.method != "none" else ("Análisis descriptivo sin ajuste." if es else "Descriptive, unadjusted analysis."))
         add("Probabilidades de supervivencia" if es else "Survival probabilities", table=_table(T.survival_display(s.survival_at), lang))
         ev = s.events.copy()
         add("Eventos, tasas y medianas" if es else "Events, rates and medians", table=_table(ev.round(3), lang))

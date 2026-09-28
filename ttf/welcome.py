@@ -30,12 +30,12 @@ TEXTS = {
         "features": (
             ("Diseño", "Población elegible, tiempo cero, estrategias de tratamiento y desenlace definidos de forma explícita, "
                        "con detección de tiempo inmortal."),
-            ("Ajuste", "Propensity score, IPTW, IPTW estabilizada, ponderación por solapamiento y pesos ATT, con balance "
-                       "por SMD y diagnóstico de positividad."),
+            ("Ajuste", "Clasificación causal de covariables con DAG, propensity score, IPTW, emparejamiento (PSM) y "
+                       "ponderación por solapamiento, con balance por SMD y diagnóstico de positividad."),
             ("Supervivencia", "Kaplan-Meier ponderado, Cox con varianza robusta, residuos de Schoenfeld y RMST."),
             ("Validación", "Quince comprobaciones automáticas que detienen el análisis ante problemas críticos."),
             ("Informe", "Métodos, resultados e interpretación prudente, con la lista de chequeo TARGET."),
-            ("Exportación", "Scripts reproducibles en Python, R y Stata."),
+            ("Exportación", "Scripts reproducibles en Python, R y Stata, código en vivo y figuras en alta calidad."),
         ),
         "dont_show": "No volver a mostrar",
         "enter": "Entrar  →",
@@ -49,12 +49,12 @@ TEXTS = {
         "features": (
             ("Design", "Eligible population, time zero, treatment strategies and outcome defined explicitly, "
                        "with detection of immortal time."),
-            ("Adjustment", "Propensity score, IPTW, stabilized IPTW, overlap weighting and ATT weights, with SMD balance "
-                           "and positivity diagnostics."),
+            ("Adjustment", "Causal classification of covariates with a DAG, propensity score, IPTW, matching (PSM) and "
+                           "overlap weighting, with SMD balance and positivity diagnostics."),
             ("Survival", "Weighted Kaplan-Meier, Cox model with robust variance, Schoenfeld residuals and RMST."),
             ("Validation", "Fifteen automatic checks that stop the analysis when critical problems are found."),
             ("Report", "Methods, results and cautious interpretation, with the TARGET checklist."),
-            ("Export", "Reproducible scripts in Python, R and Stata."),
+            ("Export", "Reproducible scripts in Python, R and Stata, live code and high-quality figures."),
         ),
         "dont_show": "Do not show again",
         "enter": "Enter  →",

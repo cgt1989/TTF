@@ -14,6 +14,7 @@
 | Validation engine | `ttf/validation.py` | problemas de todas las capas | lista de 15 comprobaciones, bloqueo ante problemas críticos |
 | Reporting engine | `ttf/reporting` | `AnalysisResult` | tablas, figuras, texto, lista TARGET, informe HTML |
 | Export | `ttf/export/scripts.py` | `StudyConfig` | scripts Python, R y Stata |
+| Código en vivo | `ttf/export/live.py` | `StudyConfig`, paso actual | secciones de los scripts equivalentes a cada paso |
 
 Ninguna capa lee el estado de la interfaz. Cada función de análisis recibe la sección pertinente de `StudyConfig` y devuelve objetos estructurados que conservan estimaciones, errores estándar, IC 95%, valores p, diagnósticos, tablas y metadatos.
 

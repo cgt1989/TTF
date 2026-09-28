@@ -138,6 +138,23 @@ _ROLE_ES = {"treatment": "el tratamiento", "treatment start date": "la fecha de 
             "identifier": "el identificador"}
 
 
+def classifiable_variables(columns, config: StudyConfig, var_types: Optional[dict] = None) -> list[str]:
+    """Variables of the data set that must be classified as adjustment covariate or 'not used in the adjustment'.
+
+    Variables that define the design (treatment, outcome, dates, identifier, censoring) are excluded, as are
+    derived ``ttf_`` columns and free-text variables.
+    """
+    reserved = reserved_variables(config)
+    var_types = var_types or {}
+    return [c for c in columns if not str(c).startswith("ttf_") and c not in reserved
+            and var_types.get(c) not in ("identifier", "text")]
+
+
+def unclassified_variables(columns, config: StudyConfig, var_types: Optional[dict] = None) -> list[str]:
+    done = set(config.covariates.names) | set(config.covariates.excluded_names)
+    return [c for c in classifiable_variables(columns, config, var_types) if c not in done]
+
+
 def reserved_variables(config: StudyConfig) -> dict[str, str]:
     """Variables that define treatment, outcome, time zero or censoring and must never be covariates."""
     out: dict[str, str] = {}
