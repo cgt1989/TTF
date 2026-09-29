@@ -1,0 +1,870 @@
+{
+  "app_version": "1.0.1",
+  "created_at": "",
+  "title": "First-line afatinib versus platinum-based chemotherapy in EGFR-mutated advanced NSCLC (simulated data)",
+  "data": {
+    "filename": "demo_nsclc.csv",
+    "sha256": "c791a58ae8511c71d25fda3a56d738a894f5a92621aa5c07013cdd69076a03d5",
+    "n_rows": 0,
+    "n_columns": 0,
+    "sheet": null,
+    "id_variable": "patient_id",
+    "variable_types": {},
+    "date_formats": {
+      "diagnosis_date": "%Y-%m-%d",
+      "treatment_start_date": "%Y-%m-%d",
+      "death_date": "%Y-%m-%d",
+      "last_followup_date": "%Y-%m-%d",
+      "lost_to_followup_date": "%Y-%m-%d"
+    },
+    "descriptions": {}
+  },
+  "population": {
+    "criteria": [
+      {
+        "variable": "age",
+        "operator": ">=",
+        "value": 18,
+        "kind": "inclusion",
+        "label": "Age ≥ 18 years"
+      },
+      {
+        "variable": "ecog",
+        "operator": "<=",
+        "value": 2,
+        "kind": "inclusion",
+        "label": "ECOG performance status ≤ 2"
+      },
+      {
+        "variable": "egfr_status",
+        "operator": "==",
+        "value": "positive",
+        "kind": "inclusion",
+        "label": "EGFR mutation positive"
+      },
+      {
+        "variable": "prior_systemic_treatment",
+        "operator": "==",
+        "value": "Yes",
+        "kind": "exclusion",
+        "label": "Prior systemic treatment"
+      }
+    ],
+    "description": "Adults with EGFR-mutated advanced NSCLC starting first-line systemic treatment"
+  },
+  "time_zero": {
+    "definition": "treatment_start",
+    "date_variable": "treatment_start_date",
+    "description": "Date of initiation of first-line treatment",
+    "common_to_all_strategies": true
+  },
+  "treatment": {
+    "variable": "treatment",
+    "treated_level": "Afatinib",
+    "comparator_level": "Chemotherapy",
+    "treated_label": "Afatinib",
+    "comparator_label": "Chemotherapy",
+    "start_date_variable": "treatment_start_date",
+    "grace_period_days": 0.0,
+    "description": "Initiation of first-line afatinib",
+    "comparator_description": "Initiation of first-line platinum-based chemotherapy"
+  },
+  "outcome": {
+    "type": "time_to_event",
+    "name": "Overall survival",
+    "description": "Death from any cause",
+    "input_mode": "dates",
+    "event_date_variable": "death_date",
+    "event_indicator_variable": "death",
+    "event_indicator_value": 1,
+    "time_variable": null,
+    "time_variable_unit": "months",
+    "variable": null,
+    "binary_event_value": 1,
+    "time_unit": "months",
+    "negative_time_handling": "block"
+  },
+  "censoring": {
+    "last_followup_variable": "last_followup_date",
+    "loss_to_followup_variable": "lost_to_followup_date",
+    "administrative_end_date": "2023-12-31",
+    "other_rules": []
+  },
+  "horizon": {
+    "max_followup": 60,
+    "rmst_tau": [
+      24,
+      36
+    ],
+    "primary_tau": 24,
+    "time_points": [
+      6,
+      12,
+      24,
+      36,
+      48,
+      60
+    ]
+  },
+  "covariates": {
+    "covariates": [
+      {
+        "name": "age",
+        "type": "continuous",
+        "timing": "baseline",
+        "reference_level": null,
+        "ordinal_coding": "categorical",
+        "measurement_date_variable": null,
+        "description": "Age at treatment initiation (years)",
+        "rationale": ""
+      },
+      {
+        "name": "sex",
+        "type": "binary",
+        "timing": "baseline",
+        "reference_level": "Male",
+        "ordinal_coding": "categorical",
+        "measurement_date_variable": null,
+        "description": "",
+        "rationale": ""
+      },
+      {
+        "name": "ecog",
+        "type": "ordinal",
+        "timing": "baseline",
+        "reference_level": 0,
+        "ordinal_coding": "categorical",
+        "measurement_date_variable": null,
+        "description": "ECOG performance status at baseline",
+        "rationale": ""
+      },
+      {
+        "name": "stage",
+        "type": "categorical",
+        "timing": "baseline",
+        "reference_level": "IIIB",
+        "ordinal_coding": "categorical",
+        "measurement_date_variable": null,
+        "description": "",
+        "rationale": ""
+      },
+      {
+        "name": "egfr_mutation",
+        "type": "categorical",
+        "timing": "baseline",
+        "reference_level": "del19",
+        "ordinal_coding": "categorical",
+        "measurement_date_variable": null,
+        "description": "",
+        "rationale": ""
+      },
+      {
+        "name": "brain_metastases",
+        "type": "binary",
+        "timing": "baseline",
+        "reference_level": "No",
+        "ordinal_coding": "categorical",
+        "measurement_date_variable": null,
+        "description": "",
+        "rationale": ""
+      },
+      {
+        "name": "smoking",
+        "type": "categorical",
+        "timing": "baseline",
+        "reference_level": "Never",
+        "ordinal_coding": "categorical",
+        "measurement_date_variable": null,
+        "description": "",
+        "rationale": ""
+      },
+      {
+        "name": "comorbidity_index",
+        "type": "continuous",
+        "timing": "baseline",
+        "reference_level": null,
+        "ordinal_coding": "categorical",
+        "measurement_date_variable": null,
+        "description": "",
+        "rationale": ""
+      },
+      {
+        "name": "center",
+        "type": "categorical",
+        "timing": "baseline",
+        "reference_level": "H01",
+        "ordinal_coding": "categorical",
+        "measurement_date_variable": null,
+        "description": "",
+        "rationale": ""
+      }
+    ],
+    "excluded": [
+      {
+        "name": "egfr_status",
+        "reason": "other",
+        "note": "Eligibility criterion: constant (all positive) in the eligible population"
+      },
+      {
+        "name": "prior_systemic_treatment",
+        "reason": "other",
+        "note": "Exclusion criterion: constant in the eligible population"
+      },
+      {
+        "name": "diagnosis_date",
+        "reason": "redundant",
+        "note": "Calendar date; disease stage and ECOG capture baseline severity"
+      },
+      {
+        "name": "response_3m",
+        "reason": "post_treatment",
+        "note": "Measured 3 months after treatment initiation"
+      }
+    ]
+  },
+  "propensity_score": {
+    "method": "logistic",
+    "missing_data": "complete_case",
+    "max_iter": 100
+  },
+  "weighting": {
+    "method": "stabilized_iptw",
+    "estimand": "ATE",
+    "truncation": "none",
+    "truncation_lower": null,
+    "truncation_upper": null,
+    "ps_trimming": "none",
+    "ps_trim_lower": null,
+    "ps_trim_upper": null,
+    "matching_ratio": 1,
+    "matching_caliper": 0.2,
+    "matching_replacement": false,
+    "matching_order": "largest"
+  },
+  "survival": {
+    "ties": "efron",
+    "variance": "robust",
+    "n_bootstrap": 200,
+    "bootstrap_seed": 20240101,
+    "confidence_level": 0.95,
+    "km_conf_type": "log-log",
+    "ph_transform": "km",
+    "stratify_by_center": false,
+    "cluster_by_center": false,
+    "km_subgroup_variable": "sex",
+    "km_subgroup_cutpoints": [],
+    "km_subgroup_groups": 3
+  },
+  "center": {
+    "variable": "center",
+    "min_participants": 20,
+    "min_events": 5
+  },
+  "sensitivity": {
+    "analyses": [
+      {
+        "label": "Unadjusted",
+        "type": "unadjusted",
+        "params": {},
+        "exploratory": false
+      },
+      {
+        "label": "Overlap weighting (ATO)",
+        "type": "weighting_method",
+        "params": {
+          "method": "overlap"
+        },
+        "exploratory": false
+      },
+      {
+        "label": "Stabilized IPTW, truncation 1st/99th percentile",
+        "type": "truncation",
+        "params": {
+          "truncation": "p1_99"
+        },
+        "exploratory": false
+      },
+      {
+        "label": "Horizon 36 months",
+        "type": "horizon",
+        "params": {
+          "max_followup": 36
+        },
+        "exploratory": false
+      },
+      {
+        "label": "Cox stratified by center",
+        "type": "stratify_center",
+        "params": {},
+        "exploratory": false
+      },
+      {
+        "label": "Subgroup by sex",
+        "type": "subgroup",
+        "params": {
+          "variable": "sex",
+          "levels": [
+            "Female",
+            "Male"
+          ]
+        },
+        "exploratory": true
+      }
+    ]
+  },
+  "multiverse": {
+    "enabled": false,
+    "weighting_methods": [],
+    "truncations": [],
+    "trimming_levels": [],
+    "optional_covariates": [],
+    "optional_criteria": [],
+    "missing_strategies": [],
+    "horizons": [],
+    "stratify_center": [],
+    "max_specifications": 300,
+    "seed": 20240101
+  },
+  "report": {
+    "language": "es",
+    "title": "Afatinib versus quimioterapia en CPNM EGFR+ (datos simulados)",
+    "investigators": "",
+    "data_source_description": "",
+    "target_trial_rationale": ""
+  },
+  "thresholds": {
+    "smd_threshold": 0.1,
+    "ps_extreme_low": 0.025,
+    "ps_extreme_high": 0.975,
+    "max_weight_warning": 10.0,
+    "ess_fraction_warning": 0.5,
+    "min_group_size": 30,
+    "group_ratio_warning": 5.0,
+    "min_events_total": 10,
+    "min_events_per_group": 5,
+    "min_category_count": 5,
+    "high_missing_fraction": 0.2,
+    "ps_parameters_per_subject": 10.0,
+    "ph_alpha": 0.05
+  },
+  "economics": {
+    "analysis_settings": {
+      "enabled": true,
+      "evaluation_type": "cea",
+      "objective": "Cost per life year gained of first-line afatinib versus platinum-based chemotherapy (demonstration with simulated data)",
+      "population_description": "Adults with EGFR-mutated advanced non-small cell lung cancer (simulated cohort)",
+      "perspective": "healthcare_system",
+      "horizon": "3y",
+      "horizon_custom_years": null,
+      "lifetime_years": 30.0,
+      "currency": "CLP",
+      "currency_custom": "",
+      "price_year": 2026,
+      "conversions": [],
+      "inflation": [],
+      "cost_discount_rate": 3.0,
+      "effect_discount_rate": 3.0,
+      "wtp_thresholds": [
+        10000000,
+        30000000
+      ]
+    },
+    "cost_data": {
+      "linked_filename": "demo_nsclc_resources.csv",
+      "linked_sha256": "6c356ca9681478f695c94328a3a135b82dfa0d7c0f9f28086a1a088c9ba3fb7f",
+      "linked_id_variable": "patient_id",
+      "progression_date_variable": "progression_date",
+      "progression_indicator_variable": null,
+      "progression_indicator_value": "1"
+    },
+    "cost_parameters": [
+      {
+        "name": "Afatinib, 28-day supply",
+        "value": 2800000,
+        "unit": "per 28-day cycle",
+        "kind": "cost",
+        "currency": "CLP",
+        "price_year": 2026,
+        "source": "Synthetic demonstration value (not a real price)",
+        "publication": "",
+        "author": "",
+        "year": null,
+        "doi": "",
+        "url": "",
+        "country": "",
+        "notes": "",
+        "distribution": "gamma",
+        "se": 280000.0,
+        "low": 2100000.0,
+        "high": 3500000.0,
+        "synthetic": true
+      },
+      {
+        "name": "Platinum-based chemotherapy cycle",
+        "value": 900000,
+        "unit": "per cycle (drugs and administration)",
+        "kind": "cost",
+        "currency": "CLP",
+        "price_year": 2026,
+        "source": "Synthetic demonstration value (not a real price)",
+        "publication": "",
+        "author": "",
+        "year": null,
+        "doi": "",
+        "url": "",
+        "country": "",
+        "notes": "",
+        "distribution": "gamma",
+        "se": 90000.0,
+        "low": 675000.0,
+        "high": 1125000.0,
+        "synthetic": true
+      },
+      {
+        "name": "Medical visit",
+        "value": 45000,
+        "unit": "per visit",
+        "kind": "cost",
+        "currency": "CLP",
+        "price_year": 2026,
+        "source": "Synthetic demonstration value (not a real price)",
+        "publication": "",
+        "author": "",
+        "year": null,
+        "doi": "",
+        "url": "",
+        "country": "",
+        "notes": "",
+        "distribution": "gamma",
+        "se": 4500.0,
+        "low": 33750.0,
+        "high": 56250.0,
+        "synthetic": true
+      },
+      {
+        "name": "Laboratory test panel",
+        "value": 25000,
+        "unit": "per test",
+        "kind": "cost",
+        "currency": "CLP",
+        "price_year": 2026,
+        "source": "Synthetic demonstration value (not a real price)",
+        "publication": "",
+        "author": "",
+        "year": null,
+        "doi": "",
+        "url": "",
+        "country": "",
+        "notes": "",
+        "distribution": "gamma",
+        "se": 2500.0,
+        "low": 18750.0,
+        "high": 31250.0,
+        "synthetic": true
+      },
+      {
+        "name": "Imaging study",
+        "value": 180000,
+        "unit": "per study",
+        "kind": "cost",
+        "currency": "CLP",
+        "price_year": 2026,
+        "source": "Synthetic demonstration value (not a real price)",
+        "publication": "",
+        "author": "",
+        "year": null,
+        "doi": "",
+        "url": "",
+        "country": "",
+        "notes": "",
+        "distribution": "gamma",
+        "se": 18000.0,
+        "low": 135000.0,
+        "high": 225000.0,
+        "synthetic": true
+      },
+      {
+        "name": "Ward day",
+        "value": 350000,
+        "unit": "per day",
+        "kind": "cost",
+        "currency": "CLP",
+        "price_year": 2026,
+        "source": "Synthetic demonstration value (not a real price)",
+        "publication": "",
+        "author": "",
+        "year": null,
+        "doi": "",
+        "url": "",
+        "country": "",
+        "notes": "",
+        "distribution": "gamma",
+        "se": 35000.0,
+        "low": 262500.0,
+        "high": 437500.0,
+        "synthetic": true
+      },
+      {
+        "name": "ICU day",
+        "value": 1400000,
+        "unit": "per day",
+        "kind": "cost",
+        "currency": "CLP",
+        "price_year": 2026,
+        "source": "Synthetic demonstration value (not a real price)",
+        "publication": "",
+        "author": "",
+        "year": null,
+        "doi": "",
+        "url": "",
+        "country": "",
+        "notes": "",
+        "distribution": "gamma",
+        "se": 140000.0,
+        "low": 1050000.0,
+        "high": 1750000.0,
+        "synthetic": true
+      },
+      {
+        "name": "Grade 3-4 adverse event",
+        "value": 1200000,
+        "unit": "per event",
+        "kind": "cost",
+        "currency": "CLP",
+        "price_year": 2026,
+        "source": "Synthetic demonstration value (not a real price)",
+        "publication": "",
+        "author": "",
+        "year": null,
+        "doi": "",
+        "url": "",
+        "country": "",
+        "notes": "",
+        "distribution": "gamma",
+        "se": 120000.0,
+        "low": 900000.0,
+        "high": 1500000.0,
+        "synthetic": true
+      },
+      {
+        "name": "Second-line treatment course",
+        "value": 6000000,
+        "unit": "per course",
+        "kind": "cost",
+        "currency": "CLP",
+        "price_year": 2026,
+        "source": "Synthetic demonstration value (not a real price)",
+        "publication": "",
+        "author": "",
+        "year": null,
+        "doi": "",
+        "url": "",
+        "country": "",
+        "notes": "",
+        "distribution": "gamma",
+        "se": 600000.0,
+        "low": 4500000.0,
+        "high": 7500000.0,
+        "synthetic": true
+      },
+      {
+        "name": "Care after progression",
+        "value": 120000,
+        "unit": "per month alive after progression",
+        "kind": "cost",
+        "currency": "CLP",
+        "price_year": 2026,
+        "source": "Synthetic demonstration value (not a real price)",
+        "publication": "",
+        "author": "",
+        "year": null,
+        "doi": "",
+        "url": "",
+        "country": "",
+        "notes": "",
+        "distribution": "gamma",
+        "se": 12000.0,
+        "low": 90000.0,
+        "high": 150000.0,
+        "synthetic": true
+      }
+    ],
+    "cost_items": [
+      {
+        "name": "Afatinib",
+        "category": "treatment",
+        "mode": "unit_x_quantity",
+        "variable": "treatment_cycles",
+        "parameter": "Afatinib, 28-day supply",
+        "quantity_parameter": null,
+        "arm": "treated",
+        "timing": "spread",
+        "currency": "",
+        "price_year": null,
+        "notes": ""
+      },
+      {
+        "name": "Chemotherapy",
+        "category": "treatment",
+        "mode": "unit_x_quantity",
+        "variable": "treatment_cycles",
+        "parameter": "Platinum-based chemotherapy cycle",
+        "quantity_parameter": null,
+        "arm": "comparator",
+        "timing": "spread",
+        "currency": "",
+        "price_year": null,
+        "notes": ""
+      },
+      {
+        "name": "Medical visits",
+        "category": "monitoring",
+        "mode": "unit_x_quantity",
+        "variable": "medical_visits",
+        "parameter": "Medical visit",
+        "quantity_parameter": null,
+        "arm": "both",
+        "timing": "spread",
+        "currency": "",
+        "price_year": null,
+        "notes": ""
+      },
+      {
+        "name": "Laboratory tests",
+        "category": "monitoring",
+        "mode": "unit_x_quantity",
+        "variable": "laboratory_tests",
+        "parameter": "Laboratory test panel",
+        "quantity_parameter": null,
+        "arm": "both",
+        "timing": "spread",
+        "currency": "",
+        "price_year": null,
+        "notes": ""
+      },
+      {
+        "name": "Imaging",
+        "category": "monitoring",
+        "mode": "unit_x_quantity",
+        "variable": "imaging_studies",
+        "parameter": "Imaging study",
+        "quantity_parameter": null,
+        "arm": "both",
+        "timing": "spread",
+        "currency": "",
+        "price_year": null,
+        "notes": ""
+      },
+      {
+        "name": "Ward stay",
+        "category": "hospitalization",
+        "mode": "unit_x_quantity",
+        "variable": "ward_days",
+        "parameter": "Ward day",
+        "quantity_parameter": null,
+        "arm": "both",
+        "timing": "spread",
+        "currency": "",
+        "price_year": null,
+        "notes": ""
+      },
+      {
+        "name": "ICU stay",
+        "category": "hospitalization",
+        "mode": "unit_x_quantity",
+        "variable": "icu_days",
+        "parameter": "ICU day",
+        "quantity_parameter": null,
+        "arm": "both",
+        "timing": "spread",
+        "currency": "",
+        "price_year": null,
+        "notes": ""
+      },
+      {
+        "name": "Grade 3-4 adverse events",
+        "category": "adverse_events",
+        "mode": "unit_x_quantity",
+        "variable": "grade3_adverse_events",
+        "parameter": "Grade 3-4 adverse event",
+        "quantity_parameter": null,
+        "arm": "both",
+        "timing": "spread",
+        "currency": "",
+        "price_year": null,
+        "notes": ""
+      },
+      {
+        "name": "Second-line treatment",
+        "category": "progression",
+        "mode": "unit_x_quantity",
+        "variable": "post_progression_treatment",
+        "parameter": "Second-line treatment course",
+        "quantity_parameter": null,
+        "arm": "both",
+        "timing": "spread",
+        "currency": "",
+        "price_year": null,
+        "notes": ""
+      },
+      {
+        "name": "Care after progression",
+        "category": "progression",
+        "mode": "per_time_post_progression",
+        "variable": null,
+        "parameter": "Care after progression",
+        "quantity_parameter": null,
+        "arm": "both",
+        "timing": "time_zero",
+        "currency": "",
+        "price_year": null,
+        "notes": ""
+      }
+    ],
+    "effectiveness": {
+      "measure": "life_years",
+      "rmst_tau": null,
+      "custom_variable": null,
+      "custom_label": "",
+      "custom_higher_is_better": true,
+      "count_variable": null,
+      "extrapolation": {
+        "enabled": false,
+        "model": null,
+        "approach": "parametric",
+        "treated_curve": "separate"
+      }
+    },
+    "sensitivity": {
+      "one_way": [
+        {
+          "label": "Afatinib, 28-day supply",
+          "target": "cost_parameter",
+          "reference": "Afatinib, 28-day supply",
+          "low": 2100000.0,
+          "high": 3500000.0
+        },
+        {
+          "label": "Platinum-based chemotherapy cycle",
+          "target": "cost_parameter",
+          "reference": "Platinum-based chemotherapy cycle",
+          "low": 675000.0,
+          "high": 1125000.0
+        },
+        {
+          "label": "Ward day",
+          "target": "cost_parameter",
+          "reference": "Ward day",
+          "low": 262500.0,
+          "high": 437500.0
+        },
+        {
+          "label": "ICU day",
+          "target": "cost_parameter",
+          "reference": "ICU day",
+          "low": 1050000.0,
+          "high": 1750000.0
+        },
+        {
+          "label": "Grade 3-4 adverse event",
+          "target": "cost_parameter",
+          "reference": "Grade 3-4 adverse event",
+          "low": 900000.0,
+          "high": 1500000.0
+        },
+        {
+          "label": "Second-line treatment course",
+          "target": "cost_parameter",
+          "reference": "Second-line treatment course",
+          "low": 4500000.0,
+          "high": 7500000.0
+        },
+        {
+          "label": "Afatinib treatment duration (multiplier)",
+          "target": "item_quantity",
+          "reference": "Afatinib",
+          "low": 0.8,
+          "high": 1.2
+        },
+        {
+          "label": "Cost discount rate (%)",
+          "target": "cost_discount",
+          "reference": "",
+          "low": 0.0,
+          "high": 5.0
+        },
+        {
+          "label": "Effect discount rate (%)",
+          "target": "effect_discount",
+          "reference": "",
+          "low": 0.0,
+          "high": 5.0
+        },
+        {
+          "label": "Effectiveness, afatinib (95% CI)",
+          "target": "effect_treated",
+          "reference": "",
+          "low": null,
+          "high": null
+        },
+        {
+          "label": "Effectiveness, chemotherapy (95% CI)",
+          "target": "effect_comparator",
+          "reference": "",
+          "low": null,
+          "high": null
+        }
+      ],
+      "two_way": [
+        "Afatinib, 28-day supply",
+        "Afatinib treatment duration (multiplier)"
+      ],
+      "two_way_steps": 5,
+      "psa_enabled": true,
+      "psa_simulations": 1000,
+      "psa_seed": 2026,
+      "psa_sampling": true,
+      "ceac_max_wtp": null,
+      "scenarios": [
+        {
+          "name": "A. 3 years, observed survival",
+          "description": "3-year horizon within the observed follow-up, base costs",
+          "horizon": "3y",
+          "horizon_custom_years": null,
+          "extrapolation_model": null,
+          "extrapolation_approach": null,
+          "cost_discount_rate": null,
+          "effect_discount_rate": null,
+          "item_multipliers": {},
+          "parameter_values": {}
+        },
+        {
+          "name": "B. Lifetime, Weibull",
+          "description": "Lifetime horizon (30 years), Weibull extrapolation, base costs",
+          "horizon": "lifetime",
+          "horizon_custom_years": null,
+          "extrapolation_model": "weibull",
+          "extrapolation_approach": null,
+          "cost_discount_rate": null,
+          "effect_discount_rate": null,
+          "item_multipliers": {},
+          "parameter_values": {}
+        },
+        {
+          "name": "C. Lifetime, log-normal, longer afatinib",
+          "description": "Lifetime horizon, log-normal extrapolation, afatinib duration x 1.2",
+          "horizon": "lifetime",
+          "horizon_custom_years": null,
+          "extrapolation_model": "lognormal",
+          "extrapolation_approach": null,
+          "cost_discount_rate": null,
+          "effect_discount_rate": null,
+          "item_multipliers": {
+            "Afatinib": 1.2
+          },
+          "parameter_values": {}
+        }
+      ]
+    }
+  }
+}

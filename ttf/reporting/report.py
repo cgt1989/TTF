@@ -97,6 +97,10 @@ TEMPLATE = """<!doctype html>
 {% if block.table %}<div class="tw">{{ block.table }}</div>{% endif %}
 {% endfor %}
 
+{% if cea_html %}<h2>{{ L.cea }}</h2>
+<div class="note">{{ L.cea_note }}</div>
+{{ cea_html }}{% endif %}
+
 <h2>{{ L.interpretation }}</h2>
 {% for p in interp %}<p>{{ p }}</p>{% endfor %}
 
@@ -116,7 +120,11 @@ TEMPLATE = """<!doctype html>
 """
 
 LABELS = {
-    "es": dict(print="Guardar como PDF", print_hint="Use «Guardar como PDF» como destino en el cuadro de impresión.", generated="generado el", data="datos", dashboard="Resumen de resultados", validation="Validación del análisis",
+    "es": dict(cea="Análisis de costo-efectividad (opcional)",
+               cea_note="Evaluación económica realizada a partir de los resultados de la emulación. Los resultados dependen de los datos "
+                        "clínicos, económicos y de los supuestos introducidos por el usuario, y no determinan qué intervención debe "
+                        "seleccionarse. El informe completo de costo-efectividad, con la lista CHEERS 2022, se descarga por separado.",
+               print="Guardar como PDF", print_hint="Use «Guardar como PDF» como destino en el cuadro de impresión.", generated="generado el", data="datos", dashboard="Resumen de resultados", validation="Validación del análisis",
                validation_text="Comprobaciones automáticas realizadas antes de ejecutar el análisis final. Los problemas críticos impiden el análisis; "
                                "las advertencias se muestran y se consideran en la interpretación.",
                protocol="Especificación y emulación del ensayo objetivo", methods="Métodos", results="Resultados",
@@ -129,7 +137,11 @@ LABELS = {
                log="Registro de procesamiento de datos", software="Software y metadatos", config="Configuración completa del análisis (JSON)",
                disclaimer="Este informe se generó automáticamente a partir de decisiones registradas por el equipo investigador. Describe los "
                           "resultados de forma prudente y no sustituye el juicio epidemiológico ni la revisión crítica del análisis."),
-    "en": dict(print="Save as PDF", print_hint="Choose “Save as PDF” as the destination in the print dialog.", generated="generated on", data="data", dashboard="Results summary", validation="Analysis validation",
+    "en": dict(cea="Cost-effectiveness analysis (optional)",
+               cea_note="Economic evaluation based on the results of the emulation. The results depend on the clinical and economic data "
+                        "and on the assumptions entered by the user, and do not determine which intervention should be selected. The complete "
+                        "cost-effectiveness report, with the CHEERS 2022 checklist, is downloaded separately.",
+               print="Save as PDF", print_hint="Choose “Save as PDF” as the destination in the print dialog.", generated="generated on", data="data", dashboard="Results summary", validation="Analysis validation",
                validation_text="Automatic checks run before the final analysis. Critical problems block the analysis; warnings are displayed and "
                                "considered in the interpretation.",
                protocol="Target trial specification and emulation", methods="Methods", results="Results",
@@ -340,7 +352,8 @@ def _tiles(res, lang: str) -> list[tuple[str, str, str]]:
     return tiles
 
 
-def build_report(res, lang: Optional[str] = None, figures: Optional[dict[str, bytes]] = None) -> str:
+def build_report(res, lang: Optional[str] = None, figures: Optional[dict[str, bytes]] = None, economics=None) -> str:
+    """HTML report; ``economics`` (a ``ttf.economics.uncertainty.CEAResult``) adds the cost-effectiveness chapter."""
     import base64
 
     cfg = res.config
@@ -565,6 +578,12 @@ def build_report(res, lang: Optional[str] = None, figures: Optional[dict[str, by
         add("Descripción por centro" if es else "Description by center", table=_table(res.centers.round(2), lang))
     env = Environment(autoescape=True)
     from markupsafe import Markup
+    cea_html = ""
+    if economics is not None and not economics.blocked:
+        from ttf.economics.report import blocks_to_html, cea_blocks, cea_figures
+
+        eb64 = {k: base64.b64encode(v).decode("ascii") for k, v in cea_figures(economics, lang).items()}
+        cea_html = Markup(blocks_to_html(cea_blocks(economics, lang, cite, eb64)))
     tmpl = env.from_string(TEMPLATE)
     blocks = [{**b, "table": Markup(b["table"]) if b["table"] else None} for b in blocks]
     title = cfg.report.title or cfg.title or ("Emulación de un ensayo objetivo" if es else "Target trial emulation")
@@ -572,7 +591,7 @@ def build_report(res, lang: Optional[str] = None, figures: Optional[dict[str, by
         lang=lang, title=title, css=Markup(CSS), icon=Markup(branding.svg(64)), meta=res.metadata, config=cfg, L=L,
         tiles=_tiles(res, lang), checklist_html=Markup(_localize_status(_table(_checklist_frame(res, lang), lang), lang)),
         protocol_html=Markup(_table(T.protocol_table(cfg, lang), lang)), methods=meth, results=resu, blocks=blocks,
-        interp=interp, target_html=Markup(_table(checklist(res, lang), lang)), refs=cite.bibliography(),
+        interp=interp, cea_html=cea_html, target_html=Markup(_table(checklist(res, lang), lang)), refs=cite.bibliography(),
         issues_html=Markup(_localize_status(_table(_issues_frame(res.validation.issues + res.sensitivity_issues, lang), lang), lang)),
         log_html=Markup(_table(_log_frame(res, lang), lang)),
         software=json.dumps(res.metadata, indent=2, ensure_ascii=False), config_json=cfg.to_json(),

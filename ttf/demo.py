@@ -169,3 +169,17 @@ def demo_psm_config(filename: str = "demo_nsclc.csv") -> StudyConfig:
     ]
     c.report.title = "Afatinib versus quimioterapia en CPNM EGFR+ con emparejamiento por propensity score (datos simulados)"
     return c
+
+
+def demo_cea_config(filename: str = "demo_nsclc.csv", resources_filename: str = "demo_nsclc_resources.csv") -> StudyConfig:
+    """Demonstration analysis followed by a cost-effectiveness analysis (Step 12) with synthetic costs.
+
+    Resource use and progression come from a separate simulated file linked by ``patient_id``; unit costs are
+    synthetic demonstration values, flagged as such in every output.
+    """
+    from ttf.economics.demo import demo_economics
+
+    c = demo_config(filename)
+    c.economics = demo_economics(resources_filename)
+    c.economics.analysis_settings.enabled = True
+    return c

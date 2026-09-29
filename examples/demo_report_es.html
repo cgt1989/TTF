@@ -33,7 +33,7 @@ font:600 .85rem inherit;cursor:pointer} .print:hover{background:var(--accent);co
 </style></head>
 <body><main>
 <header><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="64" height="64" role="img" aria-label="Target Trial Facilitator (TTF)"><rect x="3" y="3" width="94" height="94" rx="17" ry="17" fill="#ffffff" stroke="#0d366b" stroke-width="3.2"/><polyline points="13.00,58.00 13.00,83.00 32.00,83.00" fill="none" stroke="#0d366b" stroke-width="1.86" stroke-linecap="round" stroke-linejoin="round"/><polyline points="15.21,61.50 19.50,61.50 19.50,66.00 23.96,66.00 23.96,70.00 28.43,70.00 28.43,72.50 32.00,72.50" fill="none" stroke="#2a78d6" stroke-width="1.96" stroke-linecap="round" stroke-linejoin="round"/><polyline points="15.21,67.00 18.61,67.00 18.61,72.00 23.07,72.00 23.07,75.50 27.36,75.50 27.36,78.50 32.00,78.50" fill="none" stroke="#eb6834" stroke-width="1.96" stroke-linecap="round" stroke-linejoin="round"/><polyline points="36.00,33.00 36.00,68.00 60.00,68.00" fill="none" stroke="#0d366b" stroke-width="2.04" stroke-linecap="round" stroke-linejoin="round"/><polyline points="38.79,63.10 44.21,63.10 44.21,56.80 49.85,56.80 49.85,51.20 55.49,51.20 55.49,47.70 60.00,47.70" fill="none" stroke="#2a78d6" stroke-width="2.14" stroke-linecap="round" stroke-linejoin="round"/><polyline points="38.79,55.40 43.08,55.40 43.08,48.40 48.72,48.40 48.72,43.50 54.13,43.50 54.13,39.30 60.00,39.30" fill="none" stroke="#eb6834" stroke-width="2.14" stroke-linecap="round" stroke-linejoin="round"/><polyline points="63.00,10.00 63.00,56.00 91.00,56.00" fill="none" stroke="#0d366b" stroke-width="2.18" stroke-linecap="round" stroke-linejoin="round"/><polyline points="66.26,16.44 72.58,16.44 72.58,24.72 79.16,24.72 79.16,32.08 85.74,32.08 85.74,36.68 91.00,36.68" fill="none" stroke="#2a78d6" stroke-width="2.29" stroke-linecap="round" stroke-linejoin="round"/><polyline points="66.26,26.56 71.26,26.56 71.26,35.76 77.84,35.76 77.84,42.20 84.16,42.20 84.16,47.72 91.00,47.72" fill="none" stroke="#eb6834" stroke-width="2.29" stroke-linecap="round" stroke-linejoin="round"/><text x="77" y="87" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-weight="700" font-size="17" letter-spacing="1.5" fill="#0d366b">TTF</text></svg><div><h1>Afatinib versus quimioterapia en CPNM EGFR+ (datos simulados)</h1>
-<div class="meta">Target Trial Facilitator (TTF) v1.0.0 (September Release) · generado el 2026-09-28T14:56:09 ·
+<div class="meta">Target Trial Facilitator (TTF) v1.0.1 (September Release) · generado el 2026-09-28T23:57:57 ·
 datos: demo_nsclc.csv (SHA-256 c791a58ae8511c71)</div>
 </div>
 <button class="print" type="button" onclick="window.print()" title="Use «Guardar como PDF» como destino en el cuadro de impresión.">Guardar como PDF</button></header>
@@ -209,7 +209,7 @@ datos: demo_nsclc.csv (SHA-256 c791a58ae8511c71)</div>
 </table>
 
 <h2>Métodos</h2>
-<h3>Diseño y fuente de datos</h3><p>Se emuló un ensayo objetivo (target trial) pragmático, de grupos paralelos y con asignación individual, utilizando datos observacionales [1]. Se especificaron primero los componentes del protocolo del ensayo objetivo y luego la forma en que cada uno se operacionalizó con los datos disponibles, siguiendo las recomendaciones de la declaración TARGET [2].</p><p>Los datos se obtuvieron del archivo demo_nsclc.csv (1200 registros; huella SHA-256 c791a58ae8511c71). Los datos originales no se modificaron; todas las variables derivadas se generaron como variables nuevas y se registraron en el registro de procesamiento (anexo).</p><h3>Criterios de elegibilidad</h3><p>La población elegible se definió mediante criterios aplicados de forma secuencial. Criterios de inclusión: Age ≥ 18 years; ECOG performance status ≤ 2; EGFR mutation positive. criterios de exclusión: Prior systemic treatment. Los participantes con información faltante en una variable de inclusión no cumplieron ese criterio; en los criterios de exclusión, los valores faltantes no permitieron evaluar la condición y los participantes se mantuvieron, lo que se informa en el diagrama de flujo.</p><p>Adults with EGFR-mutated advanced NSCLC starting first-line systemic treatment</p><h3>Estrategias de tratamiento y asignación</h3><p>Se compararon dos estrategias: Afatinib (Initiation of first-line afatinib) y Chemotherapy (Initiation of first-line platinum-based chemotherapy). En el ensayo objetivo, los individuos elegibles serían asignados aleatoriamente a una de las estrategias y conocerían la estrategia asignada. En la emulación, cada individuo se clasificó según la estrategia iniciada en el tiempo cero, registrada en la variable treatment (treatment = Afatinib frente a treatment = Chemotherapy); la asignación aleatoria se aproximó mediante el ajuste por covariables basales descrito más abajo.</p><h3>Tiempo cero y seguimiento</h3><p>El seguimiento comenzó en el tiempo cero, definido como la fecha de inicio del tratamiento (variable treatment_start_date), Date of initiation of first-line treatment. La misma definición se aplicó a ambas estrategias, de modo que la elegibilidad, la clasificación del tratamiento y el inicio del seguimiento coincidieron, lo que evita el tiempo inmortal por diseño [3].</p><p>El seguimiento de cada participante terminó en la fecha del evento o en la censura, lo que ocurriera primero. Los participantes sin el evento se censuraron en la primera de las siguientes fechas: la fecha de último seguimiento (last_followup_date); la pérdida de seguimiento (lost_to_followup_date); el fin administrativo del estudio (2023-12-31); el final del horizonte temporal de 60 meses. Los eventos posteriores a una fecha de censura no se contabilizaron. El tiempo se expresó en meses.</p><h3>Desenlace</h3><p>El desenlace fue Overall survival (Death from any cause), analizado como tiempo hasta el evento a partir de las variables death_date y death.</p><h3>Contraste causal, estimando y supuestos</h3><p>El contraste causal de interés fue el análogo observacional del efecto de la asignación (intención de tratar): los participantes se analizaron según la estrategia iniciada en el tiempo cero, con independencia de la adherencia posterior. El estimando fue el efecto promedio del tratamiento (ATE), es decir, la diferencia esperada si toda la población elegible hubiera seguido la estrategia de tratamiento frente a si toda ella hubiera seguido la estrategia comparadora. Las medidas de efecto fueron el hazard ratio (medida relativa) y la diferencia en el tiempo medio restringido de supervivencia (RMST, medida absoluta), junto con las probabilidades de supervivencia en tiempos prefijados.</p><p>La identificación de este estimando requiere los supuestos de intercambiabilidad condicional (ausencia de confusión no medida dadas las covariables basales), positividad, consistencia, especificación correcta del modelo del propensity score y censura no informativa condicional a la estrategia. Estos supuestos no pueden verificarse completamente con los datos.</p><h3>Covariables basales y propensity score</h3><p>El propensity score, definido como la probabilidad de iniciar Afatinib condicional a las covariables basales, se estimó mediante regresión logística con las siguientes covariables medidas en el tiempo cero o antes: age (continua); sex (binaria, referencia Male); ecog (ordinal, codificación con indicadores, referencia 0); stage (categórica, referencia IIIB); egfr_mutation (categórica, referencia del19); brain_metastases (binaria, referencia No); smoking (categórica, referencia Never); comorbidity_index (continua); center (categórica, referencia H01). Las covariables continuas se incluyeron de forma lineal y las categóricas mediante variables indicadoras respecto de la categoría de referencia. La selección de covariables se basó en el conocimiento sustantivo sobre factores de confusión y no en la significación estadística. Los participantes con datos faltantes en alguna covariable se excluyeron (análisis de casos completos).</p><p>Cada variable disponible en la base de datos se clasificó explícitamente según un diagrama acíclico dirigido (DAG) declarado por el equipo investigador [4,5]. Además de las 9 covariables de ajuste, 4 variables se clasificaron como no utilizadas en el ajuste: otra razón (n = 2); redundante o representada por otra variable (n = 1); variable posterior al tratamiento (n = 1). El tratamiento y el desenlace no formaron parte del modelo del propensity score.</p><h3>Método de ponderación</h3><p>El ajuste por confusión se realizó mediante IPTW estabilizada [6,7]; los pesos fueron P(A = 1)/e para los tratados y P(A = 0)/(1 − e) para los comparadores, donde e es el propensity score.</p><p>Los pesos no se truncaron.</p><h3>Diagnóstico de balance y positividad</h3><p>El balance de covariables se evaluó mediante diferencias de medias estandarizadas (SMD) antes y después de la ponderación [6,10]. Para las variables categóricas se calculó la SMD de cada categoría como proporción. El denominador se calculó en la muestra no ponderada (desviación estándar combinada de ambos grupos, o la del grupo tratado para el ATT) y fue el mismo antes y después del ajuste. Se utilizó |SMD| &lt; 0.1 como referencia de balance adecuado; no se utilizaron pruebas de hipótesis para evaluar el balance. La positividad se examinó mediante la distribución del propensity score por grupo, la región de soporte común, la distribución de los pesos y el tamaño muestral efectivo de Kish.</p><h3>Análisis del desenlace</h3><p>Se estimaron curvas de Kaplan-Meier por estrategia, sin ponderar y ponderadas [11], con intervalos de confianza del 95% en escala log(−log). La varianza se estimó con la fórmula de Greenwood para las curvas sin ponderar y con el jackknife infinitesimal (varianza robusta que trata los pesos como fijos) para las curvas ponderadas. La mediana de supervivencia y su intervalo de confianza se obtuvieron a partir de las curvas y de sus bandas de confianza.</p><p>El hazard ratio marginal se estimó con un modelo de riesgos proporcionales de Cox ponderado, con la estrategia como única covariable, el método de Efron para los empates y varianza robusta de tipo sándwich [12]. El supuesto de riesgos proporcionales se evaluó con la prueba de Grambsch y Therneau basada en los residuos de Schoenfeld escalados (transformación del tiempo: km) y mediante inspección gráfica [13]. Dado que el hazard ratio resume un efecto que puede variar en el tiempo [14], se estimó además la diferencia en el RMST [15] como área bajo las curvas de Kaplan-Meier hasta τ = 24, 36 meses; esta diferencia se interpreta como la diferencia promedio en el tiempo libre del evento dentro de ese horizonte.</p><p>La varianza robusta no incorpora la incertidumbre de la estimación del propensity score; en ponderaciones para el ATE suele ser conservadora, y el bootstrap que reestima los pesos es una alternativa recomendable [16].</p><h3>Análisis de sensibilidad</h3><p>Se realizaron los siguientes análisis de sensibilidad y de subgrupos, repitiendo todo el proceso de ajuste en cada uno: Unadjusted; Overlap weighting (ATO); Stabilized IPTW, truncation 1st/99th percentile; Horizon 36 months; Cox stratified by center; Subgroup by sex. Los análisis de subgrupos se consideraron exploratorios y no se corrigieron por comparaciones múltiples.</p><h3>Análisis por centro</h3><p>Con datos de 5 centros (center) se describieron las curvas de Kaplan-Meier y de hazard acumulado de Nelson-Aalen por centro y estrategia, sin ponderar y ponderadas con los pesos del modelo principal de propensity score. En cada centro con ambas estrategias y eventos en ambas se estimó un hazard ratio con un modelo de Cox ponderado y varianza robusta. La heterogeneidad entre centros se cuantificó con la Q de Cochran y el estadístico I² [17], y se contrastó la interacción tratamiento × centro en un modelo de Cox estratificado por centro. Estos análisis se consideraron exploratorios, dado el tamaño reducido de algunos centros y la baja potencia de las pruebas de heterogeneidad.</p><h3>Software y reproducibilidad</h3><p>Los análisis se realizaron con Target Trial Facilitator (TTF) v1.0.0 (September Release) (Python 3.11.15, numpy 2.4.6, pandas 3.0.6, scipy 1.17.1, statsmodels 0.15.0). La configuración completa del análisis y los scripts de reproducción en Python, R y Stata se incluyen como material suplementario.</p>
+<h3>Diseño y fuente de datos</h3><p>Se emuló un ensayo objetivo (target trial) pragmático, de grupos paralelos y con asignación individual, utilizando datos observacionales [1]. Se especificaron primero los componentes del protocolo del ensayo objetivo y luego la forma en que cada uno se operacionalizó con los datos disponibles, siguiendo las recomendaciones de la declaración TARGET [2].</p><p>Los datos se obtuvieron del archivo demo_nsclc.csv (1200 registros; huella SHA-256 c791a58ae8511c71). Los datos originales no se modificaron; todas las variables derivadas se generaron como variables nuevas y se registraron en el registro de procesamiento (anexo).</p><h3>Criterios de elegibilidad</h3><p>La población elegible se definió mediante criterios aplicados de forma secuencial. Criterios de inclusión: Age ≥ 18 years; ECOG performance status ≤ 2; EGFR mutation positive. criterios de exclusión: Prior systemic treatment. Los participantes con información faltante en una variable de inclusión no cumplieron ese criterio; en los criterios de exclusión, los valores faltantes no permitieron evaluar la condición y los participantes se mantuvieron, lo que se informa en el diagrama de flujo.</p><p>Adults with EGFR-mutated advanced NSCLC starting first-line systemic treatment</p><h3>Estrategias de tratamiento y asignación</h3><p>Se compararon dos estrategias: Afatinib (Initiation of first-line afatinib) y Chemotherapy (Initiation of first-line platinum-based chemotherapy). En el ensayo objetivo, los individuos elegibles serían asignados aleatoriamente a una de las estrategias y conocerían la estrategia asignada. En la emulación, cada individuo se clasificó según la estrategia iniciada en el tiempo cero, registrada en la variable treatment (treatment = Afatinib frente a treatment = Chemotherapy); la asignación aleatoria se aproximó mediante el ajuste por covariables basales descrito más abajo.</p><h3>Tiempo cero y seguimiento</h3><p>El seguimiento comenzó en el tiempo cero, definido como la fecha de inicio del tratamiento (variable treatment_start_date), Date of initiation of first-line treatment. La misma definición se aplicó a ambas estrategias, de modo que la elegibilidad, la clasificación del tratamiento y el inicio del seguimiento coincidieron, lo que evita el tiempo inmortal por diseño [3].</p><p>El seguimiento de cada participante terminó en la fecha del evento o en la censura, lo que ocurriera primero. Los participantes sin el evento se censuraron en la primera de las siguientes fechas: la fecha de último seguimiento (last_followup_date); la pérdida de seguimiento (lost_to_followup_date); el fin administrativo del estudio (2023-12-31); el final del horizonte temporal de 60 meses. Los eventos posteriores a una fecha de censura no se contabilizaron. El tiempo se expresó en meses.</p><h3>Desenlace</h3><p>El desenlace fue Overall survival (Death from any cause), analizado como tiempo hasta el evento a partir de las variables death_date y death.</p><h3>Contraste causal, estimando y supuestos</h3><p>El contraste causal de interés fue el análogo observacional del efecto de la asignación (intención de tratar): los participantes se analizaron según la estrategia iniciada en el tiempo cero, con independencia de la adherencia posterior. El estimando fue el efecto promedio del tratamiento (ATE), es decir, la diferencia esperada si toda la población elegible hubiera seguido la estrategia de tratamiento frente a si toda ella hubiera seguido la estrategia comparadora. Las medidas de efecto fueron el hazard ratio (medida relativa) y la diferencia en el tiempo medio restringido de supervivencia (RMST, medida absoluta), junto con las probabilidades de supervivencia en tiempos prefijados.</p><p>La identificación de este estimando requiere los supuestos de intercambiabilidad condicional (ausencia de confusión no medida dadas las covariables basales), positividad, consistencia, especificación correcta del modelo del propensity score y censura no informativa condicional a la estrategia. Estos supuestos no pueden verificarse completamente con los datos.</p><h3>Covariables basales y propensity score</h3><p>El propensity score, definido como la probabilidad de iniciar Afatinib condicional a las covariables basales, se estimó mediante regresión logística con las siguientes covariables medidas en el tiempo cero o antes: age (continua); sex (binaria, referencia Male); ecog (ordinal, codificación con indicadores, referencia 0); stage (categórica, referencia IIIB); egfr_mutation (categórica, referencia del19); brain_metastases (binaria, referencia No); smoking (categórica, referencia Never); comorbidity_index (continua); center (categórica, referencia H01). Las covariables continuas se incluyeron de forma lineal y las categóricas mediante variables indicadoras respecto de la categoría de referencia. La selección de covariables se basó en el conocimiento sustantivo sobre factores de confusión y no en la significación estadística. Los participantes con datos faltantes en alguna covariable se excluyeron (análisis de casos completos).</p><p>Cada variable disponible en la base de datos se clasificó explícitamente según un diagrama acíclico dirigido (DAG) declarado por el equipo investigador [4,5]. Además de las 9 covariables de ajuste, 4 variables se clasificaron como no utilizadas en el ajuste: otra razón (n = 2); redundante o representada por otra variable (n = 1); variable posterior al tratamiento (n = 1). El tratamiento y el desenlace no formaron parte del modelo del propensity score.</p><h3>Método de ponderación</h3><p>El ajuste por confusión se realizó mediante IPTW estabilizada [6,7]; los pesos fueron P(A = 1)/e para los tratados y P(A = 0)/(1 − e) para los comparadores, donde e es el propensity score.</p><p>Los pesos no se truncaron.</p><h3>Diagnóstico de balance y positividad</h3><p>El balance de covariables se evaluó mediante diferencias de medias estandarizadas (SMD) antes y después de la ponderación [6,10]. Para las variables categóricas se calculó la SMD de cada categoría como proporción. El denominador se calculó en la muestra no ponderada (desviación estándar combinada de ambos grupos, o la del grupo tratado para el ATT) y fue el mismo antes y después del ajuste. Se utilizó |SMD| &lt; 0.1 como referencia de balance adecuado; no se utilizaron pruebas de hipótesis para evaluar el balance. La positividad se examinó mediante la distribución del propensity score por grupo, la región de soporte común, la distribución de los pesos y el tamaño muestral efectivo de Kish.</p><h3>Análisis del desenlace</h3><p>Se estimaron curvas de Kaplan-Meier por estrategia, sin ponderar y ponderadas [11], con intervalos de confianza del 95% en escala log(−log). La varianza se estimó con la fórmula de Greenwood para las curvas sin ponderar y con el jackknife infinitesimal (varianza robusta que trata los pesos como fijos) para las curvas ponderadas. La mediana de supervivencia y su intervalo de confianza se obtuvieron a partir de las curvas y de sus bandas de confianza.</p><p>El hazard ratio marginal se estimó con un modelo de riesgos proporcionales de Cox ponderado, con la estrategia como única covariable, el método de Efron para los empates y varianza robusta de tipo sándwich [12]. El supuesto de riesgos proporcionales se evaluó con la prueba de Grambsch y Therneau basada en los residuos de Schoenfeld escalados (transformación del tiempo: km) y mediante inspección gráfica [13]. Dado que el hazard ratio resume un efecto que puede variar en el tiempo [14], se estimó además la diferencia en el RMST [15] como área bajo las curvas de Kaplan-Meier hasta τ = 24, 36 meses; esta diferencia se interpreta como la diferencia promedio en el tiempo libre del evento dentro de ese horizonte.</p><p>La varianza robusta no incorpora la incertidumbre de la estimación del propensity score; en ponderaciones para el ATE suele ser conservadora, y el bootstrap que reestima los pesos es una alternativa recomendable [16].</p><h3>Análisis de sensibilidad</h3><p>Se realizaron los siguientes análisis de sensibilidad y de subgrupos, repitiendo todo el proceso de ajuste en cada uno: Unadjusted; Overlap weighting (ATO); Stabilized IPTW, truncation 1st/99th percentile; Horizon 36 months; Cox stratified by center; Subgroup by sex. Los análisis de subgrupos se consideraron exploratorios y no se corrigieron por comparaciones múltiples.</p><h3>Análisis por centro</h3><p>Con datos de 5 centros (center) se describieron las curvas de Kaplan-Meier y de hazard acumulado de Nelson-Aalen por centro y estrategia, sin ponderar y ponderadas con los pesos del modelo principal de propensity score. En cada centro con ambas estrategias y eventos en ambas se estimó un hazard ratio con un modelo de Cox ponderado y varianza robusta. La heterogeneidad entre centros se cuantificó con la Q de Cochran y el estadístico I² [17], y se contrastó la interacción tratamiento × centro en un modelo de Cox estratificado por centro. Estos análisis se consideraron exploratorios, dado el tamaño reducido de algunos centros y la baja potencia de las pruebas de heterogeneidad.</p><h3>Software y reproducibilidad</h3><p>Los análisis se realizaron con Target Trial Facilitator (TTF) v1.0.1 (September Release) (Python 3.11.15, numpy 2.4.6, pandas 3.0.6, scipy 1.17.1, statsmodels 0.15.0). La configuración completa del análisis y los scripts de reproducción en Python, R y Stata se incluyen como material suplementario.</p>
 
 <h2>Resultados</h2>
 <h3>Participantes</h3><p>De 1200 registros de la fuente de datos, 915 participantes se incluyeron en el análisis: 600 iniciaron Afatinib y 315 iniciaron Chemotherapy. El diagrama de flujo detalla el número de exclusiones en cada etapa.</p><h3>Balance y positividad</h3><p>Antes del ajuste, la SMD absoluta máxima fue 0.402 y 9 de 21 términos superaban 0.1. Después de la ponderación, la SMD absoluta máxima fue 0.033 y ningún término superó el umbral.</p><p>La región de soporte común del propensity score fue [0.298, 0.898] y 16 participantes quedaron fuera de ella. El peso máximo fue 3.36 y el tamaño muestral efectivo fue 568.1 en el grupo Afatinib y 263.0 en el grupo Chemotherapy.</p><h3>Desenlace</h3><p>La mediana de seguimiento observado fue 11.7 meses (RIC 4.9 a 23.6) y la mediana de seguimiento potencial estimada por Kaplan-Meier inverso fue 45.9 meses. Se observaron 444 eventos en el grupo Afatinib y 277 en el grupo Chemotherapy.</p><p>La mediana de supervivencia ponderada fue 16.4 (IC 95%: 14.4 a 18.5) meses con Afatinib y 10.7 (IC 95%: 8.2 a 12.3) meses con Chemotherapy. Un valor NA indica que la curva o su banda de confianza no alcanzó el 50%.</p><p>Después del ajuste mediante IPTW estabilizada, el hazard ratio para Afatinib frente a Chemotherapy fue 0.64 (IC 95%: 0.54 a 0.75), p &lt; 0.001; la estimación sin ajustar fue 0.55 (IC 95%: 0.47 a 0.64).</p><p>La prueba de Grambsch y Therneau para el supuesto de riesgos proporcionales tuvo un valor global de p = 0.829; no se observó evidencia clara en contra del supuesto, lo que no demuestra que se cumpla.</p><p>Hasta τ = 24 meses, el RMST fue 15.14 (IC 95%: 14.43 a 15.85) meses con Afatinib y 12.13 (IC 95%: 11.08 a 13.18) meses con Chemotherapy; la diferencia fue 3.01 (IC 95%: 1.74 a 4.28) meses.</p><p>Hasta τ = 36 meses, el RMST fue 18.55 (IC 95%: 17.48 a 19.62) meses con Afatinib y 13.95 (IC 95%: 12.48 a 15.42) meses con Chemotherapy; la diferencia fue 4.60 (IC 95%: 2.78 a 6.42) meses.</p><h3>Análisis de sensibilidad</h3><p>En los 5 análisis de sensibilidad no exploratorios, los hazard ratios oscilaron entre 0.55 y 0.65. Los análisis de subgrupos se presentan como exploratorios en la tabla correspondiente.</p><h3>Análisis por centro</h3><p>El hazard ratio pudo estimarse en 5 de 5 centros y osciló entre 0.39 y 0.89.</p><p>El hazard ratio del modelo de Cox estratificado por centro fue 0.65 (IC 95%: 0.55 a 0.76).</p><p>La heterogeneidad entre centros fue Q = 8.00 (4 grados de libertad; p = 0.092) con I² = 50%; la prueba de interacción tratamiento × centro tuvo p = 0.092. Con pocos centros estas pruebas tienen baja potencia, por lo que la ausencia de significación no demuestra homogeneidad.</p>
@@ -1995,6 +1995,8 @@ datos: demo_nsclc.csv (SHA-256 c791a58ae8511c71)</div>
 </table></div>
 
 
+
+
 <h2>Interpretación</h2>
 <p>Después del ajuste mediante IPTW estabilizada, la estimación del efecto fue un hazard ratio de 0.64 (IC 95%: 0.54 a 0.75) para Afatinib frente a Chemotherapy, compatible con un menor hazard del evento (Death from any cause) en el grupo Afatinib durante el seguimiento.</p><p>En términos absolutos, la diferencia de RMST indica que, dentro de los primeros 24 meses, los participantes de la estrategia Afatinib permanecieron en promedio 3.01 meses más libres del evento que los de la estrategia Chemotherapy (IC 95%: 1.74 a 4.28).</p><p>Estas estimaciones deben interpretarse considerando que 16 participantes quedaron fuera de la región de soporte común del propensity score; el análisis se restringió a casos completos.</p><p>La interpretación causal de los resultados depende de que se cumplan los supuestos de intercambiabilidad condicional, positividad, consistencia, especificación correcta del modelo y censura no informativa. Al tratarse de datos observacionales, no puede descartarse la confusión residual por variables no medidas o medidas con error, por lo que las estimaciones deben entenderse como la mejor aproximación disponible al efecto del ensayo objetivo bajo dichos supuestos y no como una demostración de causalidad.</p>
 
@@ -2418,7 +2420,7 @@ datos: demo_nsclc.csv (SHA-256 c791a58ae8511c71)</div>
       <td>ttf_row = posición de la fila en el archivo de origen (desde 0)</td>
       <td>1200</td>
       <td>ttf_row</td>
-      <td>2026-09-28T14:56:09</td>
+      <td>2026-09-28T23:57:57</td>
     </tr>
     <tr>
       <td>Población</td>
@@ -2426,7 +2428,7 @@ datos: demo_nsclc.csv (SHA-256 c791a58ae8511c71)</div>
       <td>1200 filas</td>
       <td>1200</td>
       <td></td>
-      <td>2026-09-28T14:56:09</td>
+      <td>2026-09-28T23:57:57</td>
     </tr>
     <tr>
       <td>Población</td>
@@ -2434,7 +2436,7 @@ datos: demo_nsclc.csv (SHA-256 c791a58ae8511c71)</div>
       <td>Age ≥ 18 years</td>
       <td>0</td>
       <td></td>
-      <td>2026-09-28T14:56:09</td>
+      <td>2026-09-28T23:57:57</td>
     </tr>
     <tr>
       <td>Población</td>
@@ -2442,7 +2444,7 @@ datos: demo_nsclc.csv (SHA-256 c791a58ae8511c71)</div>
       <td>ECOG performance status ≤ 2</td>
       <td>88</td>
       <td></td>
-      <td>2026-09-28T14:56:09</td>
+      <td>2026-09-28T23:57:57</td>
     </tr>
     <tr>
       <td>Población</td>
@@ -2450,7 +2452,7 @@ datos: demo_nsclc.csv (SHA-256 c791a58ae8511c71)</div>
       <td>EGFR mutation positive</td>
       <td>86</td>
       <td></td>
-      <td>2026-09-28T14:56:09</td>
+      <td>2026-09-28T23:57:57</td>
     </tr>
     <tr>
       <td>Población</td>
@@ -2458,7 +2460,7 @@ datos: demo_nsclc.csv (SHA-256 c791a58ae8511c71)</div>
       <td>Prior systemic treatment</td>
       <td>48</td>
       <td></td>
-      <td>2026-09-28T14:56:09</td>
+      <td>2026-09-28T23:57:57</td>
     </tr>
     <tr>
       <td>Tratamiento</td>
@@ -2466,7 +2468,7 @@ datos: demo_nsclc.csv (SHA-256 c791a58ae8511c71)</div>
       <td>ttf_treat = 1 si treatment == Afatinib; 0 si treatment == Chemotherapy</td>
       <td>929</td>
       <td>ttf_treat</td>
-      <td>2026-09-28T14:56:09</td>
+      <td>2026-09-28T23:57:57</td>
     </tr>
     <tr>
       <td>Tiempo cero</td>
@@ -2474,7 +2476,7 @@ datos: demo_nsclc.csv (SHA-256 c791a58ae8511c71)</div>
       <td>ttf_t0 = treatment_start_date (treatment_start)</td>
       <td>929</td>
       <td>ttf_t0</td>
-      <td>2026-09-28T14:56:09</td>
+      <td>2026-09-28T23:57:57</td>
     </tr>
     <tr>
       <td>Desenlace</td>
@@ -2482,7 +2484,7 @@ datos: demo_nsclc.csv (SHA-256 c791a58ae8511c71)</div>
       <td>ttf_time = (fecha de fin del seguimiento - tiempo cero) en meses</td>
       <td>929</td>
       <td>ttf_time</td>
-      <td>2026-09-28T14:56:09</td>
+      <td>2026-09-28T23:57:57</td>
     </tr>
     <tr>
       <td>Desenlace</td>
@@ -2490,7 +2492,7 @@ datos: demo_nsclc.csv (SHA-256 c791a58ae8511c71)</div>
       <td>ttf_event = 1 si el evento ocurrió antes de cualquier fecha de censura</td>
       <td>735</td>
       <td>ttf_event</td>
-      <td>2026-09-28T14:56:09</td>
+      <td>2026-09-28T23:57:57</td>
     </tr>
     <tr>
       <td>Desenlace</td>
@@ -2498,7 +2500,7 @@ datos: demo_nsclc.csv (SHA-256 c791a58ae8511c71)</div>
       <td>seguimiento truncado en 60 meses; 2 eventos posteriores no se cuentan</td>
       <td>17</td>
       <td></td>
-      <td>2026-09-28T14:56:09</td>
+      <td>2026-09-28T23:57:57</td>
     </tr>
     <tr>
       <td>Centro</td>
@@ -2506,7 +2508,7 @@ datos: demo_nsclc.csv (SHA-256 c791a58ae8511c71)</div>
       <td>ttf_center = center (como texto; faltantes codificados 'Missing')</td>
       <td>929</td>
       <td>ttf_center</td>
-      <td>2026-09-28T14:56:09</td>
+      <td>2026-09-28T23:57:57</td>
     </tr>
     <tr>
       <td>Ajuste</td>
@@ -2514,7 +2516,7 @@ datos: demo_nsclc.csv (SHA-256 c791a58ae8511c71)</div>
       <td>smoking: 14 faltantes</td>
       <td>14</td>
       <td></td>
-      <td>2026-09-28T14:56:09</td>
+      <td>2026-09-28T23:57:57</td>
     </tr>
     <tr>
       <td>Propensity score</td>
@@ -2522,7 +2524,7 @@ datos: demo_nsclc.csv (SHA-256 c791a58ae8511c71)</div>
       <td>regresión logística, 17 parámetros</td>
       <td>915</td>
       <td>ttf_ps</td>
-      <td>2026-09-28T14:56:10</td>
+      <td>2026-09-28T23:57:58</td>
     </tr>
     <tr>
       <td>Ponderación</td>
@@ -2530,7 +2532,7 @@ datos: demo_nsclc.csv (SHA-256 c791a58ae8511c71)</div>
       <td>method = stabilized_iptw</td>
       <td>915</td>
       <td>ttf_weight_untruncated</td>
-      <td>2026-09-28T14:56:10</td>
+      <td>2026-09-28T23:57:58</td>
     </tr>
     <tr>
       <td>Ponderación</td>
@@ -2538,21 +2540,21 @@ datos: demo_nsclc.csv (SHA-256 c791a58ae8511c71)</div>
       <td>decisión explícita del usuario</td>
       <td>0</td>
       <td>ttf_weight</td>
-      <td>2026-09-28T14:56:10</td>
+      <td>2026-09-28T23:57:58</td>
     </tr>
   </tbody>
 </table></div>
 <h3>Software y metadatos</h3><pre>{
   &#34;app&#34;: &#34;Target Trial Facilitator (TTF)&#34;,
-  &#34;app_version&#34;: &#34;1.0.0&#34;,
+  &#34;app_version&#34;: &#34;1.0.1&#34;,
   &#34;app_release&#34;: &#34;September Release&#34;,
-  &#34;app_version_label&#34;: &#34;v1.0.0 (September Release)&#34;,
-  &#34;analysis_datetime&#34;: &#34;2026-09-28T14:56:09&#34;,
+  &#34;app_version_label&#34;: &#34;v1.0.1 (September Release)&#34;,
+  &#34;analysis_datetime&#34;: &#34;2026-09-28T23:57:57&#34;,
   &#34;data_file&#34;: &#34;demo_nsclc.csv&#34;,
   &#34;data_sha256&#34;: &#34;c791a58ae8511c71d25fda3a56d738a894f5a92621aa5c07013cdd69076a03d5&#34;,
   &#34;n_rows_source&#34;: 1200,
   &#34;software&#34;: {
-    &#34;ttf&#34;: &#34;1.0.0&#34;,
+    &#34;ttf&#34;: &#34;1.0.1&#34;,
     &#34;ttf_release&#34;: &#34;September Release&#34;,
     &#34;python&#34;: &#34;3.11.15&#34;,
     &#34;numpy&#34;: &#34;2.4.6&#34;,
@@ -2560,11 +2562,11 @@ datos: demo_nsclc.csv (SHA-256 c791a58ae8511c71)</div>
     &#34;scipy&#34;: &#34;1.17.1&#34;,
     &#34;statsmodels&#34;: &#34;0.15.0&#34;
   },
-  &#34;duration_seconds&#34;: 3.28
+  &#34;duration_seconds&#34;: 4.05
 }</pre>
 <h3>Configuración completa del análisis (JSON)</h3><pre>{
-  &#34;app_version&#34;: &#34;1.0.0&#34;,
-  &#34;created_at&#34;: &#34;2026-09-28T14:56:09&#34;,
+  &#34;app_version&#34;: &#34;1.0.1&#34;,
+  &#34;created_at&#34;: &#34;2026-09-28T23:57:57&#34;,
   &#34;title&#34;: &#34;First-line afatinib versus platinum-based chemotherapy in EGFR-mutated advanced NSCLC (simulated data)&#34;,
   &#34;data&#34;: {
     &#34;filename&#34;: &#34;demo_nsclc.csv&#34;,
@@ -2910,6 +2912,61 @@ datos: demo_nsclc.csv (SHA-256 c791a58ae8511c71)</div>
     &#34;high_missing_fraction&#34;: 0.2,
     &#34;ps_parameters_per_subject&#34;: 10.0,
     &#34;ph_alpha&#34;: 0.05
+  },
+  &#34;economics&#34;: {
+    &#34;analysis_settings&#34;: {
+      &#34;enabled&#34;: false,
+      &#34;evaluation_type&#34;: &#34;cea&#34;,
+      &#34;objective&#34;: &#34;&#34;,
+      &#34;population_description&#34;: &#34;&#34;,
+      &#34;perspective&#34;: &#34;healthcare_system&#34;,
+      &#34;horizon&#34;: &#34;observed&#34;,
+      &#34;horizon_custom_years&#34;: null,
+      &#34;lifetime_years&#34;: 30.0,
+      &#34;currency&#34;: &#34;CLP&#34;,
+      &#34;currency_custom&#34;: &#34;&#34;,
+      &#34;price_year&#34;: null,
+      &#34;conversions&#34;: [],
+      &#34;inflation&#34;: [],
+      &#34;cost_discount_rate&#34;: null,
+      &#34;effect_discount_rate&#34;: null,
+      &#34;wtp_thresholds&#34;: []
+    },
+    &#34;cost_data&#34;: {
+      &#34;linked_filename&#34;: &#34;&#34;,
+      &#34;linked_sha256&#34;: &#34;&#34;,
+      &#34;linked_id_variable&#34;: &#34;&#34;,
+      &#34;progression_date_variable&#34;: null,
+      &#34;progression_indicator_variable&#34;: null,
+      &#34;progression_indicator_value&#34;: &#34;1&#34;
+    },
+    &#34;cost_parameters&#34;: [],
+    &#34;cost_items&#34;: [],
+    &#34;effectiveness&#34;: {
+      &#34;measure&#34;: &#34;life_years&#34;,
+      &#34;rmst_tau&#34;: null,
+      &#34;custom_variable&#34;: null,
+      &#34;custom_label&#34;: &#34;&#34;,
+      &#34;custom_higher_is_better&#34;: true,
+      &#34;count_variable&#34;: null,
+      &#34;extrapolation&#34;: {
+        &#34;enabled&#34;: false,
+        &#34;model&#34;: null,
+        &#34;approach&#34;: &#34;parametric&#34;,
+        &#34;treated_curve&#34;: &#34;separate&#34;
+      }
+    },
+    &#34;sensitivity&#34;: {
+      &#34;one_way&#34;: [],
+      &#34;two_way&#34;: [],
+      &#34;two_way_steps&#34;: 5,
+      &#34;psa_enabled&#34;: false,
+      &#34;psa_simulations&#34;: 1000,
+      &#34;psa_seed&#34;: 2026,
+      &#34;psa_sampling&#34;: true,
+      &#34;ceac_max_wtp&#34;: null,
+      &#34;scenarios&#34;: []
+    }
   }
 }</pre>
 </main></body></html>

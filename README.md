@@ -4,7 +4,7 @@
 
 Aplicación web para el análisis reproducible de estudios observacionales mediante emulación de un ensayo objetivo (*Target Trial Emulation*, TTE). TTF guía al investigador desde la importación de la base de datos hasta un informe metodológico completo, registra cada decisión analítica y exporta scripts que reproducen el análisis en Python, R y Stata.
 
-La versión v1.0.0 (September Release) implementa el diseño que describe la guía TARGET (Cashin et al., JAMA 2025): emulación de un ensayo pragmático de grupos paralelos con asignación individual y ajuste por confusores basales.
+La versión v1.0.1 (September Release) implementa el diseño que describe la guía TARGET (Cashin et al., JAMA 2025): emulación de un ensayo pragmático de grupos paralelos con asignación individual y ajuste por confusores basales.
 
 ## Instalación y uso
 
@@ -28,7 +28,7 @@ Al abrir TTF, por cualquiera de sus vías, se muestra una ventana de bienvenida 
 
 ### Idioma
 
-La interfaz está disponible en español y en inglés. El selector de la esquina superior derecha cambia el idioma de las etiquetas, los mensajes de validación, las tablas y las figuras sin perder la configuración del análisis; la elección se guarda en el mismo archivo de preferencias y se aplica también a las ventanas de bienvenida. El idioma del informe se elige por separado en el paso 12 y, por defecto, coincide con el de la interfaz.
+La interfaz está disponible en español y en inglés. El selector de la esquina superior derecha cambia el idioma de las etiquetas, los mensajes de validación, las tablas y las figuras sin perder la configuración del análisis; la elección se guarda en el mismo archivo de preferencias y se aplica también a las ventanas de bienvenida. El idioma del informe se elige por separado en el paso 13 y, por defecto, coincide con el de la interfaz.
 
 <p align="center"><img src="docs/screenshots/language.png" width="300" alt="Selector de idioma"></p>
 
@@ -86,9 +86,30 @@ Capturas de la interfaz con los datos de demostración: [docs/screenshots](docs/
 | 10 | Survival analysis | Kaplan-Meier sin ponderar y ponderado, curvas por subgrupos, Cox ponderado con varianza robusta, residuos de Schoenfeld, RMST y bootstrap opcional |
 | 11 | Sensitivity analysis | Métodos alternativos, truncamiento, *trimming*, especificación del PS, horizontes, subgrupos exploratorios y análisis por centro |
 | 11b | Multiverse (opcional) | Multiverso de ensayos objetivo: variación conjunta de decisiones metodológicas y curva de especificación |
-| 12 | Report | Análisis final, informe automático (español o inglés) con opción de guardarlo como PDF, figuras en alta calidad, lista TARGET, configuración, resultados y scripts |
+| 12 | Cost-effectiveness (opcional) | Análisis de costo-efectividad con desenlaces clínicos a partir de los resultados de la emulación: perspectiva, horizonte, moneda, descuento, costos por paciente, efectividad, ICER, beneficio monetario neto, análisis de sensibilidad univariado, de dos vías, probabilístico y de escenarios, e informe con la lista CHEERS 2022 |
+| 13 | Report | Análisis final, informe automático (español o inglés) con opción de guardarlo como PDF, figuras en alta calidad, lista TARGET, configuración, resultados y scripts |
 
 La barra lateral indica el estado de cada etapa (✓ completada, ⚠ advertencia, ✕ error, ○ pendiente). Las etapas se pueden revisar en cualquier orden sin perder la configuración.
+
+## Análisis de costo-efectividad (versión 1.0.1)
+
+El paso 12, opcional, permite realizar un análisis de costo-efectividad (CEA) después de la emulación, siguiendo la secuencia *emulación del ensayo objetivo → efectividad clínica → costos → efectividad incremental → ICER → incertidumbre*. El módulo es exclusivamente de costo-efectividad: la efectividad se expresa con desenlaces clínicos observables (supervivencia global, años de vida, tiempo medio de supervivencia restringido, supervivencia libre de progresión, años libres de progresión, muertes, progresiones, hospitalizaciones o eventos adversos evitados, o una variable numérica propia) y no se implementan años de vida ajustados por calidad, utilidades, análisis de costo-utilidad o de costo-beneficio, impacto presupuestario ni modelos de Markov, de supervivencia particionada o de microsimulación.
+
+* **Integración con la emulación.** El módulo reutiliza intervención, comparador, identificador, seguimiento, desenlace, eventos, pesos del análisis principal y centro; muestra esta información en modo de solo lectura y no vuelve a solicitarla. Costos y efectos se estiman en la misma población objetivo que el análisis clínico, que no se modifica.
+* **Asistente en 11 secciones**, cada una con un apartado *¿Qué es esto?*: perspectiva (sistema de salud, prestador, pagador, social o paciente, que determina las categorías de costo admitidas), horizonte temporal (1, 3, 5 o 10 años, toda la vida o personalizado), moneda y año de precios con tipos de cambio y ajuste por inflación, tasas de descuento (nunca asumidas), datos de costos, medida de efectividad, estimación de la efectividad, caso base, análisis de sensibilidad, análisis probabilístico, resultados e informe.
+* **Costos.** Uso de recursos o costos por paciente desde la base principal o desde un archivo vinculado por el identificador, costos unitarios multiplicados por cantidades, montos fijos por paciente y costos por unidad de tiempo con vida, libre de progresión o tras la progresión. Cada parámetro registra valor, unidad, moneda, año de precios, fuente, publicación, autor, año, DOI, URL, país y notas. Los datos económicos faltantes no se imputan: el análisis se detiene con el mensaje *Missing cost parameter* o *Missing effectiveness parameter*.
+* **Efectividad.** La razón de riesgos no se usa como efectividad incremental; la supervivencia se transforma en tiempo medio restringido o años de vida. Si el horizonte supera el seguimiento, se ajustan seis modelos paramétricos (exponencial, Weibull, Gompertz, log-normal, log-logístico y gamma generalizada) con AIC, BIC y la comparación visual de los periodos observado y extrapolado; TTF nunca elige el modelo.
+* **Resultados.** Costo y efectividad incrementales, ICER con su unidad generada automáticamente (por ejemplo, CLP por año de vida ganado), descripción de la dominancia sin recomendar estrategias, beneficio monetario neto para los umbrales que introduce el usuario, plano de costo-efectividad con cuadrantes rotulados, curva de aceptabilidad y botón *¿Cómo se calculó?*, que muestra fórmula, insumos, fuente de datos y supuestos de cada resultado.
+* **Incertidumbre.** Se separan la incertidumbre muestral (contribuciones individuales de costos y efectos de los mismos pacientes), la de parámetros (distribuciones gamma, beta, normal o log-normal; 1.000 a 50.000 simulaciones con semilla) y la estructural (escenarios de modelo, horizonte y estructura de costos), además de análisis univariados con diagrama de tornado y de dos vías.
+* **Informe y reproducibilidad.** Informe de 20 secciones con la lista CHEERS 2022, especificación exportable en JSON y script de Python que reproduce la emulación y la evaluación económica. El capítulo de costo-efectividad se incorpora también al informe principal.
+
+<p align="center"><img src="docs/screenshots/cea_base.png" width="720" alt="Paso 12: caso base del análisis de costo-efectividad"></p>
+
+El ejemplo [examples/demo_report_cea_es.html](examples/demo_report_cea_es.html) usa la cohorte simulada y un archivo sintético de uso de recursos ([examples/demo_nsclc_resources.csv](examples/demo_nsclc_resources.csv), configuración en `examples/demo_config_cea.json`). Los costos unitarios son valores sintéticos de demostración, no precios reales, y todos los resultados lo indican. Desde la línea de comandos:
+
+```bash
+ttf-run examples/demo_config_cea.json examples/demo_nsclc.csv --costs examples/demo_nsclc_resources.csv --out resultados --lang es
+```
 
 ## Novedades de la versión 1.0.0
 
@@ -112,7 +133,7 @@ El interruptor *Código en vivo*, junto al selector de idioma, divide la interfa
 
 * **Solapamiento del propensity score.** Además de los histogramas especulares, los pasos 7 y 9 y el informe muestran las densidades kernel del PS por estrategia en la muestra sin ajustar y en la ajustada (o emparejada).
 * **Kaplan-Meier por subgrupos.** El paso 10 permite dibujar las curvas por estrategia dentro de los niveles de cualquier variable (por ejemplo, sexo o edad categorizada). Las variables numéricas con muchos valores se agrupan por puntos de corte definidos por el usuario o por cuantiles. Es un análisis descriptivo: las curvas ajustadas usan los pesos del análisis principal y el propensity score no se reestima dentro de cada subgrupo.
-* **Figuras en alta calidad.** El paso 12 exporta las figuras seleccionadas en PNG, PDF, SVG, TIFF o JPEG, a 150, 300, 600 o 1200 ppp, en un archivo ZIP.
+* **Figuras en alta calidad.** El paso 13 exporta las figuras seleccionadas en PNG, PDF, SVG, TIFF o JPEG, a 150, 300, 600 o 1200 ppp, en un archivo ZIP.
 * **Informe en PDF.** El informe HTML incluye un botón *Guardar como PDF* que abre el cuadro de impresión del navegador; el botón no aparece en el documento impreso.
 
 <p align="center"><img src="docs/screenshots/figure_export.png" width="720" alt="Exportación de figuras en alta calidad"></p>
@@ -196,18 +217,20 @@ ttf/
   validation.py      motor de validación                                    (Validation engine)
   pipeline.py        orquestación y resultados estructurados
   reporting/         tablas, figuras, texto, lista TARGET e informe HTML    (Reporting engine)
+  economics/         análisis de costo-efectividad (configuración, costos, efectividad, extrapolación, incertidumbre, informe)
   export/            scripts reproducibles en Python, R y Stata y código por paso (panel en vivo)
 app/streamlit_app.py interfaz (Frontend)
 packaging/           lanzador de escritorio y especificación de PyInstaller (TTF.exe)
 ```
 
-## Limitaciones de la versión v1.0.0 (September Release)
+## Limitaciones de la versión v1.0.1 (September Release)
 
 * Métodos previstos pero no implementados: emparejamiento óptimo o completo (*full matching*), IPWRA, AIPW, Super Learner, GBM y random forest para el PS, imputación múltiple, formatos SAV y DTA.
 * No se implementan diseños con clonación, censura artificial y ponderación (periodos de gracia, estrategias sostenidas) ni ensayos secuenciales; la aplicación advierte cuando el diseño los requeriría.
 * La varianza robusta trata los pesos como fijos; para el análisis final se recomienda el bootstrap que reestima el propensity score.
 * La prueba de riesgos proporcionales con pesos de probabilidad inversa es aproximada, por lo que se acompaña de diagnósticos gráficos.
-* Los datos de demostración son simulados y no deben interpretarse clínicamente.
+* Los datos de demostración son simulados y no deben interpretarse clínicamente; los costos unitarios de la demostración son sintéticos.
+* El análisis económico se limita a costo-efectividad con desenlaces clínicos; los costos individuales observados no se extrapolan más allá del seguimiento y los desenlaces de conteo se refieren al seguimiento observado.
 
 ## Autores
 
@@ -234,5 +257,13 @@ Comentarios y sugerencias: carlos.gonzalezt@postgrado.uv.cl
 13. Austin PC, Cafri G. Variance estimation when using propensity-score matching with replacement with survival or time-to-event outcomes. Stat Med. 2020;39(11):1623-40. doi:10.1002/sim.8502
 14. VanderWeele TJ. Principles of confounder selection. Eur J Epidemiol. 2019;34(3):211-9. doi:10.1007/s10654-019-00494-6
 15. Tennant PWG, Murray EJ, Arnold KF, Berrie L, Fox MP, Gadd SC, et al. Use of directed acyclic graphs (DAGs) to identify confounders in applied health research: review and recommendations. Int J Epidemiol. 2021;50(2):620-32. doi:10.1093/ije/dyaa213
+16. Husereau D, Drummond M, Augustovski F, de Bekker-Grob E, Briggs AH, Carswell C, et al. Consolidated Health Economic Evaluation Reporting Standards 2022 (CHEERS 2022) statement: updated reporting guidance for health economic evaluations. BMJ. 2022;376:e067975. doi:10.1136/bmj-2021-067975
+17. Ramsey SD, Willke RJ, Glick H, Reed SD, Augustovski F, Jonsson B, et al. Cost-effectiveness analysis alongside clinical trials II-An ISPOR Good Research Practices Task Force report. Value Health. 2015;18(2):161-72. doi:10.1016/j.jval.2015.02.001
+18. Kreif N, Grieve R, Sadique MZ. Statistical methods for cost-effectiveness analyses that use observational data: a critical appraisal tool and review of current practice. Health Econ. 2013;22(4):486-500. doi:10.1002/hec.2806
+19. Stinnett AA, Mullahy J. Net health benefits: a new framework for the analysis of uncertainty in cost-effectiveness analysis. Med Decis Making. 1998;18(2 Suppl):S68-80. doi:10.1177/0272989X98018002S09
+20. Fenwick E, Claxton K, Sculpher M. Representing uncertainty: the role of cost-effectiveness acceptability curves. Health Econ. 2001;10(8):779-87. doi:10.1002/hec.635
+21. Briggs AH, Weinstein MC, Fenwick EA, Karnon J, Sculpher MJ, Paltiel AD. Model parameter estimation and uncertainty analysis: a report of the ISPOR-SMDM Modeling Good Research Practices Task Force Working Group-6. Med Decis Making. 2012;32(5):722-32. doi:10.1177/0272989X12458348
+22. Latimer NR. Survival analysis for economic evaluations alongside clinical trials--extrapolation with patient-level data: inconsistencies, limitations, and a practical guide. Med Decis Making. 2013;33(6):743-54. doi:10.1177/0272989X12472398
+23. Cox C, Chu H, Schneider MF, Muñoz A. Parametric survival analysis and taxonomy of hazard functions for the generalized gamma distribution. Stat Med. 2007;26(23):4352-74. doi:10.1002/sim.2836
 
 El informe automático incluye la lista completa de referencias citadas en cada análisis.
