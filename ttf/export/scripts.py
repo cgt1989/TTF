@@ -42,9 +42,25 @@ def classification_comment(cfg: StudyConfig) -> list[str]:
 # ---------------------------------------------------------------------------
 
 
-def python_script(cfg: StudyConfig, data_path: Optional[str] = None) -> str:
+def python_script(cfg: StudyConfig, data_path: Optional[str] = None, costs_path: Optional[str] = None) -> str:
     conf = cfg.to_json(indent=2)
     data_path = data_path or cfg.data.filename
+    if cfg.economics.enabled:
+        costs_path = costs_path or cfg.economics.cost_data.linked_filename
+        costs = (f"costs, costs_meta = load_data({costs_path!r})\n"
+                 "if cfg.economics.cost_data.linked_sha256 and costs_meta['sha256'] != cfg.economics.cost_data.linked_sha256:\n"
+                 "    sys.exit('The cost file differs from the one used by the original analysis (SHA-256 mismatch).')\n") if costs_path \
+            else "costs = None\n"
+        report_block = (
+            "# Cost-effectiveness analysis (Step 12): it reuses the emulation and never changes the clinical analysis\n"
+            "from ttf.economics.report import build_cea_report\nfrom ttf.economics.uncertainty import run_cea\n\n" + costs +
+            "cea = run_cea(result.core, cfg, costs)\n"
+            "with open(\"ttf_cea_results.json\", \"w\", encoding=\"utf-8\") as fh:\n"
+            "    json.dump(cea.to_dict(), fh, indent=2, default=str, ensure_ascii=False)\n"
+            "with open(\"ttf_cea_report.html\", \"w\", encoding=\"utf-8\") as fh:\n    fh.write(build_cea_report(cea))\n"
+            "with open(\"ttf_report.html\", \"w\", encoding=\"utf-8\") as fh:\n    fh.write(build_report(result, economics=cea))\n")
+    else:
+        report_block = 'with open("ttf_report.html", "w", encoding="utf-8") as fh:\n    fh.write(build_report(result))\n'
     return f'''"""Reproducible Target Trial Emulation analysis.
 
 {HEADER_WARNING.format(v=VERSION_LABEL)}
@@ -73,9 +89,7 @@ result = run_analysis(df, cfg)
 print(json.dumps(result.dashboard(), indent=2, default=str))
 with open("ttf_results.json", "w", encoding="utf-8") as fh:
     json.dump(result.to_dict(), fh, indent=2, default=str, ensure_ascii=False)
-with open("ttf_report.html", "w", encoding="utf-8") as fh:
-    fh.write(build_report(result))
-'''
+{report_block}'''
 
 
 # ---------------------------------------------------------------------------

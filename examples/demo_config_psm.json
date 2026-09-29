@@ -1,5 +1,5 @@
 {
-  "app_version": "1.0.0",
+  "app_version": "1.0.1",
   "created_at": "",
   "title": "First-line afatinib versus platinum-based chemotherapy in EGFR-mutated advanced NSCLC (simulated data)",
   "data": {
@@ -346,5 +346,60 @@
     "high_missing_fraction": 0.2,
     "ps_parameters_per_subject": 10.0,
     "ph_alpha": 0.05
+  },
+  "economics": {
+    "analysis_settings": {
+      "enabled": false,
+      "evaluation_type": "cea",
+      "objective": "",
+      "population_description": "",
+      "perspective": "healthcare_system",
+      "horizon": "observed",
+      "horizon_custom_years": null,
+      "lifetime_years": 30.0,
+      "currency": "CLP",
+      "currency_custom": "",
+      "price_year": null,
+      "conversions": [],
+      "inflation": [],
+      "cost_discount_rate": null,
+      "effect_discount_rate": null,
+      "wtp_thresholds": []
+    },
+    "cost_data": {
+      "linked_filename": "",
+      "linked_sha256": "",
+      "linked_id_variable": "",
+      "progression_date_variable": null,
+      "progression_indicator_variable": null,
+      "progression_indicator_value": "1"
+    },
+    "cost_parameters": [],
+    "cost_items": [],
+    "effectiveness": {
+      "measure": "life_years",
+      "rmst_tau": null,
+      "custom_variable": null,
+      "custom_label": "",
+      "custom_higher_is_better": true,
+      "count_variable": null,
+      "extrapolation": {
+        "enabled": false,
+        "model": null,
+        "approach": "parametric",
+        "treated_curve": "separate"
+      }
+    },
+    "sensitivity": {
+      "one_way": [],
+      "two_way": [],
+      "two_way_steps": 5,
+      "psa_enabled": false,
+      "psa_simulations": 1000,
+      "psa_seed": 2026,
+      "psa_sampling": true,
+      "ceac_max_wtp": null,
+      "scenarios": []
+    }
   }
 }

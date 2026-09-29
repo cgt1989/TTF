@@ -6,6 +6,26 @@ method is actually used.
 """
 
 REFERENCES = {
+    "husereau2022": "Husereau D, Drummond M, Augustovski F, de Bekker-Grob E, Briggs AH, Carswell C, et al. Consolidated Health "
+                    "Economic Evaluation Reporting Standards 2022 (CHEERS 2022) statement: updated reporting guidance for health "
+                    "economic evaluations. BMJ. 2022;376:e067975. doi:10.1136/bmj-2021-067975",
+    "ramsey2015": "Ramsey SD, Willke RJ, Glick H, Reed SD, Augustovski F, Jonsson B, et al. Cost-effectiveness analysis alongside "
+                  "clinical trials II-An ISPOR Good Research Practices Task Force report. Value Health. 2015;18(2):161-72. "
+                  "doi:10.1016/j.jval.2015.02.001",
+    "kreif2013": "Kreif N, Grieve R, Sadique MZ. Statistical methods for cost-effectiveness analyses that use observational data: a "
+                 "critical appraisal tool and review of current practice. Health Econ. 2013;22(4):486-500. doi:10.1002/hec.2806",
+    "stinnett1998": "Stinnett AA, Mullahy J. Net health benefits: a new framework for the analysis of uncertainty in cost-effectiveness "
+                    "analysis. Med Decis Making. 1998;18(2 Suppl):S68-80. doi:10.1177/0272989X98018002S09",
+    "fenwick2001": "Fenwick E, Claxton K, Sculpher M. Representing uncertainty: the role of cost-effectiveness acceptability curves. "
+                   "Health Econ. 2001;10(8):779-87. doi:10.1002/hec.635",
+    "briggs2012": "Briggs AH, Weinstein MC, Fenwick EA, Karnon J, Sculpher MJ, Paltiel AD. Model parameter estimation and uncertainty "
+                  "analysis: a report of the ISPOR-SMDM Modeling Good Research Practices Task Force Working Group-6. Med Decis Making. "
+                  "2012;32(5):722-32. doi:10.1177/0272989X12458348",
+    "latimer2013": "Latimer NR. Survival analysis for economic evaluations alongside clinical trials--extrapolation with patient-level "
+                   "data: inconsistencies, limitations, and a practical guide. Med Decis Making. 2013;33(6):743-54. "
+                   "doi:10.1177/0272989X12472398",
+    "cox2007": "Cox C, Chu H, Schneider MF, Muñoz A. Parametric survival analysis and taxonomy of hazard functions for the generalized "
+               "gamma distribution. Stat Med. 2007;26(23):4352-74. doi:10.1002/sim.2836",
     "vanderweele2019": "VanderWeele TJ. Principles of confounder selection. Eur J Epidemiol. 2019;34(3):211-9. "
                        "doi:10.1007/s10654-019-00494-6",
     "tennant2021": "Tennant PWG, Murray EJ, Arnold KF, Berrie L, Fox MP, Gadd SC, et al. Use of directed acyclic graphs (DAGs) to "

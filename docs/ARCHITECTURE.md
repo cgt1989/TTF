@@ -15,6 +15,7 @@
 | Reporting engine | `ttf/reporting` | `AnalysisResult` | tablas, figuras, texto, lista TARGET, informe HTML |
 | Export | `ttf/export/scripts.py` | `StudyConfig` | scripts Python, R y Stata |
 | Código en vivo | `ttf/export/live.py` | `StudyConfig`, paso actual | secciones de los scripts equivalentes a cada paso |
+| Economic evaluation | `ttf/economics` | resultado de la emulación + `economics` + archivo de costos vinculado | caso base, incertidumbre, figuras e informe de costo-efectividad (no modifica el análisis clínico) |
 
 Ninguna capa lee el estado de la interfaz. Cada función de análisis recibe la sección pertinente de `StudyConfig` y devuelve objetos estructurados que conservan estimaciones, errores estándar, IC 95%, valores p, diagnósticos, tablas y metadatos.
 

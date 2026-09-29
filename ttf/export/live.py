@@ -21,7 +21,7 @@ STATA_SECTIONS = {"data": [0], "population": [1], "time_zero": [3], "treatment":
 PY_BLOCKS = {"data": ["data"], "population": ["population"], "time_zero": ["time_zero", "censoring"], "treatment": ["treatment"],
              "outcome": ["outcome", "horizon"], "covariates": ["covariates"], "propensity_score": ["propensity_score"],
              "weighting": ["weighting"], "diagnostics": ["thresholds"], "survival": ["survival", "horizon", "center"],
-             "sensitivity": ["sensitivity"], "multiverse": ["multiverse"], "report": ["report"]}
+             "sensitivity": ["sensitivity"], "multiverse": ["multiverse"], "economics": ["economics"], "report": ["report"]}
 LANGUAGES = {"r": "R", "stata": "Stata", "python": "Python"}
 
 
@@ -49,10 +49,24 @@ def step_code(cfg: StudyConfig, step: str, language: str = "r") -> str:
             return python_script(cfg)
         d = cfg.to_dict()
         body = "\n".join(f"CONFIG[{k!r}] = " + pprint.pformat(d.get(k), indent=1, width=110, sort_dicts=False) for k in keys)
+        if step == "economics":
+            return ("# TTF engine: cost-effectiveness analysis after the target trial emulation\n"
+                    "from ttf.config import StudyConfig\nfrom ttf.data.io import load_data\nfrom ttf.pipeline import run_core\n"
+                    "from ttf.economics.uncertainty import run_cea\nfrom ttf.economics.report import build_cea_report\n\n"
+                    f"df, meta = load_data({cfg.data.filename!r})\n"
+                    + (f"costs, _ = load_data({cfg.economics.cost_data.linked_filename!r})\n" if cfg.economics.cost_data.linked_filename
+                       else "costs = None\n") + body +
+                    "\n\ncfg = StudyConfig.from_dict(CONFIG)\ncore = run_core(df, cfg)            # clinical analysis (unchanged)\n"
+                    "cea = run_cea(core, cfg, costs)         # base case, sensitivity, PSA, scenarios\n"
+                    "print(cea.economic_results)\nopen('ttf_cea_report.html', 'w', encoding='utf-8').write(build_cea_report(cea))\n")
         return ("# TTF engine: configuration blocks of this step (they are part of the complete script)\n"
                 "from ttf.config import StudyConfig\nfrom ttf.data.io import load_data\nfrom ttf.pipeline import run_analysis\n\n"
                 f"df, meta = load_data({cfg.data.filename!r})\n" + body +
                 "\n\nresult = run_analysis(df, StudyConfig.from_dict(CONFIG))\n")
+    if step == "economics":
+        return (("# " if language == "r" else "* ") + "The cost-effectiveness analysis runs in the TTF engine (Python); select Python to see "
+                "its code.\n" + ("# " if language == "r" else "* ") + "The complete Python script reproduces both the clinical and the "
+                "economic analyses.\n")
     if language == "r":
         secs, marker, cmt = sections(r_script(cfg), "#"), R_SECTIONS, "#"
     else:
