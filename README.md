@@ -4,6 +4,8 @@
 
 Aplicación web para el análisis reproducible de estudios observacionales mediante emulación de un ensayo objetivo (*Target Trial Emulation*, TTE). TTF guía al investigador desde la importación de la base de datos hasta un informe metodológico completo, registra cada decisión analítica y exporta scripts que reproducen el análisis en Python, R y Stata.
 
+[Licencia MIT](LICENSE) · [Política de firma de código (Code signing policy)](docs/CODE_SIGNING.md)
+
 La versión v1.0.1 (September Release) implementa el diseño que describe la guía TARGET (Cashin et al., JAMA 2025): emulación de un ensayo pragmático de grupos paralelos con asignación individual y ajuste por confusores basales.
 
 ## Instalación y uso
@@ -39,7 +41,7 @@ La interfaz está disponible en español y en inglés. El selector de la esquina
 * Descarga: sección [Releases](https://github.com/cgt1989/TTF/releases) del repositorio, archivo `TTF-<versión>-windows-x64.exe`. Cada etiqueta `v*` genera la *release* correspondiente; las compilaciones intermedias quedan como artefacto `TTF-windows-x64` en la pestaña *Actions*.
 * Mientras el ejecutable se descomprime se muestra una pantalla de carga y, a continuación, la ventana de bienvenida.
 * El primer arranque puede tardar entre 20 y 60 segundos, porque el ejecutable descomprime sus componentes.
-* El ejecutable no está firmado digitalmente, por lo que Windows SmartScreen puede mostrar una advertencia (*Más información* > *Ejecutar de todas formas*).
+* Firma digital: el ejecutable se firmará mediante el programa gratuito de SignPath Foundation para proyectos de código abierto, según la [política de firma de código](docs/CODE_SIGNING.md) (*Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/)*). Hasta que la firma esté activa, y durante los primeros días de cada certificado nuevo, Windows SmartScreen puede mostrar una advertencia (*Más información* > *Ejecutar de todas formas*). Cada *release* incluye la suma SHA-256 del ejecutable para verificar el archivo descargado (`Get-FileHash TTF-<versión>-windows-x64.exe`).
 * `TTF.exe --selftest` ejecuta el análisis de demostración sin interfaz y verifica la instalación; `TTF.exe --no-welcome` omite la ventana de bienvenida.
 
 Compilación local en Windows:
@@ -239,6 +241,10 @@ Carlos González-Torres, Eva Madrid, Jean-Gabriel Minonzio y Leonel Muñoz (Univ
 Comentarios y sugerencias: carlos.gonzalezt@postgrado.uv.cl
 
 <p><img src="ttf/assets/falp_logo.png" width="200" alt="Fundación Arturo López Pérez (FALP)"></p>
+
+## Licencia
+
+TTF es software de código abierto bajo la [licencia MIT](LICENSE). El logotipo de la Fundación Arturo López Pérez (`ttf/assets/falp_logo.png`) es una marca de su titular, se incluye con fines de reconocimiento institucional y no queda cubierto por la licencia MIT.
 
 ## Referencias metodológicas principales
 

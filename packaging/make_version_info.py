@@ -17,6 +17,7 @@ TEMPLATE = f"""VSVersionInfo(
       StringStruct('FileDescription', '{APP_NAME} (TTF)'),
       StringStruct('FileVersion', '{__version__}'),
       StringStruct('InternalName', 'TTF'),
+      StringStruct('LegalCopyright', 'Copyright (c) 2026 C. Gonzalez-Torres, E. Madrid, J.-G. Minonzio, L. Munoz. MIT License'),
       StringStruct('OriginalFilename', 'TTF.exe'),
       StringStruct('ProductName', '{APP_NAME}'),
       StringStruct('ProductVersion', '{__version__} ({RELEASE_NAME})')])]),
