@@ -15,6 +15,7 @@ Mapping to the conceptual objects of the specification::
     weighting_method      -> weighting
     survival_model        -> survival
     sensitivity_analysis  -> sensitivity, multiverse
+    economic_evaluation   -> economics (cost-effectiveness analysis, see ttf.economics.config)
 """
 
 from __future__ import annotations
@@ -27,6 +28,7 @@ import typing
 from dataclasses import dataclass, field
 from typing import Any, Optional
 
+from ttf.economics.config import EconomicsConfig
 from ttf.version import __version__
 
 # ---------------------------------------------------------------------------
@@ -382,6 +384,8 @@ class StudyConfig:
     multiverse: MultiverseConfig = field(default_factory=MultiverseConfig)
     report: ReportConfig = field(default_factory=ReportConfig)
     thresholds: ValidationThresholds = field(default_factory=ValidationThresholds)
+    #: Optional cost-effectiveness analysis (Step 12); it never changes the clinical analysis.
+    economics: EconomicsConfig = field(default_factory=EconomicsConfig)
 
     # -- serialisation -----------------------------------------------------
     def to_dict(self) -> dict:

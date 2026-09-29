@@ -34,7 +34,9 @@ TEXTS = {
                        "ponderación por solapamiento, con balance por SMD y diagnóstico de positividad."),
             ("Supervivencia", "Kaplan-Meier ponderado, Cox con varianza robusta, residuos de Schoenfeld y RMST."),
             ("Validación", "Quince comprobaciones automáticas que detienen el análisis ante problemas críticos."),
-            ("Informe", "Métodos, resultados e interpretación prudente, con la lista de chequeo TARGET."),
+            ("Costo-efectividad", "Análisis opcional con desenlaces clínicos: ICER, beneficio monetario neto, PSA y curva de "
+                                  "aceptabilidad."),
+            ("Informe", "Métodos, resultados e interpretación prudente, con las listas TARGET y CHEERS 2022."),
             ("Exportación", "Scripts reproducibles en Python, R y Stata, código en vivo y figuras en alta calidad."),
         ),
         "dont_show": "No volver a mostrar",
@@ -53,7 +55,9 @@ TEXTS = {
                            "overlap weighting, with SMD balance and positivity diagnostics."),
             ("Survival", "Weighted Kaplan-Meier, Cox model with robust variance, Schoenfeld residuals and RMST."),
             ("Validation", "Fifteen automatic checks that stop the analysis when critical problems are found."),
-            ("Report", "Methods, results and cautious interpretation, with the TARGET checklist."),
+            ("Cost-effectiveness", "Optional analysis with clinical outcomes: ICER, net monetary benefit, PSA and "
+                                   "acceptability curve."),
+            ("Report", "Methods, results and cautious interpretation, with the TARGET and CHEERS 2022 checklists."),
             ("Export", "Reproducible scripts in Python, R and Stata, live code and high-quality figures."),
         ),
         "dont_show": "Do not show again",

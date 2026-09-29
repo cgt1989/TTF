@@ -9,7 +9,7 @@ from streamlit.testing.v1 import AppTest  # noqa: E402
 
 APP = os.path.join(os.path.dirname(__file__), "..", "app", "streamlit_app.py")
 STEPS = ["guide", "data", "population", "time_zero", "treatment", "outcome", "covariates", "propensity_score", "weighting",
-         "diagnostics", "survival", "sensitivity", "multiverse", "report", "dashboard"]
+         "diagnostics", "survival", "sensitivity", "multiverse", "economics", "report", "dashboard"]
 
 
 @pytest.fixture
@@ -70,3 +70,22 @@ def test_covariate_classification_gates_next_step(app):
     at.button(key="cls_rest").click().run()
     assert not at.exception
     assert not at.button(key="next_step").disabled
+
+
+@pytest.mark.parametrize("lang", ["es", "en"])
+def test_cost_effectiveness_step(app, lang):
+    at = app
+    if lang != "es":
+        at.selectbox(key="lang").set_value(lang).run()
+    at.sidebar.radio(key="nav").set_value("data").run()
+    at.button(key="load_demo").click().run()
+    at.sidebar.radio(key="nav").set_value("economics").run()
+    assert not at.exception
+    at.toggle(key="cea_enabled").set_value(True).run()
+    assert not at.exception, [e.value for e in at.exception]
+    for sub in ("perspective", "horizon", "currency", "costs", "measure", "estimation", "base", "sensitivity", "psa", "results", "report"):
+        at.radio(key="cea_sub").set_value(sub).run()
+        assert not at.exception, (sub, [e.value for e in at.exception])
+    assert not any(e.value for e in at.error), [e.value for e in at.error]
+    at.sidebar.radio(key="nav").set_value("report").run()
+    assert not at.exception
