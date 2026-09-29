@@ -9,6 +9,7 @@ It is available in Spanish and English (selector at the top right).
 
 from __future__ import annotations
 
+import dataclasses
 import io
 import json
 import os
@@ -23,8 +24,8 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")
 from ttf import VERSION_LABEL, branding, welcome  # noqa: E402
 from ttf import settings as user_settings  # noqa: E402
 from ttf.audit import CRITICAL, INFORMATION, WARNING, issues_frame  # noqa: E402
-from ttf.config import (COVARIATE_TIMING, COVARIATE_TYPES, CRITERION_OPERATORS, ESTIMANDS, METHOD_ESTIMAND,  # noqa: E402
-                        PH_TRANSFORMS, TIME_UNITS, TIME_ZERO_DEFINITIONS, TRUNCATION_OPTIONS, VARIABLE_TYPES,
+from ttf.config import (COVARIATE_TIMING, COVARIATE_TYPES, CRITERION_OPERATORS, DAYS_PER_UNIT, ESTIMANDS,  # noqa: E402
+                        METHOD_ESTIMAND, PH_TRANSFORMS, TIME_UNITS, TIME_ZERO_DEFINITIONS, TRUNCATION_OPTIONS, VARIABLE_TYPES,
                         CensoringRule, CovariateSpec, Criterion, SensitivitySpec, StudyConfig)
 from ttf.data.io import load_data  # noqa: E402
 from ttf.data.profiling import date_formats, profile_dataframe, profiles_frame, variable_types  # noqa: E402
@@ -106,7 +107,8 @@ STEP_NAMES = [
     ("survival", "10. Survival analysis", "10. Análisis de supervivencia"),
     ("sensitivity", "11. Sensitivity analysis", "11. Análisis de sensibilidad"),
     ("multiverse", "11b. Multiverse (optional)", "11b. Multiverso (opcional)"),
-    ("report", "12. Report", "12. Informe"),
+    ("economics", "12. Cost-effectiveness (optional)", "12. Costo-efectividad (opcional)"),
+    ("report", "13. Report", "13. Informe"),
     ("dashboard", "Dashboard", "Panel de resultados"),
 ]
 STEPS = [(k, tx(en, es)) for k, en, es in STEP_NAMES]
@@ -167,6 +169,12 @@ def opt(options: list, value, none_label: bool = True) -> tuple[list, int]:
     return opts, (opts.index(value) if value in opts else 0)
 
 
+def NONE_FMT():
+    """Formatter of optional selections that does not read the session state when called (AppTest-safe)."""
+    none = tx("(none)", "(ninguna)")
+    return lambda x: none if x is None else str(x)
+
+
 def fmt_none(x):
     return tx("(none)", "(ninguna)") if x is None else str(x)
 
@@ -175,10 +183,32 @@ def core_result():
     """Run design, adjustment and outcome layers; cached by configuration and data fingerprint."""
     if ss.df is None:
         return None
-    key = cfg().to_json() + str(cfg().data.sha256)
+    d = cfg().to_dict()
+    d.pop("economics", None)          # the economic evaluation never changes the clinical analysis
+    key = json.dumps(d, sort_keys=True, default=str) + str(cfg().data.sha256)
     if key not in ss.cache:
         ss.cache = {key: run_core(ss.df, cfg())}
     return ss.cache[key]
+
+
+def eco():
+    return cfg().economics
+
+
+def cea_result():
+    """Economic evaluation of the current emulation; cached by the economic settings and the clinical analysis."""
+    from ttf.economics.uncertainty import run_cea
+
+    core = core_result()
+    if core is None:
+        return None
+    key = (id(core), json.dumps(dataclasses.asdict(cfg().economics), sort_keys=True, default=str),
+           str(cfg().economics.cost_data.linked_sha256), ss.lang)
+    cache = ss.setdefault("cea_cache", {})
+    if key not in cache:
+        with st.spinner(tx("Running the economic evaluation", "Ejecutando la evaluación económica")):
+            ss.cea_cache = {key: run_cea(core, cfg(), ss.get("cea_linked"), ss.lang)}
+    return ss.cea_cache[key]
 
 
 def step_status(step: str) -> str:
@@ -187,6 +217,16 @@ def step_status(step: str) -> str:
         return "info"
     if step == "dashboard":
         return "done" if ss.result is not None else "pending"
+    if step == "economics":
+        if ss.df is None or not c.economics.enabled:
+            return "info"
+        try:
+            r = cea_result()
+        except Exception:
+            return "error"
+        if r is None or r.blocked:
+            return "error"
+        return "warning" if any(i.severity == WARNING and i.code != "ECON_SYNTHETIC" for i in r.base.issues) else "done"
     if ss.df is None:
         return "pending"
     required = {
@@ -301,9 +341,11 @@ UPCOMING = [
       "obtenidos con un análisis de referencia previamente definido por los creadores de la aplicación.")),
     (("Economic analyses", "Implementación de análisis económicos"),
      ("Progressive incorporation of tools to perform economic analyses associated with the evaluation of health interventions, "
-      "potentially including cost analyses, cost-effectiveness and other relevant methodologies.",
+      "potentially including cost analyses and other relevant methodologies. Version 1.0.1 already includes the cost-effectiveness "
+      "analysis with clinical outcomes (Step 12).",
       "Incorporación progresiva de herramientas para realizar análisis económicos asociados a la evaluación de intervenciones en "
-      "salud, incluyendo potencialmente análisis de costos, costo efectividad y otras metodologías pertinentes.")),
+      "salud, incluyendo potencialmente análisis de costos y otras metodologías pertinentes. La versión 1.0.1 ya incorpora el "
+      "análisis de costo-efectividad con desenlaces clínicos (paso 12).")),
     (("Native version without Streamlit dependency", "Versión nativa sin dependencia de Streamlit"), ("", "")),
     (("Version for macOS", "Versión para Mac"), ("", "")),
     (("Interoperability with clinical data management and capture platforms",
@@ -435,14 +477,20 @@ def page_data():
                         "Cargar datos de demostración (CPNM simulado, afatinib vs. quimioterapia)"), width="stretch",
                      key="load_demo"):
             from ttf.demo import demo_config, simulate_nsclc
+            from ttf.economics.demo import demo_economics, simulate_resources
 
-            buf = simulate_nsclc().to_csv(index=False).encode()
+            raw = simulate_nsclc()
+            buf = raw.to_csv(index=False).encode()
             df, meta = load_data(buf, filename="demo_nsclc.csv")
             c = demo_config()
             c.data.sha256, c.data.n_rows, c.data.n_columns = meta["sha256"], meta["n_rows"], meta["n_columns"]
             c.data.date_formats = date_formats(df)
             c.report.language = ss.lang
-            ss.df, ss.cfg, ss.result = df, c, None
+            lk, lmeta = load_data(simulate_resources(raw).to_csv(index=False).encode(), filename="demo_nsclc_resources.csv")
+            c.economics = demo_economics()
+            c.economics.cost_data.linked_sha256 = lmeta["sha256"]
+            ss.df, ss.cfg, ss.result, ss.cea_linked = df, c, None, lk
+            ss.cea_ver = ss.get("cea_ver", 0) + 1
             st.rerun()
     if ss.df is None:
         st.info(tx("Upload a data set or load the demonstration data to begin. Formats SAV and DTA are planned for future versions.",
@@ -1549,8 +1597,787 @@ def page_multiverse():
     st.download_button(tx("Specifications (CSV)", "Especificaciones (CSV)"), r.table.to_csv(index=False), "ttf_multiverse.csv", "text/csv")
 
 
+# ---------------------------------------------------------------------------
+# Step 12 · Cost-effectiveness analysis (optional)
+# ---------------------------------------------------------------------------
+
+CEA_SUBSTEPS = [
+    ("perspective", "1. Perspective", "1. Perspectiva"),
+    ("horizon", "2. Time horizon", "2. Horizonte temporal"),
+    ("currency", "3. Currency and discounting", "3. Moneda y descuento"),
+    ("costs", "4. Cost data", "4. Datos de costos"),
+    ("measure", "5. Effectiveness measure", "5. Medida de efectividad"),
+    ("estimation", "6. Effectiveness estimation", "6. Estimación de la efectividad"),
+    ("base", "7. Base case", "7. Caso base"),
+    ("sensitivity", "8. Sensitivity analysis", "8. Análisis de sensibilidad"),
+    ("psa", "9. Probabilistic analysis", "9. Análisis probabilístico"),
+    ("results", "10. Results", "10. Resultados"),
+    ("report", "11. Report", "11. Informe"),
+]
+
+CEA_HELP = {
+    "perspective": (
+        "The perspective defines whose costs are counted. The healthcare system, provider and payer perspectives include medical "
+        "costs; the societal perspective adds costs borne by patients and society (out-of-pocket costs, travel, productivity losses, "
+        "informal care); the patient perspective counts only the patient's costs. TTF limits the cost categories to those of the "
+        "chosen perspective and does not judge which perspective is appropriate.",
+        "La perspectiva define qué costos se cuentan. Las perspectivas del sistema de salud, del prestador y del pagador incluyen costos "
+        "médicos; la perspectiva social agrega los costos que asumen los pacientes y la sociedad (gasto de bolsillo, traslados, pérdidas "
+        "de productividad, cuidado informal); la del paciente cuenta solo sus costos. TTF limita las categorías de costo a las de la "
+        "perspectiva elegida y no juzga cuál es la adecuada."),
+    "horizon": (
+        "The time horizon is the period over which costs and effects are counted. Within the observed follow-up, survival comes from "
+        "the weighted Kaplan-Meier curves of the emulated trial. A longer horizon requires extrapolating survival with a parametric "
+        "model that you choose in step 6; TTF never extrapolates automatically.",
+        "El horizonte temporal es el periodo en que se cuentan costos y efectos. Dentro del seguimiento observado, la supervivencia proviene "
+        "de las curvas de Kaplan-Meier ponderadas del ensayo emulado. Un horizonte mayor requiere extrapolar la supervivencia con un modelo "
+        "paramétrico que usted elige en el paso 6; TTF nunca extrapola automáticamente."),
+    "currency": (
+        "All costs are expressed in one currency and price year. Parameters in another currency or year are converted with the rates "
+        "and inflation factors you enter. Discounting gives less weight to future costs and effects; enter the annual rates explicitly "
+        "(0% is a valid choice). TTF does not assume any rate.",
+        "Todos los costos se expresan en una moneda y un año de precios. Los parámetros en otra moneda o año se convierten con los tipos "
+        "de cambio y factores de inflación que usted introduce. El descuento da menos peso a los costos y efectos futuros; introduzca las "
+        "tasas anuales explícitamente (0% es una opción válida). TTF no asume ninguna tasa."),
+    "costs": (
+        "Costs are built from patient-level data of the emulated trial or of a file linked by the participant identifier (observed "
+        "costs, or quantities of resources multiplied by unit costs), from fixed amounts per patient, or from costs per unit of time "
+        "alive, progression-free or after progression. Every parameter records its source. Missing economic data are never imputed.",
+        "Los costos se construyen con datos individuales del ensayo emulado o de un archivo vinculado por el identificador del participante "
+        "(costos observados, o cantidades de recursos multiplicadas por costos unitarios), con montos fijos por paciente o con costos por "
+        "unidad de tiempo con vida, libre de progresión o tras la progresión. Cada parámetro registra su fuente. Los datos económicos "
+        "faltantes nunca se imputan."),
+    "measure": (
+        "Effectiveness is an observable clinical outcome: survival time, life years, progression-free time, or events avoided. The "
+        "hazard ratio describes relative differences in event rates and is not used as incremental effectiveness.",
+        "La efectividad es un desenlace clínico observable: tiempo de supervivencia, años de vida, tiempo libre de progresión o eventos "
+        "evitados. La razón de riesgos describe diferencias relativas en las tasas de eventos y no se usa como efectividad incremental."),
+    "estimation": (
+        "Effectiveness is estimated in the target population of the emulated trial with the weights of the primary analysis. The "
+        "restricted mean survival time (area under the survival curve up to the horizon) turns survival into an absolute quantity. "
+        "When the horizon exceeds the follow-up, compare the parametric fits (AIC, BIC and the observed versus fitted curves) and "
+        "choose one; the lowest AIC is shown for information only.",
+        "La efectividad se estima en la población objetivo del ensayo emulado con los pesos del análisis principal. El tiempo medio de "
+        "supervivencia restringido (área bajo la curva hasta el horizonte) transforma la supervivencia en una cantidad absoluta. Cuando el "
+        "horizonte supera el seguimiento, compare los ajustes paramétricos (AIC, BIC y curvas observadas frente a ajustadas) y elija uno; el "
+        "menor AIC se muestra solo como información."),
+    "base": (
+        "The incremental cost-effectiveness ratio (ICER) is the incremental cost divided by the incremental effectiveness. The net "
+        "monetary benefit (NMB = E × λ − C) uses a willingness-to-pay threshold λ that you enter; TTF does not set a universal "
+        "threshold. Results are described by their position on the cost-effectiveness plane, without recommending a strategy.",
+        "La razón de costo-efectividad incremental (ICER) es el costo incremental dividido por la efectividad incremental. El beneficio "
+        "monetario neto (BMN = E × λ − C) usa un umbral de disposición a pagar λ que usted introduce; TTF no fija un umbral universal. Los "
+        "resultados se describen según su posición en el plano de costo-efectividad, sin recomendar una estrategia."),
+    "sensitivity": (
+        "One-way analysis varies one parameter at a time between a low and a high value (tornado diagram); two-way analysis varies two "
+        "parameters jointly; scenarios change structural choices (survival model, horizon, cost structure) and are reported separately.",
+        "El análisis univariado varía un parámetro a la vez entre un valor bajo y uno alto (diagrama de tornado); el de dos vías varía dos "
+        "parámetros a la vez; los escenarios cambian decisiones estructurales (modelo de supervivencia, horizonte, estructura de costos) y "
+        "se informan por separado."),
+    "psa": (
+        "The probabilistic analysis draws the economic parameters from their distributions (gamma for costs, beta for probabilities, "
+        "normal or log-normal for other quantities) and, optionally, the sampling uncertainty of the clinical and resource-use data. "
+        "Each simulation gives costs, effects, increments, ICER and net monetary benefit; the acceptability curve summarises them.",
+        "El análisis probabilístico muestrea los parámetros económicos de sus distribuciones (gamma para costos, beta para probabilidades, "
+        "normal o log-normal para otras cantidades) y, opcionalmente, la incertidumbre muestral de los datos clínicos y de uso de recursos. "
+        "Cada simulación entrega costos, efectos, incrementos, ICER y beneficio monetario neto; la curva de aceptabilidad los resume."),
+    "results": (
+        "Uncertainty is shown by source: sampling uncertainty of the clinical data, parameter uncertainty of costs and other inputs, and "
+        "structural uncertainty (survival model, horizon, cost structure, effectiveness definition) explored with scenarios.",
+        "La incertidumbre se muestra según su origen: incertidumbre muestral de los datos clínicos, incertidumbre de los parámetros de "
+        "costo y otros insumos, e incertidumbre estructural (modelo de supervivencia, horizonte, estructura de costos, definición de "
+        "efectividad) explorada con escenarios."),
+    "report": (
+        "The report follows the requested structure (objective to limitations), adds the CHEERS 2022 checklist and the traceability of "
+        "every result, and states that the results depend on the data and assumptions entered by the user.",
+        "El informe sigue la estructura solicitada (objetivo a limitaciones), agrega la lista CHEERS 2022 y la trazabilidad de cada "
+        "resultado, e indica que los resultados dependen de los datos y supuestos introducidos por el usuario."),
+}
+
+
+def _nan(v):
+    return None if v is None or (isinstance(v, float) and np.isnan(v)) or (isinstance(v, str) and not v.strip()) else v
+
+
+def _int(v):
+    v = _nan(v)
+    try:
+        return None if v is None else int(float(v))
+    except (TypeError, ValueError):
+        return None
+
+
+def _float(v):
+    v = _nan(v)
+    try:
+        return None if v is None else float(v)
+    except (TypeError, ValueError):
+        return None
+
+
+def _what_is_this(key: str):
+    with st.expander(tx("What is this?", "¿Qué es esto?"), icon=":material/help:"):
+        st.markdown(tx(*CEA_HELP[key]))
+
+
+def _cea_money(x) -> str:
+    from ttf.economics.figures import fmt_money
+
+    return fmt_money(x, eco().analysis_settings.currency_code)
+
+
+def _cea_inherited():
+    core = core_result()
+    s = core.survival
+    c = cfg()
+    lt, lc = labels()
+    with st.container(border=True):
+        st.markdown(tx("**Clinical information inherited from the target trial emulation** (read only)",
+                       "**Información clínica heredada de la emulación del ensayo objetivo** (solo lectura)"))
+        data = core.adjustment.data if core.adjustment is not None else core.cohort.data
+        hr = s.hr() if s is not None else None
+        rows = [(tx("Intervention", "Intervención"), lt), (tx("Comparator", "Comparador"), lc),
+                (tx("Primary outcome", "Desenlace principal"), c.outcome.name or c.outcome.event_indicator_variable or ""),
+                (tx("Follow-up (maximum)", "Seguimiento (máximo)"), f"{data['ttf_time'].max():.1f} {unit(c.outcome.time_unit)}"),
+                (tx("Sample size", "Tamaño muestral"), f"{len(data):,}"),
+                ("HR", (f"{hr['HR']:.2f} " if hr else "NA ") + tx("(not used as effectiveness)", "(no se usa como efectividad)"))]
+        cols = st.columns(3)
+        for j, (k, v) in enumerate(rows):
+            cols[j % 3].markdown(f"<span style='color:#8b8a85;font-size:.85rem'>{k}</span><br><b>{v}</b>", unsafe_allow_html=True)
+        st.caption(tx("Population: ", "Población: ") + (eco().analysis_settings.population_description or c.population.description or ""))
+
+
+def _cea_issues(r):
+    for i in r.base.issues:
+        (st.error if i.severity == CRITICAL else st.warning if i.severity == WARNING else st.info)(loc(i.message, ss.lang))
+
+
+def page_economics():
+    header(tx("Step 12 · Cost-effectiveness analysis (optional)", "Paso 12 · Análisis de costo-efectividad (opcional)"),
+           tx("Target trial emulation → clinical effectiveness → costs → incremental effectiveness → ICER → uncertainty. Only "
+              "cost-effectiveness analysis with clinical outcomes (no QALYs or utilities).",
+              "Emulación del ensayo objetivo → efectividad clínica → costos → efectividad incremental → ICER → incertidumbre. Solo "
+              "análisis de costo-efectividad con desenlaces clínicos (sin AVAC ni utilidades)."))
+    if need_data():
+        return
+    s = eco().analysis_settings
+    s.enabled = st.toggle(tx("Include a cost-effectiveness analysis", "Incluir un análisis de costo-efectividad"), s.enabled,
+                          key="cea_enabled")
+    if not s.enabled:
+        st.info(tx("This step is optional. The clinical analysis is not affected by it.",
+                   "Este paso es opcional. El análisis clínico no se ve afectado."))
+        return
+    core = core_result()
+    if core is None or core.survival is None or core.blocked:
+        st.error(tx("The economic evaluation needs a completed time-to-event emulation without critical problems.",
+                    "La evaluación económica requiere una emulación completa de tiempo hasta el evento sin problemas críticos."))
+        return
+    _cea_inherited()
+    keys = [k for k, _, _ in CEA_SUBSTEPS]
+    names = {k: tx(en, es) for k, en, es in CEA_SUBSTEPS}
+    if ss.get("cea_sub") not in keys:
+        ss.cea_sub = keys[0]
+    sub = st.radio(tx("Section", "Sección"), keys, format_func=names.get, horizontal=True, key="cea_sub", label_visibility="collapsed")
+    st.markdown(f"### {names[sub]}")
+    _what_is_this(sub)
+    {"perspective": _cea_perspective, "horizon": _cea_horizon, "currency": _cea_currency, "costs": _cea_costs,
+     "measure": _cea_measure, "estimation": _cea_estimation, "base": _cea_base, "sensitivity": _cea_sensitivity,
+     "psa": _cea_psa, "results": _cea_results, "report": _cea_report}[sub]()
+    i = keys.index(sub)
+    c1, _, c3 = st.columns([1, 3, 1])
+    if i > 0:
+        c1.button(tx("← Previous section", "← Sección anterior"), key="cea_prev", width="stretch",
+                  on_click=lambda: ss.__setitem__("cea_sub", keys[i - 1]))
+    if i < len(keys) - 1:
+        c3.button(tx("Next section →", "Sección siguiente →"), key="cea_next", width="stretch",
+                  on_click=lambda: ss.__setitem__("cea_sub", keys[i + 1]))
+
+
+def _cea_perspective():
+    from ttf.economics.config import PERSPECTIVE_CATEGORIES, PERSPECTIVES
+    from ttf.economics.labels import CATEGORY, PERSPECTIVE, lab
+
+    s = eco().analysis_settings
+    s.perspective = st.selectbox(tx("Economic perspective", "Perspectiva económica"), list(PERSPECTIVES),
+                                 index=list(PERSPECTIVES).index(s.perspective), format_func={k: lab(PERSPECTIVE, k, ss.lang) for k in PERSPECTIVES}.get,
+                                 key="cea_perspective")
+    st.caption(tx("Cost categories that can be entered under this perspective: ", "Categorías de costo que pueden incorporarse bajo esta "
+                  "perspectiva: ") + ", ".join(lab(CATEGORY, c, ss.lang) for c in PERSPECTIVE_CATEGORIES[s.perspective]))
+    s.objective = st.text_area(tx("Objective of the economic evaluation", "Objetivo de la evaluación económica"), s.objective, key="cea_obj")
+    s.population_description = st.text_input(tx("Target population", "Población objetivo"),
+                                             s.population_description or cfg().population.description, key="cea_pop")
+
+
+def _cea_horizon():
+    from ttf.economics.config import HORIZONS
+    from ttf.economics.labels import HORIZON, lab
+
+    s = eco().analysis_settings
+    core = core_result()
+    fu = core.adjustment.data["ttf_time"].max()
+    u = cfg().outcome.time_unit
+    s.horizon = st.radio(tx("Time horizon", "Horizonte temporal"), list(HORIZONS), index=list(HORIZONS).index(s.horizon),
+                         format_func={k: lab(HORIZON, k, ss.lang) for k in HORIZONS}.get, horizontal=True, key="cea_horizon")
+    if s.horizon == "custom":
+        s.horizon_custom_years = st.number_input(tx("Horizon (years)", "Horizonte (años)"), 0.1, 100.0,
+                                                 float(s.horizon_custom_years or 5.0), key="cea_hcustom")
+    if s.horizon == "lifetime":
+        s.lifetime_years = st.number_input(tx("Upper limit of the lifetime horizon (years from time zero)",
+                                              "Límite superior del horizonte de toda la vida (años desde el tiempo cero)"),
+                                           1.0, 100.0, float(s.lifetime_years), key="cea_life")
+        st.warning(tx("Lifetime analysis may require extrapolation beyond the observed follow-up period.",
+                      "El análisis de toda la vida puede requerir extrapolación más allá del periodo de seguimiento observado."),
+                   icon=":material/warning:")
+    st.caption(tx(f"Maximum observed follow-up: {fu:.1f} {unit(u)} ({fu * DAYS_PER_UNIT[u] / 365.25:.2f} years). A longer horizon "
+                  "requires choosing an extrapolation model in section 6.",
+                  f"Seguimiento máximo observado: {fu:.1f} {unit(u)} ({fu * DAYS_PER_UNIT[u] / 365.25:.2f} años). Un horizonte mayor "
+                  "requiere elegir un modelo de extrapolación en la sección 6."))
+
+
+def _cea_currency():
+    from ttf.economics.config import CURRENCIES, CurrencyConversion, InflationAdjustment
+
+    s = eco().analysis_settings
+    c1, c2, c3 = st.columns(3)
+    s.currency = c1.selectbox(tx("Currency", "Moneda"), list(CURRENCIES), index=list(CURRENCIES).index(s.currency), key="cea_cur")
+    if s.currency == "custom":
+        s.currency_custom = c2.text_input(tx("Currency code", "Código de la moneda"), s.currency_custom, key="cea_curc")
+    s.price_year = _int(c3.number_input(tx("Price year", "Año de precios"), 1950, 2100, s.price_year, key="cea_py", placeholder="—"))
+    ver = ss.get("cea_ver", 0)
+    st.markdown(tx("**Currency conversion** (analysis units per unit of each currency)",
+                   "**Conversión de moneda** (unidades de la moneda del análisis por unidad de cada moneda)"))
+    conv = st.data_editor(pd.DataFrame([dataclasses.asdict(c) for c in s.conversions], columns=["currency", "rate", "source"]),
+                          num_rows="dynamic", key=f"cea_conv_{ver}", width="stretch",
+                          column_config={"currency": st.column_config.TextColumn(tx("currency", "moneda")),
+                                         "rate": st.column_config.NumberColumn(tx("rate", "tipo de cambio")),
+                                         "source": st.column_config.TextColumn(tx("source", "fuente"))})
+    s.conversions = [CurrencyConversion(str(r["currency"]).strip(), _float(r["rate"]), str(_nan(r["source"]) or ""))
+                     for _, r in conv.iterrows() if _nan(r["currency"])]
+    st.markdown(tx("**Inflation adjustment** (factor from each price year to the analysis price year)",
+                   "**Ajuste por inflación** (factor desde cada año de precios al año de precios del análisis)"))
+    inf = st.data_editor(pd.DataFrame([dataclasses.asdict(i) for i in s.inflation], columns=["price_year", "factor", "source"]),
+                         num_rows="dynamic", key=f"cea_inf_{ver}", width="stretch",
+                         column_config={"price_year": st.column_config.NumberColumn(tx("price year", "año de precios"), format="%d"),
+                                        "factor": st.column_config.NumberColumn(tx("factor", "factor")),
+                                        "source": st.column_config.TextColumn(tx("source", "fuente"))})
+    s.inflation = [InflationAdjustment(_int(r["price_year"]), _float(r["factor"]), str(_nan(r["source"]) or ""))
+                   for _, r in inf.iterrows() if _int(r["price_year"])]
+    st.markdown(tx("**Discounting** (annual rates in %; not assumed by TTF)", "**Descuento** (tasas anuales en %; TTF no las asume)"))
+    c1, c2 = st.columns(2)
+    s.cost_discount_rate = _float(c1.number_input(tx("Cost discount rate (%)", "Tasa de descuento de costos (%)"), 0.0, 20.0,
+                                                  s.cost_discount_rate, step=0.5, key="cea_dc", placeholder=tx("not specified", "no especificada")))
+    s.effect_discount_rate = _float(c2.number_input(tx("Effect discount rate (%)", "Tasa de descuento de efectos (%)"), 0.0, 20.0,
+                                                    s.effect_discount_rate, step=0.5, key="cea_de", placeholder=tx("not specified", "no especificada")))
+    if s.cost_discount_rate is not None and s.effect_discount_rate is not None:
+        st.caption(tx(f"Costs will be discounted at {s.cost_discount_rate:g}% annually. Effects will be discounted at "
+                      f"{s.effect_discount_rate:g}% annually.",
+                      f"Los costos se descontarán a {s.cost_discount_rate:g}% anual. Los efectos se descontarán a "
+                      f"{s.effect_discount_rate:g}% anual."))
+
+
+def _cea_variables() -> list[str]:
+    cols = [c for c in ss.df.columns]
+    lk = ss.get("cea_linked")
+    if lk is not None:
+        cols += [c for c in lk.columns if c not in cols]
+    return cols
+
+
+def _cea_costs():
+    from ttf.economics import analysis as AN
+    from ttf.economics.config import (COST_ARMS, COST_MODES, COST_TIMINGS, DISTRIBUTIONS, PARAMETER_KINDS, PERSPECTIVE_CATEGORIES,
+                                      CostItem, CostParameter)
+    from ttf.economics.labels import ARM, CATEGORY, DISTRIBUTION, KIND, MODE, TIMING, lab
+
+    e = eco()
+    ver = ss.get("cea_ver", 0)
+    st.markdown(tx("#### Patient-level resource use and costs", "#### Uso de recursos y costos por paciente"))
+    c1, c2 = st.columns([2, 1])
+    up = c1.file_uploader(tx("Linked file with resource use or costs per patient (CSV or XLSX), optional",
+                             "Archivo vinculado con uso de recursos o costos por paciente (CSV o XLSX), opcional"),
+                          type=["csv", "xlsx", "xls"], key="cea_upload")
+    if up is not None and up.name != e.cost_data.linked_filename:
+        lk, meta = load_data(up.getvalue(), filename=up.name)
+        ss.cea_linked = lk
+        e.cost_data.linked_filename, e.cost_data.linked_sha256 = up.name, meta["sha256"]
+    lk = ss.get("cea_linked")
+    if lk is not None:
+        c2.metric(tx("Linked file", "Archivo vinculado"), e.cost_data.linked_filename or "", f"{len(lk):,} {tx('rows', 'filas')}")
+        opts = list(lk.columns)
+        e.cost_data.linked_id_variable = c2.selectbox(tx("Identifier in the linked file", "Identificador en el archivo vinculado"), opts,
+                                                      index=opts.index(e.cost_data.linked_id_variable) if e.cost_data.linked_id_variable in opts else 0,
+                                                      key="cea_linkid")
+    allvars = _cea_variables()
+    o, i = opt(allvars, e.cost_data.progression_date_variable)
+    e.cost_data.progression_date_variable = st.selectbox(tx("Date of progression (for progression-free survival and progression costs)",
+                                                            "Fecha de progresión (para supervivencia libre de progresión y costos de progresión)"),
+                                                         o, index=i, format_func=NONE_FMT(), key="cea_prog")
+    st.markdown(tx("#### Cost parameters (unit costs and other parameters, with their source)",
+                   "#### Parámetros de costo (costos unitarios y otros parámetros, con su fuente)"))
+    kinds = {lab(KIND, k, ss.lang): k for k in PARAMETER_KINDS}
+    dists = {lab(DISTRIBUTION, d, ss.lang): d for d in DISTRIBUTIONS}
+    ptab = pd.DataFrame([{**dataclasses.asdict(p), "kind": lab(KIND, p.kind, ss.lang),
+                          "distribution": lab(DISTRIBUTION, p.distribution, ss.lang) if p.distribution else ""} for p in e.cost_parameters],
+                        columns=["name", "value", "unit", "kind", "currency", "price_year", "distribution", "se", "low", "high", "source",
+                                 "publication", "author", "year", "doi", "url", "country", "notes", "synthetic"])
+    ped = st.data_editor(ptab, num_rows="dynamic", key=f"cea_params_{ver}", width="stretch", column_config={
+        "name": st.column_config.TextColumn(tx("parameter", "parámetro"), required=True),
+        "value": st.column_config.NumberColumn(tx("value", "valor")), "unit": st.column_config.TextColumn(tx("unit", "unidad")),
+        "kind": st.column_config.SelectboxColumn(tx("type", "tipo"), options=list(kinds)),
+        "currency": st.column_config.TextColumn(tx("currency", "moneda")),
+        "price_year": st.column_config.NumberColumn(tx("price year", "año de precios"), format="%d"),
+        "distribution": st.column_config.SelectboxColumn(tx("PSA distribution", "distribución (PSA)"), options=list(dists)),
+        "se": st.column_config.NumberColumn(tx("SE (PSA)", "EE (PSA)")), "low": st.column_config.NumberColumn(tx("low (DSA)", "bajo (DSA)")),
+        "high": st.column_config.NumberColumn(tx("high (DSA)", "alto (DSA)")), "source": st.column_config.TextColumn(tx("source", "fuente")),
+        "publication": st.column_config.TextColumn(tx("publication", "publicación")),
+        "author": st.column_config.TextColumn(tx("author", "autor")), "year": st.column_config.NumberColumn(tx("year", "año"), format="%d"),
+        "doi": st.column_config.TextColumn("DOI"), "url": st.column_config.TextColumn("URL"),
+        "country": st.column_config.TextColumn(tx("country", "país")), "notes": st.column_config.TextColumn(tx("notes", "notas")),
+        "synthetic": st.column_config.CheckboxColumn(tx("synthetic", "sintético"))})
+    e.cost_parameters = [CostParameter(
+        name=str(r["name"]).strip(), value=_float(r["value"]), unit=str(_nan(r["unit"]) or ""), kind=kinds.get(r["kind"], "cost"),
+        currency=str(_nan(r["currency"]) or ""), price_year=_int(r["price_year"]), distribution=dists.get(r["distribution"], ""),
+        se=_float(r["se"]), low=_float(r["low"]), high=_float(r["high"]), source=str(_nan(r["source"]) or ""),
+        publication=str(_nan(r["publication"]) or ""), author=str(_nan(r["author"]) or ""), year=_int(r["year"]),
+        doi=str(_nan(r["doi"]) or ""), url=str(_nan(r["url"]) or ""), country=str(_nan(r["country"]) or ""),
+        notes=str(_nan(r["notes"]) or ""), synthetic=bool(r["synthetic"]) if _nan(r["synthetic"]) is not None else False)
+        for _, r in ped.iterrows() if _nan(r["name"])]
+    st.markdown(tx("#### Cost items", "#### Ítems de costo"))
+    cats = {lab(CATEGORY, c, ss.lang): c for c in PERSPECTIVE_CATEGORIES[e.analysis_settings.perspective]}
+    modes = {lab(MODE, m, ss.lang): m for m in COST_MODES}
+    arms = {lab(ARM, a, ss.lang): a for a in COST_ARMS}
+    tims = {lab(TIMING, t, ss.lang): t for t in COST_TIMINGS}
+    pnames = [p.name for p in e.cost_parameters]
+    itab = pd.DataFrame([{"name": it.name, "category": lab(CATEGORY, it.category, ss.lang), "mode": lab(MODE, it.mode, ss.lang),
+                          "variable": it.variable or "", "parameter": it.parameter or "", "quantity_parameter": it.quantity_parameter or "",
+                          "arm": lab(ARM, it.arm, ss.lang), "timing": lab(TIMING, it.timing, ss.lang), "currency": it.currency,
+                          "price_year": it.price_year, "notes": it.notes} for it in e.cost_items],
+                        columns=["name", "category", "mode", "variable", "parameter", "quantity_parameter", "arm", "timing", "currency",
+                                 "price_year", "notes"])
+    ied = st.data_editor(itab, num_rows="dynamic", key=f"cea_items_{ver}", width="stretch", column_config={
+        "name": st.column_config.TextColumn(tx("item", "ítem"), required=True),
+        "category": st.column_config.SelectboxColumn(tx("category", "categoría"), options=list(cats)),
+        "mode": st.column_config.SelectboxColumn(tx("calculation", "cálculo"), options=list(modes)),
+        "variable": st.column_config.SelectboxColumn(tx("data variable", "variable de datos"), options=[""] + allvars),
+        "parameter": st.column_config.SelectboxColumn(tx("unit cost / rate", "costo unitario / tasa"), options=[""] + pnames),
+        "quantity_parameter": st.column_config.SelectboxColumn(tx("fixed quantity", "cantidad fija"), options=[""] + pnames),
+        "arm": st.column_config.SelectboxColumn(tx("applies to", "se aplica a"), options=list(arms)),
+        "timing": st.column_config.SelectboxColumn(tx("timing", "temporalidad"), options=list(tims)),
+        "currency": st.column_config.TextColumn(tx("currency (observed costs)", "moneda (costos observados)")),
+        "price_year": st.column_config.NumberColumn(tx("price year (observed costs)", "año de precios (costos observados)"), format="%d"),
+        "notes": st.column_config.TextColumn(tx("notes", "notas"))})
+    e.cost_items = [CostItem(
+        name=str(r["name"]).strip(), category=cats.get(r["category"], "custom"), mode=modes.get(r["mode"], "patient_value"),
+        variable=_nan(r["variable"]), parameter=_nan(r["parameter"]), quantity_parameter=_nan(r["quantity_parameter"]),
+        arm=arms.get(r["arm"], "both"), timing=tims.get(r["timing"], "time_zero"), currency=str(_nan(r["currency"]) or ""),
+        price_year=_int(r["price_year"]), notes=str(_nan(r["notes"]) or "")) for _, r in ied.iterrows() if _nan(r["name"])]
+    st.caption(tx("Items with the category “Other (custom)” are shown with their own name in the breakdown.",
+                  "Los ítems con categoría «Otra (personalizada)» se muestran con su propio nombre en la descomposición."))
+    r = cea_result()
+    _cea_issues(r)
+    if r.blocked:
+        return
+    b = r.base
+    st.markdown(tx("#### Cost calculation", "#### Cálculo de costos"))
+    cs = AN.cost_summary(b, ss.lang)
+    for col in ("mean", "median", "sd", "lower", "upper"):
+        cs[col] = cs[col].map(_cea_money)
+    st.dataframe(cs.rename(columns={"strategy": tx("strategy", "estrategia"), "mean": tx("mean", "media"), "median": tx("median", "mediana"),
+                                    "sd": tx("SD", "DE"), "lower": tx("95% CI lower", "IC 95% inf."), "upper": tx("95% CI upper", "IC 95% sup.")}),
+                 hide_index=True, width="stretch")
+    lt, lc = labels()
+    m = st.columns(3)
+    metric(m[0], tx(f"Mean cost, {lt}", f"Costo medio, {lt}"), _cea_money(b.arms[1].cost))
+    metric(m[1], tx(f"Mean cost, {lc}", f"Costo medio, {lc}"), _cea_money(b.arms[0].cost))
+    metric(m[2], tx("Incremental cost ΔC", "Costo incremental ΔC"), _cea_money(b.d_cost))
+    st.latex(r"\Delta C = C_{Intervention} - C_{Comparator}")
+    cat = AN.category_table(b, ss.lang)
+    c1, c2 = st.columns([1, 1])
+    with c1:
+        st.dataframe(cat.assign(**{k: cat[k].map(_cea_money) for k in ("treated", "comparator", "difference")}).rename(
+            columns={"category": tx("category", "categoría"), "treated": lt, "comparator": lc, "difference": tx("difference", "diferencia")}),
+            hide_index=True, width="stretch")
+        pick = st.selectbox(tx("Show the items of a category", "Mostrar los ítems de una categoría"),
+                            [None] + list(cat["category"][:-1]), format_func=NONE_FMT(), key="cea_catpick")
+        if pick:
+            it = AN.item_table(r.inputs, b, ss.lang)
+            it = it[it["category"] == pick]
+            st.dataframe(it.assign(**{k: it[k].map(_cea_money) for k in ("treated", "comparator", "difference")}), hide_index=True,
+                         width="stretch")
+    with c2:
+        from ttf.economics import figures as EFG
+
+        fig(EFG.cost_breakdown(cat, (lt, lc), eco().analysis_settings.currency_code, ss.lang))
+    with st.expander(tx("Individual cost per patient", "Costo individual por paciente")):
+        st.dataframe(b.patient_costs, hide_index=True, width="stretch", height=320)
+
+
+def _cea_measure():
+    from ttf.economics.config import COUNT_MEASURES
+    from ttf.economics.labels import MEASURE, MEASURE_GROUP, effect_unit, lab
+
+    e = eco().effectiveness
+    groups = list(MEASURE_GROUP)
+    cur_g = next(g for g, (_, ms) in MEASURE_GROUP.items() if e.measure in ms)
+    g = st.radio(tx("Type of measure", "Tipo de medida"), groups, index=groups.index(cur_g), horizontal=True,
+                 format_func={k: tx(*MEASURE_GROUP[k][0]) for k in groups}.get, key="cea_mgroup")
+    ms = list(MEASURE_GROUP[g][1])
+    e.measure = st.radio(tx("Effectiveness measure", "Medida de efectividad"), ms, index=ms.index(e.measure) if e.measure in ms else 0,
+                         format_func={k: lab(MEASURE, k, ss.lang) for k in ms}.get, key=f"cea_measure_{g}")
+    allvars = _cea_variables()
+    u = cfg().outcome.time_unit
+    if e.measure == "rmst":
+        e.rmst_tau = _float(st.number_input(tx(f"RMST horizon ({u})", f"Horizonte del RMST ({unit(u)})"), 1.0, 1200.0,
+                                            e.rmst_tau, key="cea_tau", placeholder=tx("economic horizon", "horizonte económico")))
+    if e.measure in COUNT_MEASURES:
+        o, i = opt(allvars, e.count_variable)
+        e.count_variable = st.selectbox(tx("Variable with the number of events per patient", "Variable con el número de eventos por paciente"),
+                                        o, index=i, format_func=NONE_FMT(), key="cea_count")
+    if e.measure == "custom":
+        o, i = opt(allvars, e.custom_variable)
+        e.custom_variable = st.selectbox(tx("Numeric variable", "Variable numérica"), o, index=i, format_func=NONE_FMT(), key="cea_custom")
+        e.custom_label = st.text_input(tx("Name of the outcome", "Nombre del desenlace"), e.custom_label, key="cea_clabel")
+        e.custom_higher_is_better = st.radio(tx("Direction", "Dirección"), [True, False], index=0 if e.custom_higher_is_better else 1,
+                                             format_func={True: tx("higher is better (gained)", "más es mejor (ganado)"),
+                                                          False: tx("lower is better (avoided)", "menos es mejor (evitado)")}.get, horizontal=True, key="cea_cdir")
+    unit_e, per = effect_unit(e.measure, u, ss.lang, e.custom_label, e.custom_higher_is_better, e.rmst_tau)
+    st.success(tx(f"**Effectiveness = {unit_e}**. The ICER will be expressed in {eco().analysis_settings.currency_code} {per}.",
+                  f"**Efectividad = {unit_e}**. El ICER se expresará en {eco().analysis_settings.currency_code} {per}."))
+    st.warning(tx("Hazard ratios describe relative differences in event rates and should not be directly used as incremental "
+                  "effectiveness in a cost effectiveness analysis.",
+                  "Los hazard ratios describen diferencias relativas en las tasas de eventos y no deben usarse directamente como "
+                  "efectividad incremental en un análisis de costo-efectividad."), icon=":material/info:")
+
+
+def _cea_estimation():
+    from ttf.economics import figures as EFG
+    from ttf.economics.config import EXTRAPOLATION_APPROACHES, PH_MODELS, SURVIVAL_MODELS
+    from ttf.economics.effectiveness import km_curve
+    from ttf.economics.extrapolation import MODEL_LABELS, best_by
+
+    r = cea_result()
+    b = r.base
+    u = cfg().outcome.time_unit
+    lt, lc = labels()
+    rows = []
+    for a in (1, 0):
+        d = b.arms[a].details if b.arms else {}
+        rows.append({tx("strategy", "estrategia"): (lt, lc)[1 - a], tx(f"median OS ({u})", f"mediana de SG ({unit(u)})"): d.get("median_os"),
+                     tx(f"OS RMST ({u})", f"RMST de SG ({unit(u)})"): d.get("rmst_os"), tx("life years (RMST)", "años de vida (RMST)"):
+                     d.get("life_years_os"), tx(f"median PFS ({u})", f"mediana de SLP ({unit(u)})"): d.get("median_pfs"),
+                     tx(f"PFS RMST ({u})", f"RMST de SLP ({unit(u)})"): d.get("rmst_pfs"),
+                     tx("events per patient", "eventos por paciente"): d.get("events")})
+    if b.arms:
+        st.caption(tx(f"Undiscounted clinical quantities of the emulated trial; RMST up to {b.arms[1].details.get('rmst_os_tau', 0):.1f} {u}.",
+                      f"Cantidades clínicas sin descuento del ensayo emulado; RMST hasta {b.arms[1].details.get('rmst_os_tau', 0):.1f} {unit(u)}."))
+        st.dataframe(pd.DataFrame(rows).dropna(axis=1, how="all").round(3), hide_index=True, width="stretch")
+    x = eco().effectiveness.extrapolation
+    st.markdown(tx("#### Survival extrapolation", "#### Extrapolación de la supervivencia"))
+    x.enabled = st.checkbox(tx("Extrapolate survival with a parametric model", "Extrapolar la supervivencia con un modelo paramétrico"),
+                            x.enabled, key="cea_xon")
+    if not x.enabled:
+        st.caption(tx("Without extrapolation, the horizon cannot exceed the observed follow-up.",
+                      "Sin extrapolación, el horizonte no puede superar el seguimiento observado."))
+        _cea_issues(r)
+        return
+    inp = r.inputs
+    fits = {a: inp.fits_for("os", a) for a in (1, 0)}
+    tab = []
+    for a in (1, 0):
+        for m, f in fits[a].items():
+            tab.append({tx("strategy", "estrategia"): inp.arms[a].label, tx("model", "modelo"): MODEL_LABELS[m][1 if ss.lang == "es" else 0],
+                        "k": f.k, "log-L": round(f.loglik, 2), "AIC": round(f.aic, 2), "BIC": round(f.bic, 2)})
+    st.dataframe(pd.DataFrame(tab), hide_index=True, width="stretch")
+    low = {a: best_by(fits[a], "aic") for a in (1, 0)}
+    st.caption(tx(f"Lowest AIC (information only, not applied): {lt}: {MODEL_LABELS[low[1]][0] if low[1] else 'NA'}; "
+                  f"{lc}: {MODEL_LABELS[low[0]][0] if low[0] else 'NA'}. With weights, AIC and BIC are descriptive.",
+                  f"Menor AIC (solo informativo, no se aplica): {lt}: {MODEL_LABELS[low[1]][1] if low[1] else 'NA'}; "
+                  f"{lc}: {MODEL_LABELS[low[0]][1] if low[0] else 'NA'}. Con pesos, AIC y BIC son descriptivos."))
+    o, i = opt(list(SURVIVAL_MODELS), x.model)
+    c1, c2, c3 = st.columns(3)
+    x.model = c1.selectbox(tx("Model used (chosen by you)", "Modelo utilizado (elegido por usted)"), o, index=i,
+                           format_func={None: tx("(choose a model)", "(elija un modelo)"),
+                                        **{m: MODEL_LABELS[m][1 if ss.lang == "es" else 0] for m in SURVIVAL_MODELS}}.get,
+                           key="cea_model")
+    x.approach = c2.radio(tx("Approach", "Enfoque"), list(EXTRAPOLATION_APPROACHES), index=list(EXTRAPOLATION_APPROACHES).index(x.approach),
+                          format_func={"parametric": tx("Parametric curve over the whole horizon", "Curva paramétrica en todo el horizonte"),
+                                       "km_then_parametric": tx("Kaplan-Meier, then parametric tail", "Kaplan-Meier y luego cola paramétrica")}.get,
+                          key="cea_approach")
+    x.treated_curve = c3.radio(tx("Intervention curve", "Curva de la intervención"), ["separate", "comparator_hr"],
+                               index=["separate", "comparator_hr"].index(x.treated_curve),
+                               format_func={"separate": tx("Fitted separately", "Ajustada por separado"),
+                                            "comparator_hr": tx("Comparator curve × HR (PH models)", "Curva del comparador × HR (modelos RP)")}.get,
+                               key="cea_tcurve")
+    if x.treated_curve == "comparator_hr" and x.model not in PH_MODELS:
+        st.warning(tx("The HR-based curve requires a proportional hazards model (exponential, Weibull or Gompertz); separate curves are used.",
+                      "La curva basada en el HR requiere un modelo de riesgos proporcionales (exponencial, Weibull o Gompertz); se usan "
+                      "curvas separadas."))
+    km = {a: km_curve(inp.arms[a].time, inp.arms[a].event, inp.arms[a].w) for a in (1, 0)}
+    fu = {a: inp.max_followup("os", a) for a in (1, 0)}
+    hz = max(r.base.horizon if np.isfinite(r.base.horizon) else 0.0, max(fu.values()))
+    fig(EFG.extrapolation_plot(None, km, fits, x.model, hz, fu, (lt, lc), unit(u), ss.lang,
+                               {m: v[1 if ss.lang == "es" else 0] for m, v in MODEL_LABELS.items()}))
+    _cea_issues(cea_result())
+
+
+def _trace_dialog(r):
+    from ttf.economics.report import trace_html
+
+    @st.dialog(tx("How was this calculated?", "¿Cómo se calculó?"), width="large")
+    def _d():
+        st.html("<style>code{font-size:.85em}</style>" + trace_html(r.base.trace, ss.lang))
+
+    _d()
+
+
+def _cea_base():
+    from ttf.economics import figures as EFG
+    from ttf.economics.labels import DOMINANCE, lab
+    from ttf.economics.report import incremental_table, nmb_table, units
+
+    s = eco().analysis_settings
+    wtp = st.text_input(tx(f"Willingness-to-pay thresholds ({s.currency_code} per unit of effectiveness, comma separated)",
+                           f"Umbrales de disposición a pagar ({s.currency_code} por unidad de efectividad, separados por comas)"),
+                        ", ".join(f"{x:.0f}" if float(x).is_integer() else f"{x:g}" for x in s.wtp_thresholds), key="cea_wtp",
+                        help=tx("No universal threshold is assumed.", "No se asume un umbral universal."))
+    try:
+        s.wtp_thresholds = [float(v.replace(" ", "")) for v in wtp.split(",") if v.strip()]
+    except ValueError:
+        st.error(tx("Thresholds must be numeric.", "Los umbrales deben ser numéricos."))
+    r = cea_result()
+    _cea_issues(r)
+    if r.blocked:
+        return
+    b = r.base
+    unit_e, per = units(r, ss.lang)
+    lt, lc = labels()
+    m = st.columns(3)
+    metric(m[0], lt, _cea_money(b.arms[1].cost), f"E = {b.arms[1].effect:.3f} {unit_e}")
+    metric(m[1], lc, _cea_money(b.arms[0].cost), f"E = {b.arms[0].effect:.3f} {unit_e}")
+    metric(m[2], tx("Incremental", "Incremental"), _cea_money(b.d_cost), f"ΔE = {b.d_effect:.3f} {unit_e}")
+    st.latex(r"ICER = \frac{C_{Intervention}-C_{Comparator}}{E_{Intervention}-E_{Comparator}}")
+    if np.isfinite(b.icer):
+        st.markdown(f"#### ICER = {_cea_money(b.icer)} {per}")
+    st.info(lab(DOMINANCE, b.situation, ss.lang) if b.situation in DOMINANCE else tx("ICER not defined.", "ICER no definido."))
+    if st.button(tx("How was this calculated?", "¿Cómo se calculó?"), icon=":material/account_tree:", key="cea_trace"):
+        _trace_dialog(r)
+    c1, c2 = st.columns(2)
+    with c1:
+        st.dataframe(incremental_table(r, ss.lang), hide_index=True, width="stretch")
+        if b.nmb:
+            st.markdown(tx("**Net monetary benefit** (NMB = E × λ − C)", "**Beneficio monetario neto** (BMN = E × λ − C)"))
+            st.dataframe(nmb_table(r, ss.lang), hide_index=True, width="stretch")
+    with c2:
+        fig(EFG.ce_plane(b.d_effect, b.d_cost, None, r.sampling.cov if r.sampling else None, s.wtp_thresholds, s.currency_code, unit_e, ss.lang))
+
+
+def _cea_sensitivity():
+    from ttf.economics import figures as EFG
+    from ttf.economics.config import HORIZONS, SURVIVAL_MODELS, Scenario, SensitivityParameter
+    from ttf.economics.labels import HORIZON, lab
+    from ttf.economics.report import one_way_display, scenario_display
+
+    e = eco()
+    ver = ss.get("cea_ver", 0)
+    tlab = {"cost_parameter": tx("Cost parameter", "Parámetro de costo"), "item_quantity": tx("Item quantity (multiplier)", "Cantidad de un ítem (multiplicador)"),
+            "cost_discount": tx("Cost discount rate (%)", "Tasa de descuento de costos (%)"),
+            "effect_discount": tx("Effect discount rate (%)", "Tasa de descuento de efectos (%)"),
+            "effect_treated": tx("Effectiveness of the intervention", "Efectividad de la intervención"),
+            "effect_comparator": tx("Effectiveness of the comparator", "Efectividad del comparador"),
+            "horizon_years": tx("Time horizon (years)", "Horizonte temporal (años)")}
+    inv = {v: k for k, v in tlab.items()}
+    st.markdown(tx("#### One-way sensitivity analysis", "#### Análisis de sensibilidad univariado"))
+    st.caption(tx("Empty low/high values of an effectiveness row use its 95% CI.", "Los valores bajo/alto vacíos de una fila de efectividad "
+                  "usan su IC 95%."))
+    tab = pd.DataFrame([{**dataclasses.asdict(p), "target": tlab.get(p.target, p.target)} for p in e.sensitivity.one_way],
+                       columns=["label", "target", "reference", "low", "high"])
+    refs = [""] + [p.name for p in e.cost_parameters] + [i.name for i in e.cost_items]
+    ed = st.data_editor(tab, num_rows="dynamic", key=f"cea_owsa_{ver}", width="stretch", column_config={
+        "label": st.column_config.TextColumn(tx("label", "etiqueta"), required=True),
+        "target": st.column_config.SelectboxColumn(tx("what varies", "qué varía"), options=list(tlab.values())),
+        "reference": st.column_config.SelectboxColumn(tx("parameter or item", "parámetro o ítem"), options=refs),
+        "low": st.column_config.NumberColumn(tx("low", "bajo")), "high": st.column_config.NumberColumn(tx("high", "alto"))})
+    e.sensitivity.one_way = [SensitivityParameter(str(r["label"]), inv.get(r["target"], "cost_parameter"), str(_nan(r["reference"]) or ""),
+                                                  _float(r["low"]), _float(r["high"])) for _, r in ed.iterrows() if _nan(r["label"])]
+    r = cea_result()
+    if r.blocked:
+        _cea_issues(r)
+        return
+    b = r.base
+    if len(r.one_way):
+        outcome = st.radio(tx("Outcome of the tornado diagram", "Resultado del diagrama de tornado"), ["icer", "inmb"], horizontal=True,
+                           format_func={"icer": "ICER", "inmb": tx("INMB (first threshold)", "BMNI (primer umbral)")}.get, key="cea_torn")
+        s = e.analysis_settings
+        base_v = b.icer if outcome == "icer" else ((b.d_effect * s.wtp_thresholds[0] - b.d_cost) if s.wtp_thresholds else np.nan)
+        if np.isfinite(base_v):
+            fig(EFG.tornado(r.one_way, base_v, outcome, s.currency_code, ss.lang))
+        st.dataframe(one_way_display(r, ss.lang), hide_index=True, width="stretch")
+    st.markdown(tx("#### Two-way sensitivity analysis", "#### Análisis de sensibilidad de dos vías"))
+    names = [p.label or p.reference for p in e.sensitivity.one_way]
+    c1, c2, c3 = st.columns([2, 2, 1])
+    a = c1.selectbox(tx("Parameter A (rows)", "Parámetro A (filas)"), [None] + names,
+                     index=(names.index(e.sensitivity.two_way[0]) + 1) if len(e.sensitivity.two_way) == 2 and e.sensitivity.two_way[0] in names else 0,
+                     format_func=NONE_FMT(), key="cea_twa")
+    bb = c2.selectbox(tx("Parameter B (columns)", "Parámetro B (columnas)"), [None] + names,
+                      index=(names.index(e.sensitivity.two_way[1]) + 1) if len(e.sensitivity.two_way) == 2 and e.sensitivity.two_way[1] in names else 0,
+                      format_func=NONE_FMT(), key="cea_twb")
+    e.sensitivity.two_way_steps = int(c3.number_input(tx("Steps", "Pasos"), 2, 11, int(e.sensitivity.two_way_steps), key="cea_tws"))
+    e.sensitivity.two_way = [a, bb] if a and bb and a != bb else []
+    r = cea_result()
+    if r.two_way is not None:
+        fig(EFG.two_way_plot(r.two_way, e.analysis_settings.currency_code, ss.lang))
+    st.markdown(tx("#### Scenario analysis (structural uncertainty)", "#### Análisis de escenarios (incertidumbre estructural)"))
+    hz = {lab(HORIZON, h, ss.lang): h for h in HORIZONS}
+    from ttf.economics.extrapolation import MODEL_LABELS
+    mods = {MODEL_LABELS[m][1 if ss.lang == "es" else 0]: m for m in SURVIVAL_MODELS}
+    stab = pd.DataFrame([{"name": sc.name, "description": sc.description, "horizon": lab(HORIZON, sc.horizon, ss.lang) if sc.horizon else "",
+                          "years": sc.horizon_custom_years, "model": MODEL_LABELS[sc.extrapolation_model][1 if ss.lang == "es" else 0]
+                          if sc.extrapolation_model else "", "cost_rate": sc.cost_discount_rate, "effect_rate": sc.effect_discount_rate,
+                          "multipliers": "; ".join(f"{k}={v:g}" for k, v in (sc.item_multipliers or {}).items())}
+                         for sc in e.sensitivity.scenarios],
+                        columns=["name", "description", "horizon", "years", "model", "cost_rate", "effect_rate", "multipliers"])
+    sed = st.data_editor(stab, num_rows="dynamic", key=f"cea_scen_{ver}", width="stretch", column_config={
+        "name": st.column_config.TextColumn(tx("scenario", "escenario"), required=True),
+        "description": st.column_config.TextColumn(tx("description", "descripción")),
+        "horizon": st.column_config.SelectboxColumn(tx("horizon", "horizonte"), options=[""] + list(hz)),
+        "years": st.column_config.NumberColumn(tx("custom years", "años (personalizado)")),
+        "model": st.column_config.SelectboxColumn(tx("survival model", "modelo de supervivencia"), options=[""] + list(mods)),
+        "cost_rate": st.column_config.NumberColumn(tx("cost discount (%)", "descuento costos (%)")),
+        "effect_rate": st.column_config.NumberColumn(tx("effect discount (%)", "descuento efectos (%)")),
+        "multipliers": st.column_config.TextColumn(tx("item multipliers (Item=1.2; ...)", "multiplicadores de ítems (Ítem=1.2; ...)"))})
+
+    def _mult(t):
+        out = {}
+        for part in str(_nan(t) or "").split(";"):
+            if "=" in part:
+                k, v = part.rsplit("=", 1)
+                try:
+                    out[k.strip()] = float(v)
+                except ValueError:
+                    pass
+        return out
+    e.sensitivity.scenarios = [Scenario(str(r_["name"]), str(_nan(r_["description"]) or ""), hz.get(r_["horizon"]) or None, _float(r_["years"]),
+                                        mods.get(r_["model"]) or None, None, _float(r_["cost_rate"]), _float(r_["effect_rate"]), _mult(r_["multipliers"]))
+                               for _, r_ in sed.iterrows() if _nan(r_["name"])]
+    r = cea_result()
+    if len(r.scenarios):
+        st.dataframe(scenario_display(r, ss.lang), hide_index=True, width="stretch")
+
+
+def _cea_psa():
+    from ttf.economics import figures as EFG
+    from ttf.economics.config import PSA_SIZES
+    from ttf.economics.labels import DISTRIBUTION, KIND, lab
+    from ttf.economics.report import psa_summary, units
+
+    ps = eco().sensitivity
+    ps.psa_enabled = st.checkbox(tx("Run the probabilistic sensitivity analysis", "Ejecutar el análisis de sensibilidad probabilístico"),
+                                 ps.psa_enabled, key="cea_psa_on")
+    c1, c2, c3 = st.columns(3)
+    ps.psa_simulations = c1.selectbox(tx("Simulations", "Simulaciones"), list(PSA_SIZES),
+                                      index=list(PSA_SIZES).index(ps.psa_simulations) if ps.psa_simulations in PSA_SIZES else 0, key="cea_psa_n")
+    ps.psa_seed = int(c2.number_input(tx("Random seed", "Semilla aleatoria"), 0, 2 ** 31 - 1, int(ps.psa_seed), key="cea_psa_seed"))
+    ps.psa_sampling = c3.checkbox(tx("Include sampling uncertainty of the clinical data", "Incluir la incertidumbre muestral de los datos clínicos"),
+                                  ps.psa_sampling, key="cea_psa_samp")
+    dist = pd.DataFrame([{tx("parameter", "parámetro"): p.name, tx("type", "tipo"): lab(KIND, p.kind, ss.lang),
+                          tx("value", "valor"): p.value, tx("SE", "EE"): p.se,
+                          tx("distribution", "distribución"): lab(DISTRIBUTION, p.distribution or "fixed", ss.lang) if p.se else
+                          tx("Fixed (no SE)", "Fijo (sin EE)")} for p in eco().cost_parameters])
+    st.caption(tx("Distributions assigned in the cost parameters table (section 4):", "Distribuciones asignadas en la tabla de parámetros "
+                  "de costo (sección 4):"))
+    st.dataframe(dist, hide_index=True, width="stretch")
+    if not ps.psa_enabled:
+        return
+    r = cea_result()
+    if r.blocked or r.psa is None:
+        _cea_issues(r)
+        return
+    unit_e, per = units(r, ss.lang)
+    s = eco().analysis_settings
+    st.dataframe(psa_summary(r, ss.lang), hide_index=True, width="stretch")
+    c1, c2 = st.columns(2)
+    with c1:
+        fig(EFG.ce_plane(r.base.d_effect, r.base.d_cost, r.psa, r.sampling.cov, s.wtp_thresholds, s.currency_code, unit_e, ss.lang))
+    with c2:
+        fig(EFG.ceac_plot(r.ceac, labels(), s.wtp_thresholds, s.currency_code, per, ss.lang))
+    st.download_button(tx("Simulation results (CSV)", "Resultados de las simulaciones (CSV)"), r.psa.to_csv(index=False),
+                       "ttf_cea_psa.csv", "text/csv", key="cea_psa_dl")
+
+
+def _cea_results():
+    from ttf.economics import figures as EFG
+    from ttf.economics.labels import DOMINANCE, lab
+    from ttf.economics.report import scenario_display, units
+
+    r = cea_result()
+    _cea_issues(r)
+    if r.blocked:
+        return
+    b = r.base
+    s = eco().analysis_settings
+    unit_e, per = units(r, ss.lang)
+    m = st.columns(4)
+    metric(m[0], tx("Incremental cost", "Costo incremental"), _cea_money(b.d_cost),
+           tx(f"95% CI {_cea_money(r.sampling.d_cost_ci[0])} to {_cea_money(r.sampling.d_cost_ci[1])}",
+              f"IC 95% {_cea_money(r.sampling.d_cost_ci[0])} a {_cea_money(r.sampling.d_cost_ci[1])}"))
+    metric(m[1], tx("Incremental effectiveness", "Efectividad incremental"), f"{b.d_effect:.3f}",
+           f"{unit_e}; " + tx(f"95% CI {r.sampling.d_effect_ci[0]:.3f} to {r.sampling.d_effect_ci[1]:.3f}",
+                              f"IC 95% {r.sampling.d_effect_ci[0]:.3f} a {r.sampling.d_effect_ci[1]:.3f}"))
+    metric(m[2], "ICER", _cea_money(b.icer), per)
+    if r.ceac is not None and s.wtp_thresholds:
+        p = float((r.psa["inmb"] > 0).mean())
+        metric(m[3], tx("P(INMB > 0), first threshold", "P(BMNI > 0), primer umbral"), f"{p:.2f}", _cea_money(s.wtp_thresholds[0]))
+    st.info(lab(DOMINANCE, b.situation, ss.lang) if b.situation in DOMINANCE else "")
+    st.markdown(tx("#### Uncertainty by source", "#### Incertidumbre según su origen"))
+    st.markdown(tx(
+        f"- **Sampling uncertainty** (clinical and resource-use data): 95% CI of ΔC and ΔE above and confidence ellipse.\n"
+        f"- **Parameter uncertainty** (costs and other inputs): {'probabilistic analysis with ' + str(eco().sensitivity.psa_simulations) + ' simulations' if r.psa is not None else 'probabilistic analysis not run'}; one-way analysis.\n"
+        f"- **Structural uncertainty** (survival model, horizon, cost structure, effectiveness definition): {len(r.scenarios)} scenarios.",
+        f"- **Incertidumbre muestral** (datos clínicos y de uso de recursos): IC 95% de ΔC y ΔE y elipse de confianza.\n"
+        f"- **Incertidumbre de parámetros** (costos y otros insumos): {'análisis probabilístico con ' + str(eco().sensitivity.psa_simulations) + ' simulaciones' if r.psa is not None else 'análisis probabilístico no ejecutado'}; análisis univariado.\n"
+        f"- **Incertidumbre estructural** (modelo de supervivencia, horizonte, estructura de costos, definición de efectividad): {len(r.scenarios)} escenarios."))
+    c1, c2 = st.columns(2)
+    with c1:
+        fig(EFG.ce_plane(b.d_effect, b.d_cost, r.psa, r.sampling.cov, s.wtp_thresholds, s.currency_code, unit_e, ss.lang))
+    with c2:
+        if r.ceac is not None:
+            fig(EFG.ceac_plot(r.ceac, labels(), s.wtp_thresholds, s.currency_code, per, ss.lang))
+    if len(r.scenarios):
+        st.markdown(tx("#### Scenario analysis", "#### Análisis de escenarios"))
+        st.dataframe(scenario_display(r, ss.lang), hide_index=True, width="stretch")
+    if st.button(tx("How was this calculated?", "¿Cómo se calculó?"), icon=":material/account_tree:", key="cea_trace2"):
+        _trace_dialog(r)
+
+
+def _cea_report():
+    from ttf.economics.report import build_cea_report, cea_figures, specification
+
+    r = cea_result()
+    _cea_issues(r)
+    st.markdown(tx("#### Analysis specification", "#### Especificación del análisis"))
+    spec = specification(r)
+    st.json(spec, expanded=False)
+    c = st.columns(3)
+    c[0].download_button(tx("Specification (JSON)", "Especificación (JSON)"), json.dumps(spec, indent=2, ensure_ascii=False, default=str),
+                         "ttf_cea_specification.json", "application/json", width="stretch", key="cea_spec_dl")
+    if r.blocked:
+        return
+    with st.spinner(tx("Building the report", "Generando el informe")):
+        figs = cea_figures(r, ss.lang)
+        rep = build_cea_report(r, ss.lang, figs)
+    c[1].download_button(tx("CEA report (HTML)", "Informe de CEA (HTML)"), rep, "ttf_cea_report.html", "text/html", width="stretch",
+                         key="cea_rep_dl")
+    c[2].download_button(tx("Economic results (JSON)", "Resultados económicos (JSON)"),
+                         json.dumps(r.to_dict(), indent=2, ensure_ascii=False, default=str), "ttf_cea_results.json", "application/json",
+                         width="stretch", key="cea_res_dl")
+    st.caption(tx("The main report (Step 13) includes this analysis as a chapter when the step is enabled.",
+                  "El informe principal (paso 13) incluye este análisis como un capítulo cuando el paso está activado."))
+    with st.expander(tx("Preview of the report", "Vista previa del informe")):
+        st.components.v1.html(rep, height=900, scrolling=True)
+
+
 def page_report():
-    header(tx("Step 12 · Report and reproducibility", "Paso 12 · Informe y reproducibilidad"),
+    header(tx("Step 13 · Report and reproducibility", "Paso 13 · Informe y reproducibilidad"),
            tx("Final analysis, automated report and reproducible scripts.", "Análisis final, informe automático y scripts reproducibles."))
     if need_data():
         return
@@ -1586,9 +2413,16 @@ def page_report():
     if res is None:
         return
     from ttf.reporting.report import build_report, figure_set
+    cea = None
+    if cfg().economics.enabled:
+        cea = cea_result()
+        if cea is not None and cea.blocked:
+            st.warning(tx("The cost-effectiveness analysis has critical problems (Step 12) and is not included in the report.",
+                          "El análisis de costo-efectividad tiene problemas críticos (paso 12) y no se incluye en el informe."))
+            cea = None
     with st.spinner(tx("Building report", "Generando el informe")):
         figs = figure_set(res, r.language)
-        html_report = build_report(res, r.language, figs)
+        html_report = build_report(res, r.language, figs, economics=cea)
     st.success(tx("Final analysis completed.", "Análisis final completado."))
     c = st.columns(4)
     c[0].download_button(tx("Report (HTML)", "Informe (HTML)"), html_report, "ttf_report.html", "text/html", width="stretch")
@@ -1609,7 +2443,14 @@ def page_report():
         st.caption(tx("Script export module not available in this build.", "El módulo de exportación de scripts no está disponible en esta versión."))
     st.caption(tx("To save the report as PDF, open the HTML report in the browser and press “Save as PDF” (top right of the report).",
                   "Para guardar el informe como PDF, ábralo en el navegador y pulse «Guardar como PDF» (arriba a la derecha del informe)."))
-    render_figure_export(res, r.language, list(figs))
+    if cea is not None:
+        from ttf.economics.report import build_cea_report
+
+        st.download_button(tx("Cost-effectiveness report (HTML)", "Informe de costo-efectividad (HTML)"), build_cea_report(cea, r.language),
+                           "ttf_cea_report.html", "text/html", key="cea_report_main")
+    from ttf.economics.report import cea_figure_keys
+
+    render_figure_export(res, r.language, list(figs) + cea_figure_keys(cea), cea)
     st.markdown(tx("#### Processing log", "#### Registro de procesamiento"))
     st.dataframe(localize_log(res.log.to_frame(ss.lang), ss.lang), hide_index=True, width="stretch")
     with st.expander(tx("Preview of the report", "Vista previa del informe")):
@@ -1630,12 +2471,17 @@ FIGURE_LABELS = {
     "center_forest": ("Hazard ratio by center", "Hazard ratio por centro"),
     "spec_curve": ("Multiverse specification curve", "Curva de especificación del multiverso"),
     "decision_influence": ("Multiverse decision influence", "Influencia de las decisiones del multiverso"),
+    "cea_costs": ("CEA: cost breakdown", "CEA: descomposición de costos"), "cea_plane": ("CEA: cost-effectiveness plane", "CEA: plano de costo-efectividad"),
+    "cea_ceac": ("CEA: acceptability curve", "CEA: curva de aceptabilidad"), "cea_tornado": ("CEA: tornado diagram", "CEA: diagrama de tornado"),
+    "cea_twoway": ("CEA: two-way analysis", "CEA: análisis de dos vías"),
+    "cea_extrapolation_os": ("CEA: survival extrapolation", "CEA: extrapolación de la supervivencia"),
+    "cea_extrapolation_pfs": ("CEA: PFS extrapolation", "CEA: extrapolación de la SLP"),
 }
 FIGURE_FORMATS = {"png": "PNG", "pdf": tx("PDF (vector)", "PDF (vectorial)"), "svg": tx("SVG (vector)", "SVG (vectorial)"),
                   "tiff": "TIFF (LZW)", "jpeg": "JPEG"}
 
 
-def render_figure_export(res, report_lang: str, available: list[str]):
+def render_figure_export(res, report_lang: str, available: list[str], cea=None):
     """High-quality figures for manuscripts, with format and resolution selectors."""
     import zipfile
 
@@ -1653,6 +2499,10 @@ def render_figure_export(res, report_lang: str, available: list[str]):
     if st.button(tx("Prepare figures", "Preparar figuras"), disabled=not names, key="fig_prepare"):
         with st.spinner(tx("Rendering figures", "Generando figuras")):
             figs = figure_set(res, report_lang, fmt, dpi)
+            if cea is not None:
+                from ttf.economics.report import cea_figures
+
+                figs.update(cea_figures(cea, report_lang, fmt, dpi))
             buf = io.BytesIO()
             ext = "jpg" if fmt == "jpeg" else ("tif" if fmt == "tiff" else fmt)
             with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
@@ -1669,7 +2519,7 @@ def page_dashboard():
     header(tx("Dashboard", "Panel de resultados"), tx("Summary of the final analysis.", "Resumen del análisis final."))
     res = ss.result
     if res is None:
-        st.info(tx("Run the final analysis in Step 12.", "Ejecute el análisis final en el paso 12."))
+        st.info(tx("Run the final analysis in Step 13.", "Ejecute el análisis final en el paso 13."))
         return
     d = res.dashboard()
     u = cfg().outcome.time_unit
@@ -1891,7 +2741,7 @@ PAGES = {
     "guide": page_guide, "data": page_data, "population": page_population, "time_zero": page_time_zero, "treatment": page_treatment,
     "outcome": page_outcome, "covariates": page_covariates, "propensity_score": page_ps, "weighting": page_weighting,
     "diagnostics": page_diagnostics, "survival": page_survival, "sensitivity": page_sensitivity, "multiverse": page_multiverse,
-    "report": page_report, "dashboard": page_dashboard,
+    "economics": page_economics, "report": page_report, "dashboard": page_dashboard,
 }
 
 def code_panel():
