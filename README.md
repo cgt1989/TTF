@@ -234,11 +234,9 @@ packaging/           lanzador de escritorio y especificación de PyInstaller (TT
 
 ## Autores
 
-Carlos González-Torres, Eva Madrid, Jean-Gabriel Minonzio y Leonel Muñoz (Universidad de Valparaíso).
+Carlos González-Torres, Eva Madrid y Jean-Gabriel Minonzio (Universidad de Valparaíso).
 
 Comentarios y sugerencias: carlos.gonzalezt@postgrado.uv.cl
-
-<p><img src="ttf/assets/falp_logo.png" width="200" alt="Fundación Arturo López Pérez (FALP)"></p>
 
 ## Referencias metodológicas principales
 

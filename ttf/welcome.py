@@ -16,7 +16,6 @@ AUTHORS = (
     "Carlos González-Torres",
     "Eva Madrid",
     "Jean-Gabriel Minonzio",
-    "Leonel Muñoz",
 )
 INSTITUTION = "Universidad de Valparaíso"
 
@@ -96,7 +95,6 @@ def asset(name: str) -> str:
 
 ICON_PNG = asset("ttf_icon.png")
 ICON_96_PNG = asset("ttf_icon_96.png")
-FALP_LOGO_PNG = asset("falp_logo.png")
 
 
 def _data_uri(path: str) -> str:
@@ -110,8 +108,6 @@ def html_panel(lang: str = "es") -> str:
     t = texts(lang)
     authors = "".join(f'<div class="ttfw-author">{e(a)}</div>' for a in AUTHORS)
     feats = "".join(f'<p><span class="ttfw-lab">{e(k)}</span> {e(v)}</p>' for k, v in t["features"])
-    logo = (f'<img class="ttfw-logo" src="{_data_uri(FALP_LOGO_PNG)}" alt="Fundación Arturo López Pérez (FALP)">'
-            if os.path.exists(FALP_LOGO_PNG) else "")
     return f"""
 <style>
 .ttfw {{display:flex;min-height:470px;border-radius:10px;overflow:hidden;border:1px solid {RULE};font-family:"Segoe UI",
@@ -129,7 +125,6 @@ def html_panel(lang: str = "es") -> str:
 .ttfw-title {{font-size:22px;font-weight:700;color:{TITLE};line-height:1.25;padding-bottom:12px;border-bottom:1px solid {RULE}}}
 .ttfw-right p {{margin:10px 0 0;font-size:14.5px;line-height:1.45}}
 .ttfw-lab {{color:{LABEL};font-weight:700}}
-.ttfw-logo {{width:200px;height:auto;margin-top:auto;padding-top:18px;align-self:flex-start;box-sizing:content-box}}
 @media (max-width:640px) {{.ttfw {{flex-direction:column}} .ttfw-left {{width:auto}}}}
 </style>
 <div class="ttfw">
@@ -146,7 +141,6 @@ def html_panel(lang: str = "es") -> str:
   <div class="ttfw-right">
     <div class="ttfw-title">{e(t['headline'])}</div>
     {feats}
-    {logo}
   </div>
 </div>
 """
