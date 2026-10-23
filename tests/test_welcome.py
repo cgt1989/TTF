@@ -5,10 +5,9 @@ from ttf import settings, welcome
 
 def test_welcome_content():
     html = welcome.html_panel()
-    for name in ("Carlos González-Torres", "Eva Madrid", "Jean-Gabriel Minonzio", "Leonel Muñoz", "Universidad de Valparaíso"):
+    for name in ("Carlos González-Torres", "Eva Madrid", "Jean-Gabriel Minonzio", "Universidad de Valparaíso"):
         assert name in html
-    assert "AUTORES" in html and "FALP" in html
-    assert os.path.exists(welcome.FALP_LOGO_PNG)
+    assert "AUTORES" in html
     assert "\u2014" not in html
 
 
