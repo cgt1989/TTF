@@ -1,4 +1,4 @@
-__version__ = "1.0.2"
+__version__ = "2.0.0"
 RELEASE_NAME = "October Release"
 #: Version as shown to users (windows, splash, reports and scripts).
 VERSION_LABEL = f"v{__version__} ({RELEASE_NAME})"
