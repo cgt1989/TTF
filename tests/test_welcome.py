@@ -22,7 +22,8 @@ def test_do_not_show_again_is_persisted(tmp_path, monkeypatch):
 
 def test_version_label_is_shown_everywhere():
     from ttf import VERSION_LABEL, __version__
+    from ttf.version import RELEASE_NAME
     from ttf.welcome import html_panel
 
-    assert VERSION_LABEL == f"v{__version__} (September Release)"
+    assert VERSION_LABEL == f"v{__version__} ({RELEASE_NAME})"
     assert VERSION_LABEL in html_panel()

@@ -1,0 +1,56 @@
+cff-version: 1.2.0
+title: >-
+  Target Trial Facilitator (TTF): a guided application for the reproducible
+  analysis of observational data under the target trial emulation framework
+message: >-
+  If you use this software in a publication, please cite it using these
+  metadata.
+type: software
+authors:
+  - given-names: Carlos
+    family-names: González-Torres
+    email: carlos.gonzalezt@postgrado.uv.cl
+    affiliation: Universidad de Valparaíso
+    orcid: 'https://orcid.org/0000-0002-7765-6388'
+  - given-names: Eva
+    family-names: Madrid
+    affiliation: Universidad de Valparaíso
+    orcid: 'https://orcid.org/0000-0002-8095-5549'
+  - given-names: Jean-Gabriel
+    family-names: Minonzio
+    affiliation: Universidad de Valparaíso
+    orcid: 'https://orcid.org/0000-0003-1364-0560'
+repository-code: 'https://github.com/cgt1989/TTF'
+# doi: [PENDIENTE] DOI de Zenodo de la version 2.0.0. Va comentado porque
+# CFF exige un DOI valido; un valor que no lo sea rompe el boton
+# "Cite this repository" de GitHub.
+abstract: >-
+  Target Trial Facilitator (TTF) is an application for the reproducible
+  analysis of observational studies that emulate a parallel-group target trial
+  with adjustment for baseline confounders. It guides the user from data
+  import to a final report: eligibility criteria, time zero, treatment
+  strategies, outcome and censoring, causal classification of covariates,
+  propensity score weighting or matching, balance and positivity diagnostics,
+  weighted survival analysis, sensitivity analyses, and an optional
+  cost-effectiveness module. Every analytic decision is stored in a single
+  configuration file, and TTF exports a report with a TARGET checklist and
+  equivalent Python, R and Stata scripts.
+keywords:
+  - target trial emulation
+  - propensity score
+  - causal inference
+  - survival analysis
+  - reproducibility
+  - observational studies
+license: MIT
+version: 2.0.0
+# La fecha debe coincidir con la release v2.0.0 que archive Zenodo.
+date-released: '2026-10-23'
+# Cuando el articulo sea aceptado, descomentar y completar:
+# preferred-citation:
+#   type: article
+#   authors: [ ...los mismos autores... ]
+#   title: 'Software Application Profile: TTF (Target Trial Facilitator)...'
+#   journal: International Journal of Epidemiology
+#   year: [PENDIENTE]
+#   doi: [PENDIENTE]
