@@ -2732,7 +2732,6 @@ def page_guide():
         f"{welcome.AUTHORS[-1]}** ({welcome.INSTITUTION}).",
         f"**Target Trial Facilitator (TTF)** {VERSION_LABEL} fue desarrollado por **{', '.join(welcome.AUTHORS[:-1])} y "
         f"{welcome.AUTHORS[-1]}** ({welcome.INSTITUTION})."))
-    st.image(welcome.FALP_LOGO_PNG, width=180)
     st.info(tx("Feedback and comments are welcome at **carlos.gonzalezt@postgrado.uv.cl**.",
                "Cualquier comentario o sugerencia es bienvenido en **carlos.gonzalezt@postgrado.uv.cl**."), icon="✉️")
 

@@ -93,10 +93,6 @@ def show_welcome(on_close=None) -> bool:
 
     tk.Button(bottom, text=t["enter"], command=enter, font=(fam, 11), width=14, relief="groove", bg="#ffffff",
               activebackground="#eef3f9", cursor="hand2").pack(side="right")
-    if os.path.exists(W.FALP_LOGO_PNG):
-        logo = tk.PhotoImage(file=W.FALP_LOGO_PNG)
-        images.append(logo)
-        tk.Label(right, image=logo, bg="#ffffff", bd=0).pack(side="bottom", anchor="w", padx=rp - 4, pady=(6, 4))
 
     text = tk.Text(right, bg="#ffffff", fg=W.BODY, bd=0, highlightthickness=0, wrap="word", font=(fam, 11),
                    padx=0, pady=0, cursor="arrow", height=14, spacing1=2, spacing3=10)

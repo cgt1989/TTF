@@ -238,8 +238,6 @@ Carlos González-Torres, Eva Madrid, Jean-Gabriel Minonzio y Leonel Muñoz (Univ
 
 Comentarios y sugerencias: carlos.gonzalezt@postgrado.uv.cl
 
-<p><img src="ttf/assets/falp_logo.png" width="200" alt="Fundación Arturo López Pérez (FALP)"></p>
-
 ## Referencias metodológicas principales
 
 1. Hernán MA, Robins JM. Using big data to emulate a target trial when a randomized trial is not available. Am J Epidemiol. 2016;183(8):758-64. doi:10.1093/aje/kwv254
