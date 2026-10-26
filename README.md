@@ -2,6 +2,17 @@
 
 # Target Trial Facilitator (TTF)
 
+**Español** | [English](README.en.md)
+
+[![Versión](https://img.shields.io/badge/versi%C3%B3n-v2.0.0-2a78d6)](https://github.com/cgt1989/TTF/releases)
+[![Licencia: MIT](https://img.shields.io/badge/licencia-MIT-green)](LICENSE)
+[![Pruebas y ejecutable](https://github.com/cgt1989/TTF/actions/workflows/build.yml/badge.svg)](https://github.com/cgt1989/TTF/actions/workflows/build.yml)
+[![Python 3.10 o superior](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
+[![Interfaz: Streamlit](https://img.shields.io/badge/interfaz-Streamlit-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io)
+[![Idiomas de la interfaz: español e inglés](https://img.shields.io/badge/idiomas-espa%C3%B1ol%20%7C%20English-orange)](#idioma)
+[![Plataformas: Windows y Linux](https://img.shields.io/badge/plataformas-Windows%20%7C%20Linux-lightgrey)](#instalación-y-uso)
+[![Scripts exportados: Python, R y Stata](https://img.shields.io/badge/scripts-Python%20%7C%20R%20%7C%20Stata-informational)](#flujo-de-trabajo)
+
 Aplicación web para el análisis reproducible de estudios observacionales mediante emulación de un ensayo objetivo (*Target Trial Emulation*, TTE). TTF guía al investigador desde la importación de la base de datos hasta un informe metodológico completo, registra cada decisión analítica y exporta scripts que reproducen el análisis en Python, R y Stata.
 
 La versión v2.0.0 (October Release) implementa el diseño que describe la guía TARGET (Cashin et al., JAMA 2025): emulación de un ensayo pragmático de grupos paralelos con asignación individual y ajuste por confusores basales.
@@ -13,6 +24,8 @@ pip install -r requirements.txt
 pip install -e .
 streamlit run app/streamlit_app.py          # interfaz tipo wizard
 ```
+
+Plataformas: `TTF.exe` para Windows (véase más abajo) y `streamlit run` en Linux, donde se ejecutan las pruebas automatizadas en cada cambio. La versión para macOS está prevista.
 
 La aplicación se abre en el paso 0, *Cómo preparar tus datos*, que explica en lenguaje sencillo el sentido de la emulación de ensayos objetivo y cómo organizar la base (una fila por participante, tratamiento 1/0, desenlace 1/0 con sus fechas o un tiempo en una sola unidad y covariables medidas en el tiempo cero o antes), con una plantilla CSV descargable.
 
