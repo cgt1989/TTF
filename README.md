@@ -1,261 +1,261 @@
-<p align="center"><img src="ttf/assets/ttf_icon.svg" width="120" alt="Icono de Target Trial Facilitator (TTF)"></p>
+<p align="center"><img src="ttf/assets/ttf_icon.svg" width="120" alt="Target Trial Facilitator (TTF) icon"></p>
 
 # Target Trial Facilitator (TTF)
 
-**Español** | [English](README.en.md)
+[Español](README.es.md) | **English**
 
-[![Versión](https://img.shields.io/badge/versi%C3%B3n-v2.0.0-2a78d6)](https://github.com/cgt1989/TTF/releases)
-[![Licencia: MIT](https://img.shields.io/badge/licencia-MIT-green)](LICENSE)
-[![Pruebas y ejecutable](https://github.com/cgt1989/TTF/actions/workflows/build.yml/badge.svg)](https://github.com/cgt1989/TTF/actions/workflows/build.yml)
-[![Python 3.10 o superior](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
-[![Interfaz: Streamlit](https://img.shields.io/badge/interfaz-Streamlit-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io)
-[![Idiomas de la interfaz: español e inglés](https://img.shields.io/badge/idiomas-espa%C3%B1ol%20%7C%20English-orange)](#idioma)
-[![Plataformas: Windows y Linux](https://img.shields.io/badge/plataformas-Windows%20%7C%20Linux-lightgrey)](#instalación-y-uso)
-[![Scripts exportados: Python, R y Stata](https://img.shields.io/badge/scripts-Python%20%7C%20R%20%7C%20Stata-informational)](#flujo-de-trabajo)
+[![Version](https://img.shields.io/badge/version-v2.0.0-2a78d6)](https://github.com/cgt1989/TTF/releases)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![Tests and Windows executable](https://github.com/cgt1989/TTF/actions/workflows/build.yml/badge.svg)](https://github.com/cgt1989/TTF/actions/workflows/build.yml)
+[![Python 3.10 or higher](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
+[![Interface: Streamlit](https://img.shields.io/badge/interface-Streamlit-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io)
+[![Interface languages: Spanish and English](https://img.shields.io/badge/languages-espa%C3%B1ol%20%7C%20English-orange)](#language)
+[![Platforms: Windows and Linux](https://img.shields.io/badge/platforms-Windows%20%7C%20Linux-lightgrey)](#installation-and-use)
+[![Exported scripts: Python, R and Stata](https://img.shields.io/badge/scripts-Python%20%7C%20R%20%7C%20Stata-informational)](#workflow)
 
-Aplicación web para el análisis reproducible de estudios observacionales mediante emulación de un ensayo objetivo (*Target Trial Emulation*, TTE). TTF guía al investigador desde la importación de la base de datos hasta un informe metodológico completo, registra cada decisión analítica y exporta scripts que reproducen el análisis en Python, R y Stata.
+Web application for the reproducible analysis of observational studies by means of target trial emulation (TTE). TTF guides the investigator from the import of the data set to a complete methodological report, records every analytic decision, and exports scripts that reproduce the analysis in Python, R and Stata.
 
-La versión v2.0.0 (October Release) implementa el diseño que describe la guía TARGET (Cashin et al., JAMA 2025): emulación de un ensayo pragmático de grupos paralelos con asignación individual y ajuste por confusores basales.
+Version v2.0.0 (October Release) implements the design described by the TARGET guideline (Cashin et al., JAMA 2025): emulation of a pragmatic parallel-group trial with individual assignment and adjustment for baseline confounders.
 
-## Instalación y uso
+## Installation and use
 
 ```bash
 pip install -r requirements.txt
 pip install -e .
-streamlit run app/streamlit_app.py          # interfaz tipo wizard
+streamlit run app/streamlit_app.py          # wizard-style interface
 ```
 
-Plataformas: `TTF.exe` para Windows (véase más abajo) y `streamlit run` en Linux, donde se ejecutan las pruebas automatizadas en cada cambio. La versión para macOS está prevista.
+Platforms: `TTF.exe` for Windows (see below) and `streamlit run` on Linux, where the automated tests run on every change. A macOS version is planned.
 
-La aplicación se abre en el paso 0, *Cómo preparar tus datos*, que explica en lenguaje sencillo el sentido de la emulación de ensayos objetivo y cómo organizar la base (una fila por participante, tratamiento 1/0, desenlace 1/0 con sus fechas o un tiempo en una sola unidad y covariables medidas en el tiempo cero o antes), con una plantilla CSV descargable.
+The application opens at step 0, *How to prepare your data*, which explains in plain language the rationale of target trial emulation and how to organize the data set (one row per participant, treatment 1/0, outcome 1/0 with its dates or a time in a single unit, and covariates measured at time zero or before), with a downloadable CSV template.
 
-<p align="center"><img src="docs/screenshots/guide.png" width="720" alt="Paso 0: cómo preparar tus datos"></p>
+<p align="center"><img src="docs/screenshots/en/guide.png" width="720" alt="Step 0: how to prepare your data"></p>
 
-En la interfaz, el botón *Cargar datos de demostración* carga una cohorte simulada de cáncer de pulmón EGFR+ (afatinib frente a quimioterapia) con una configuración completa.
+In the interface, the *Load simulated demonstration data* button loads a simulated cohort of EGFR-positive lung cancer (afatinib versus chemotherapy) with a complete configuration.
 
-### Ventana de bienvenida
+### Welcome window
 
-Al abrir TTF, por cualquiera de sus vías, se muestra una ventana de bienvenida con los autores y las capacidades de la aplicación: una ventana nativa al abrir `TTF.exe` y un diálogo en la interfaz web al usar `streamlit run`. La casilla *No volver a mostrar* guarda la preferencia en el perfil del usuario (`%APPDATA%\TTF\settings.json` en Windows, `~/.config/ttf/settings.json` en otros sistemas) y el botón *Acerca de TTF* de la barra lateral la vuelve a abrir.
+Whenever TTF is opened, a welcome window shows the authors and the capabilities of the application: a native window when `TTF.exe` is started and a dialog in the web interface when `streamlit run` is used. The *Do not show again* checkbox stores the preference in the user profile (`%APPDATA%\TTF\settings.json` on Windows, `~/.config/ttf/settings.json` on other systems), and the *About TTF* button in the sidebar opens the window again.
 
-<p align="center"><img src="docs/screenshots/welcome_exe.png" width="620" alt="Ventana de bienvenida de TTF"></p>
+<p align="center"><img src="docs/screenshots/en/welcome_exe.png" width="620" alt="TTF welcome window"></p>
 
-### Idioma
+### Language
 
-La interfaz está disponible en español y en inglés. El selector de la esquina superior derecha cambia el idioma de las etiquetas, los mensajes de validación, las tablas y las figuras sin perder la configuración del análisis; la elección se guarda en el mismo archivo de preferencias y se aplica también a las ventanas de bienvenida. El idioma del informe se elige por separado en el paso 13 y, por defecto, coincide con el de la interfaz.
+The interface is available in Spanish and English. The selector in the upper right corner changes the language of labels, validation messages, tables and figures without losing the analysis configuration; the choice is saved in the same preferences file and also applies to the welcome windows. The report language is chosen separately in step 13 and, by default, matches that of the interface.
 
-<p align="center"><img src="docs/screenshots/language.png" width="300" alt="Selector de idioma"></p>
+<p align="center"><img src="docs/screenshots/en/language.png" width="300" alt="Language selector"></p>
 
-### Ejecutable para Windows
+### Windows executable
 
-`TTF.exe` es un ejecutable único con el icono de TTF que no requiere instalar Python. Al abrirlo se inicia un servidor local (solo accesible desde el propio equipo, en `127.0.0.1`) y la interfaz se abre en el navegador predeterminado; cerrar la ventana de consola detiene la aplicación. Los datos no salen del equipo.
+`TTF.exe` is a single executable with the TTF icon that does not require installing Python. When it is opened, a local server starts (reachable only from the same computer, at `127.0.0.1`) and the interface opens in the default browser; closing the console window stops the application. The data never leave the computer.
 
-* Descarga: sección [Releases](https://github.com/cgt1989/TTF/releases) del repositorio, archivo `TTF-<versión>-windows-x64.exe`. Cada etiqueta `v*` genera la *release* correspondiente; las compilaciones intermedias quedan como artefacto `TTF-windows-x64` en la pestaña *Actions*.
-* Mientras el ejecutable se descomprime se muestra una pantalla de carga y, a continuación, la ventana de bienvenida.
-* El primer arranque puede tardar entre 20 y 60 segundos, porque el ejecutable descomprime sus componentes.
-* El ejecutable no está firmado digitalmente, por lo que Windows SmartScreen puede mostrar una advertencia (*Más información* > *Ejecutar de todas formas*).
-* `TTF.exe --selftest` ejecuta el análisis de demostración sin interfaz y verifica la instalación; `TTF.exe --no-welcome` omite la ventana de bienvenida.
+* Download: [Releases](https://github.com/cgt1989/TTF/releases) section of the repository, file `TTF-<version>-windows-x64.exe`. Each `v*` tag produces the corresponding release; intermediate builds are kept as the `TTF-windows-x64` artifact in the *Actions* tab.
+* While the executable is being unpacked, a loading screen is shown, followed by the welcome window.
+* The first start can take between 20 and 60 seconds because the executable unpacks its components.
+* The executable is not digitally signed, so Windows SmartScreen may display a warning (*More info* > *Run anyway*).
+* `TTF.exe --selftest` runs the demonstration analysis without an interface and verifies the installation; `TTF.exe --no-welcome` skips the welcome window.
 
-Compilación local en Windows:
+Local build on Windows:
 
 ```bash
 pip install -r requirements.txt pyinstaller
 pip install -e .
 python packaging/make_version_info.py
-pyinstaller packaging/ttf.spec --noconfirm      # resultado: dist/TTF.exe
+pyinstaller packaging/ttf.spec --noconfirm      # result: dist/TTF.exe
 ```
 
-Ejecución sin interfaz a partir de una configuración guardada:
+Headless run from a saved configuration:
 
 ```bash
-ttf-run examples/demo_config.json examples/demo_nsclc.csv --out resultados --lang es
+ttf-run examples/demo_config.json examples/demo_nsclc.csv --out results --lang en
 ```
 
-Se generan el informe HTML, los resultados en JSON, la base analítica con las variables derivadas, el registro de procesamiento y los scripts `ttf_analysis.py`, `ttf_analysis.R` y `ttf_analysis.do`.
+This generates the HTML report, the results in JSON, the analytic data set with the derived variables, the processing log, and the scripts `ttf_analysis.py`, `ttf_analysis.R` and `ttf_analysis.do`.
 
-Pruebas automatizadas:
+Automated tests:
 
 ```bash
 python -m pytest
 ```
 
-Capturas de la interfaz con los datos de demostración: [docs/screenshots](docs/screenshots). Un informe de ejemplo generado automáticamente está en [examples/demo_report_es.html](examples/demo_report_es.html) y los scripts exportados en [examples/](examples).
+Screenshots of the interface with the demonstration data: [docs/screenshots](docs/screenshots) (Spanish) and [docs/screenshots/en](docs/screenshots/en) (English). An example report generated automatically is available in [examples/demo_report_es.html](examples/demo_report_es.html) (in Spanish; the same command with `--lang en` produces it in English), and the exported scripts are in [examples/](examples).
 
-<p align="center"><img src="docs/screenshots/survival.png" width="720" alt="Paso 10: análisis de supervivencia"></p>
+<p align="center"><img src="docs/screenshots/en/survival.png" width="720" alt="Step 10: survival analysis"></p>
 
-## Flujo de trabajo
+## Workflow
 
-| Paso | Módulo | Contenido |
+| Step | Module | Content |
 |---|---|---|
-| 0 | Cómo preparar tus datos | Guía previa a la carga: formato del archivo, codificación del tratamiento (1/0), del desenlace y del tiempo, covariables basales, plantilla descargable y lista de verificación |
-| 1 | Data | Importación (CSV, XLSX), perfil de variables, inferencia de tipos corregible, identificadores, variables constantes y con datos faltantes |
-| 2 | Population | Criterios de inclusión y exclusión secuenciales, N en tiempo real y diagrama de flujo |
-| 3 | Time zero | Definición del inicio del seguimiento y detección de tiempo inmortal respecto del inicio del tratamiento |
-| 4 | Treatment | Variable, categoría de tratamiento y de comparador, tamaños de grupo y desproporción |
-| 5 | Outcome | Tiempo hasta el evento (desde fechas o variable precalculada), binario o continuo; censura, horizonte temporal y tabla de mecanismos de censura |
-| 6 | Baseline covariates | Clasificación obligatoria de todas las variables disponibles (ajuste o no utilizada, con justificación opcional), DAG construido a partir de la clasificación, confirmación de la medición basal y advertencias temporales y conceptuales |
-| 7 | Propensity score | Regresión logística con coeficientes, OR, IC 95%, distribución y solapamiento del PS (los valores p no se usan para seleccionar covariables) |
-| 8 | Weighting | Estimando (ATE, ATT, ATO), IPTW, IPTW estabilizada, ponderación por solapamiento, pesos ATT y emparejamiento por propensity score (PSM); truncamiento y *trimming* explícitos |
-| 9 | Diagnostics | Validación del análisis (15 comprobaciones), SMD antes y después, Love plot, solapamiento del PS antes y después del ajuste, positividad y pesos |
-| 10 | Survival analysis | Kaplan-Meier sin ponderar y ponderado, curvas por subgrupos, Cox ponderado con varianza robusta, residuos de Schoenfeld, RMST y bootstrap opcional |
-| 11 | Sensitivity analysis | Métodos alternativos, truncamiento, *trimming*, especificación del PS, horizontes, subgrupos exploratorios y análisis por centro |
-| 11b | Multiverse (opcional) | Multiverso de ensayos objetivo: variación conjunta de decisiones metodológicas y curva de especificación |
-| 12 | Cost-effectiveness (opcional) | Análisis de costo-efectividad con desenlaces clínicos a partir de los resultados de la emulación: perspectiva, horizonte, moneda, descuento, costos por paciente, efectividad, ICER, beneficio monetario neto, análisis de sensibilidad univariado, de dos vías, probabilístico y de escenarios, e informe con la lista CHEERS 2022 |
-| 13 | Report | Análisis final, informe automático (español o inglés) con opción de guardarlo como PDF, figuras en alta calidad, lista TARGET, configuración, resultados y scripts |
+| 0 | How to prepare your data | Guide before loading: file format, coding of treatment (1/0), outcome and time, baseline covariates, downloadable template and checklist |
+| 1 | Data | Import (CSV, XLSX), variable profile, correctable type inference, identifiers, constant variables and missing data |
+| 2 | Population | Sequential inclusion and exclusion criteria, real-time N and flow diagram |
+| 3 | Time zero | Definition of the start of follow-up and detection of immortal time relative to treatment initiation |
+| 4 | Treatment | Variable, treatment and comparator categories, group sizes and imbalance |
+| 5 | Outcome | Time to event (from dates or a precomputed variable), binary or continuous; censoring, time horizon and censoring mechanism table |
+| 6 | Baseline covariates | Mandatory classification of all available variables (adjust or not used, with optional justification), DAG built from the classification, confirmation of baseline measurement, and temporal and conceptual warnings |
+| 7 | Propensity score | Logistic regression with coefficients, OR, 95% CI, distribution and overlap of the PS (p values are not used to select covariates) |
+| 8 | Weighting | Estimand (ATE, ATT, ATO), IPTW, stabilized IPTW, overlap weighting, ATT weights and propensity score matching (PSM); explicit truncation and trimming |
+| 9 | Diagnostics | Validation of the analysis (15 checks), SMD before and after, Love plot, PS overlap before and after adjustment, positivity and weights |
+| 10 | Survival analysis | Unweighted and weighted Kaplan-Meier, subgroup curves, weighted Cox model with robust variance, Schoenfeld residuals, RMST and optional bootstrap |
+| 11 | Sensitivity analysis | Alternative methods, truncation, trimming, PS specification, horizons, exploratory subgroups and analysis by center |
+| 11b | Multiverse (optional) | Multiverse of target trials: joint variation of methodological decisions and specification curve |
+| 12 | Cost-effectiveness (optional) | Cost-effectiveness analysis with clinical outcomes based on the results of the emulation: perspective, horizon, currency, discounting, costs per patient, effectiveness, ICER, net monetary benefit, one-way, two-way, probabilistic and scenario sensitivity analyses, and a report with the CHEERS 2022 checklist |
+| 13 | Report | Final analysis, automated report (Spanish or English) with the option to save it as PDF, high-quality figures, TARGET checklist, configuration, results and scripts |
 
-La barra lateral indica el estado de cada etapa (✓ completada, ⚠ advertencia, ✕ error, ○ pendiente). Las etapas se pueden revisar en cualquier orden sin perder la configuración.
+The sidebar shows the status of each stage (✓ completed, ⚠ warning, ✕ error, ○ pending). Stages can be reviewed in any order without losing the configuration.
 
-## Análisis de costo-efectividad (versión 1.0.1)
+## Cost-effectiveness analysis (version 1.0.1)
 
-El paso 12, opcional, permite realizar un análisis de costo-efectividad (CEA) después de la emulación, siguiendo la secuencia *emulación del ensayo objetivo → efectividad clínica → costos → efectividad incremental → ICER → incertidumbre*. El módulo es exclusivamente de costo-efectividad: la efectividad se expresa con desenlaces clínicos observables (supervivencia global, años de vida, tiempo medio de supervivencia restringido, supervivencia libre de progresión, años libres de progresión, muertes, progresiones, hospitalizaciones o eventos adversos evitados, o una variable numérica propia) y no se implementan años de vida ajustados por calidad, utilidades, análisis de costo-utilidad o de costo-beneficio, impacto presupuestario ni modelos de Markov, de supervivencia particionada o de microsimulación.
+Step 12, which is optional, allows a cost-effectiveness analysis (CEA) after the emulation, following the sequence *target trial emulation → clinical effectiveness → costs → incremental effectiveness → ICER → uncertainty*. The module is restricted to cost-effectiveness: effectiveness is expressed with observable clinical outcomes (overall survival, life years, restricted mean survival time, progression-free survival, progression-free years, deaths, progressions, hospitalizations or adverse events avoided, or a numeric variable of the user) and quality-adjusted life years, utilities, cost-utility or cost-benefit analysis, budget impact, and Markov, partitioned survival or microsimulation models are not implemented.
 
-* **Integración con la emulación.** El módulo reutiliza intervención, comparador, identificador, seguimiento, desenlace, eventos, pesos del análisis principal y centro; muestra esta información en modo de solo lectura y no vuelve a solicitarla. Costos y efectos se estiman en la misma población objetivo que el análisis clínico, que no se modifica.
-* **Asistente en 11 secciones**, cada una con un apartado *¿Qué es esto?*: perspectiva (sistema de salud, prestador, pagador, social o paciente, que determina las categorías de costo admitidas), horizonte temporal (1, 3, 5 o 10 años, toda la vida o personalizado), moneda y año de precios con tipos de cambio y ajuste por inflación, tasas de descuento (nunca asumidas), datos de costos, medida de efectividad, estimación de la efectividad, caso base, análisis de sensibilidad, análisis probabilístico, resultados e informe.
-* **Costos.** Uso de recursos o costos por paciente desde la base principal o desde un archivo vinculado por el identificador, costos unitarios multiplicados por cantidades, montos fijos por paciente y costos por unidad de tiempo con vida, libre de progresión o tras la progresión. Cada parámetro registra valor, unidad, moneda, año de precios, fuente, publicación, autor, año, DOI, URL, país y notas. Los datos económicos faltantes no se imputan: el análisis se detiene con el mensaje *Missing cost parameter* o *Missing effectiveness parameter*.
-* **Efectividad.** La razón de riesgos no se usa como efectividad incremental; la supervivencia se transforma en tiempo medio restringido o años de vida. Si el horizonte supera el seguimiento, se ajustan seis modelos paramétricos (exponencial, Weibull, Gompertz, log-normal, log-logístico y gamma generalizada) con AIC, BIC y la comparación visual de los periodos observado y extrapolado; TTF nunca elige el modelo.
-* **Resultados.** Costo y efectividad incrementales, ICER con su unidad generada automáticamente (por ejemplo, CLP por año de vida ganado), descripción de la dominancia sin recomendar estrategias, beneficio monetario neto para los umbrales que introduce el usuario, plano de costo-efectividad con cuadrantes rotulados, curva de aceptabilidad y botón *¿Cómo se calculó?*, que muestra fórmula, insumos, fuente de datos y supuestos de cada resultado.
-* **Incertidumbre.** Se separan la incertidumbre muestral (contribuciones individuales de costos y efectos de los mismos pacientes), la de parámetros (distribuciones gamma, beta, normal o log-normal; 1.000 a 50.000 simulaciones con semilla) y la estructural (escenarios de modelo, horizonte y estructura de costos), además de análisis univariados con diagrama de tornado y de dos vías.
-* **Informe y reproducibilidad.** Informe de 20 secciones con la lista CHEERS 2022, especificación exportable en JSON y script de Python que reproduce la emulación y la evaluación económica. El capítulo de costo-efectividad se incorpora también al informe principal.
+* **Integration with the emulation.** The module reuses intervention, comparator, identifier, follow-up, outcome, events, weights of the main analysis and center; it displays this information in read-only mode and does not request it again. Costs and effects are estimated in the same target population as the clinical analysis, which is not modified.
+* **Wizard in 11 sections**, each with a *What is this?* panel: perspective (health system, provider, payer, societal or patient, which determines the admitted cost categories), time horizon (1, 3, 5 or 10 years, lifetime or custom), currency and price year with exchange rates and inflation adjustment, discount rates (never assumed), cost data, effectiveness measure, effectiveness estimation, base case, sensitivity analysis, probabilistic analysis, results and report.
+* **Costs.** Resource use or costs per patient from the main data set or from a file linked by the identifier, unit costs multiplied by quantities, fixed amounts per patient, and costs per unit of time alive, progression-free or after progression. Each parameter records value, unit, currency, price year, source, publication, author, year, DOI, URL, country and notes. Missing economic data are not imputed: the analysis stops with the message *Missing cost parameter* or *Missing effectiveness parameter*.
+* **Effectiveness.** The hazard ratio is not used as incremental effectiveness; survival is transformed into restricted mean survival time or life years. If the horizon exceeds the follow-up, six parametric models are fitted (exponential, Weibull, Gompertz, log-normal, log-logistic and generalized gamma) with AIC, BIC and a visual comparison of the observed and extrapolated periods; TTF never selects the model.
+* **Results.** Incremental cost and effectiveness, ICER with its unit generated automatically (for example, CLP per life year gained), description of dominance without recommending strategies, net monetary benefit for the thresholds entered by the user, cost-effectiveness plane with labeled quadrants, acceptability curve, and a *How was this calculated?* button that shows the formula, inputs, data source and assumptions of each result.
+* **Uncertainty.** Sampling uncertainty (individual contributions of costs and effects of the same patients), parameter uncertainty (gamma, beta, normal or log-normal distributions; 1,000 to 50,000 simulations with a seed) and structural uncertainty (model, horizon and cost structure scenarios) are kept separate, in addition to one-way analyses with a tornado diagram and two-way analyses.
+* **Report and reproducibility.** A 20-section report with the CHEERS 2022 checklist, an exportable specification in JSON and a Python script that reproduces the emulation and the economic evaluation. The cost-effectiveness chapter is also incorporated into the main report.
 
-<p align="center"><img src="docs/screenshots/cea_base.png" width="720" alt="Paso 12: caso base del análisis de costo-efectividad"></p>
+<p align="center"><img src="docs/screenshots/en/cea_base.png" width="720" alt="Step 12: base case of the cost-effectiveness analysis"></p>
 
-El ejemplo [examples/demo_report_cea_es.html](examples/demo_report_cea_es.html) usa la cohorte simulada y un archivo sintético de uso de recursos ([examples/demo_nsclc_resources.csv](examples/demo_nsclc_resources.csv), configuración en `examples/demo_config_cea.json`). Los costos unitarios son valores sintéticos de demostración, no precios reales, y todos los resultados lo indican. Desde la línea de comandos:
+The example [examples/demo_report_cea_es.html](examples/demo_report_cea_es.html) (in Spanish) uses the simulated cohort and a synthetic resource-use file ([examples/demo_nsclc_resources.csv](examples/demo_nsclc_resources.csv), configuration in `examples/demo_config_cea.json`). The unit costs are synthetic demonstration values, not real prices, and all results state so. From the command line:
 
 ```bash
-ttf-run examples/demo_config_cea.json examples/demo_nsclc.csv --costs examples/demo_nsclc_resources.csv --out resultados --lang es
+ttf-run examples/demo_config_cea.json examples/demo_nsclc.csv --costs examples/demo_nsclc_resources.csv --out results --lang en
 ```
 
-## Novedades de la versión 1.0.0
+## What's new in version 1.0.0
 
-### Selección causal de covariables y DAG
+### Causal selection of covariates and DAG
 
-El paso 6 ya no se limita a elegir covariables. Un recuadro recuerda que la selección debe apoyarse en el conocimiento clínico y el razonamiento causal, y no en asociaciones estadísticas ni en valores p. A continuación, la aplicación muestra el tratamiento y el desenlace, que quedan excluidos del propensity score, y exige clasificar **todas** las variables disponibles como *Ajustar (propensity score)* o *No utilizar en el ajuste*. Si una base tiene 30 variables, 1 de tratamiento, 1 de desenlace y 8 elegidas para el ajuste, TTF identifica las 20 restantes sin clasificar y no permite avanzar hasta que se clasifiquen (un botón las marca en bloque como *No utilizar en el ajuste*). Cada decisión admite una justificación opcional que no bloquea el análisis: no es un confusor según el DAG, mediador causal, variable colisionadora, variable posterior al tratamiento, variable instrumental, redundante o representada por otra variable, información insuficiente para establecer su relación causal, no corresponde a una variable basal u otra razón con texto libre.
+Step 6 is no longer limited to choosing covariates. A box reminds the user that selection must rest on clinical knowledge and causal reasoning, and not on statistical associations or p values. The application then shows the treatment and the outcome, which are excluded from the propensity score, and requires **all** available variables to be classified as *Adjust (propensity score)* or *Do not use in the adjustment*. If a data set has 30 variables, 1 for treatment, 1 for the outcome and 8 chosen for adjustment, TTF identifies the remaining 20 as unclassified and does not allow the user to continue until they are classified (a button marks them in bulk as *Do not use in the adjustment*). Each decision admits an optional justification that does not block the analysis: not a confounder according to the DAG, causal mediator, collider, post-treatment variable, instrumental variable, redundant or represented by another variable, insufficient information to establish its causal relationship, not a baseline variable, or another reason in free text.
 
-Con cada cambio se redibuja un diagrama acíclico dirigido (DAG): las covariables de ajuste aparecen como causas comunes del tratamiento (I) y del desenlace (O); los instrumentos (Z), mediadores (M), colisionadoras (C) y variables posteriores al tratamiento (P) se sitúan en su posición causal en rojo, y el resto de las variables no utilizadas, en gris. El diagrama representa los supuestos declarados por el equipo investigador y no relaciones estimadas a partir de los datos. Se incorpora al informe, junto con la tabla de clasificación y sus justificaciones, como registro reproducible de las decisiones de ajuste, y los scripts de R y Stata lo documentan en comentarios.
+With each change, a directed acyclic graph (DAG) is redrawn: the adjustment covariates appear as common causes of the treatment (I) and the outcome (O); instruments (Z), mediators (M), colliders (C) and post-treatment variables (P) are placed in red at their causal position, and the remaining unused variables in gray. The diagram represents the assumptions declared by the research team and not relationships estimated from the data. It is incorporated into the report, together with the classification table and its justifications, as a reproducible record of the adjustment decisions, and the R and Stata scripts document it in comments.
 
-<p align="center"><img src="docs/screenshots/covariates.png" width="720" alt="Paso 6: clasificación causal de las variables y DAG"></p>
+<p align="center"><img src="docs/screenshots/en/covariates.png" width="720" alt="Step 6: causal classification of the variables and DAG"></p>
 
-En el paso 9, un segundo recuadro advierte que un buen balance estadístico no demuestra que el conjunto de ajuste sea causalmente correcto.
+In step 9, a second box warns that good statistical balance does not demonstrate that the adjustment set is causally correct.
 
-### Panel de código en vivo
+### Live code panel
 
-El interruptor *Código en vivo*, junto al selector de idioma, divide la interfaz en tres zonas: los pasos a la izquierda, el análisis en el centro y, a la derecha, el código de R, Stata o Python equivalente al paso actual (lectura del CSV, criterios de elegibilidad, tiempo cero, propensity score, pesos, balance, Kaplan-Meier y Cox). El código se regenera a partir de la configuración con cada cambio y corresponde a las secciones de los scripts exportados; el script completo se puede ver y descargar desde el mismo panel.
+The *Live code* switch, next to the language selector, divides the interface into three zones: the steps on the left, the analysis in the center and, on the right, the R, Stata or Python code equivalent to the current step (reading the CSV, eligibility criteria, time zero, propensity score, weights, balance, Kaplan-Meier and Cox). The code is regenerated from the configuration with each change and corresponds to the sections of the exported scripts; the complete script can be viewed and downloaded from the same panel.
 
-<p align="center"><img src="docs/screenshots/code_panel.png" width="720" alt="Panel de código en vivo"></p>
+<p align="center"><img src="docs/screenshots/en/code_panel.png" width="720" alt="Live code panel"></p>
 
-### Figuras, solapamiento del PS y curvas por subgrupos
+### Figures, PS overlap and subgroup curves
 
-* **Solapamiento del propensity score.** Además de los histogramas especulares, los pasos 7 y 9 y el informe muestran las densidades kernel del PS por estrategia en la muestra sin ajustar y en la ajustada (o emparejada).
-* **Kaplan-Meier por subgrupos.** El paso 10 permite dibujar las curvas por estrategia dentro de los niveles de cualquier variable (por ejemplo, sexo o edad categorizada). Las variables numéricas con muchos valores se agrupan por puntos de corte definidos por el usuario o por cuantiles. Es un análisis descriptivo: las curvas ajustadas usan los pesos del análisis principal y el propensity score no se reestima dentro de cada subgrupo.
-* **Figuras en alta calidad.** El paso 13 exporta las figuras seleccionadas en PNG, PDF, SVG, TIFF o JPEG, a 150, 300, 600 o 1200 ppp, en un archivo ZIP.
-* **Informe en PDF.** El informe HTML incluye un botón *Guardar como PDF* que abre el cuadro de impresión del navegador; el botón no aparece en el documento impreso.
+* **Propensity score overlap.** In addition to the mirrored histograms, steps 7 and 9 and the report show the kernel densities of the PS by strategy in the unadjusted and in the adjusted (or matched) sample.
+* **Kaplan-Meier by subgroup.** Step 10 allows the curves by strategy to be drawn within the levels of any variable (for example, sex or categorized age). Numeric variables with many values are grouped by cut points defined by the user or by quantiles. This is a descriptive analysis: the adjusted curves use the weights of the main analysis and the propensity score is not re-estimated within each subgroup.
+* **High-quality figures.** Step 13 exports the selected figures as PNG, PDF, SVG, TIFF or JPEG, at 150, 300, 600 or 1200 dpi, in a ZIP file.
+* **PDF report.** The HTML report includes a *Save as PDF* button that opens the browser print dialog; the button does not appear in the printed document.
 
-<p align="center"><img src="docs/screenshots/figure_export.png" width="720" alt="Exportación de figuras en alta calidad"></p>
+<p align="center"><img src="docs/screenshots/en/figure_export.png" width="720" alt="High-quality figure export"></p>
 
-### Próximas implementaciones
+### Upcoming features
 
-El botón *Próximas implementaciones*, bajo *Acerca de TTF*, resume los desarrollos planificados: validación de la aplicación mediante una emulación de ensayo objetivo completa, comparada con un análisis de referencia definido previamente por los autores; análisis económicos (costos, costo efectividad y otras metodologías); una versión nativa sin dependencia de Streamlit; una versión para Mac, e interoperabilidad con plataformas de captura de datos clínicos como REDCap.
+The *Upcoming features* button, under *About TTF*, summarizes the planned developments: validation of the application through a complete target trial emulation, compared with a reference analysis defined beforehand by the authors; economic analyses (costs, cost-effectiveness and other methodologies); a native version without dependence on Streamlit; a macOS version; and interoperability with clinical data capture platforms such as REDCap.
 
-## Datos multicéntricos
+## Multicenter data
 
-Al definir la variable centro (paso 11), TTF ofrece:
+When the center variable is defined (step 11), TTF offers:
 
-* Descripción por centro (tamaño, proporción en cada estrategia, eventos y seguimiento) con alertas para centros pequeños, con pocos eventos o con una sola estrategia.
-* Curvas de Kaplan-Meier y de hazard acumulado de Nelson-Aalen por centro y estrategia, sin ponderar y ponderadas.
-* Hazard ratio por centro (Cox ponderado dentro de cada centro) con forest plot, Q de Cochran, I² y prueba de interacción tratamiento × centro en un modelo estratificado, identificados como exploratorios.
-* Cox estratificado por centro y errores estándar agrupados por centro (con advertencia cuando hay menos de 30 centros).
-* Análisis de sensibilidad excluyendo un centro cada vez o restringidos a determinados centros.
+* Description by center (size, proportion in each strategy, events and follow-up) with alerts for small centers, centers with few events, or centers with a single strategy.
+* Kaplan-Meier and Nelson-Aalen cumulative hazard curves by center and strategy, unweighted and weighted.
+* Hazard ratio by center (weighted Cox model within each center) with forest plot, Cochran's Q, I² and a treatment × center interaction test in a stratified model, identified as exploratory.
+* Cox model stratified by center and standard errors clustered by center (with a warning when there are fewer than 30 centers).
+* Sensitivity analyses excluding one center at a time or restricted to selected centers.
 
-## Multiverso de ensayos objetivo (opcional)
+## Multiverse of target trials (optional)
 
-El paso 11b permite variar conjuntamente decisiones metodológicas defendibles: método de ponderación, truncamiento, *trimming*, covariables opcionales, criterios de elegibilidad opcionales, manejo de datos faltantes, horizonte temporal y estratificación por centro. Cada combinación se analiza con el proceso completo y los resultados se muestran como una curva de especificación, junto con la distribución de los hazard ratios, la proporción de especificaciones cuyo intervalo excluye el valor nulo, el cociente entre la varianza atribuible a las especificaciones y la varianza muestral, y el cambio promedio del log hazard ratio asociado a cada decisión. El multiverso describe la dependencia del resultado respecto de las decisiones analíticas; no es una prueba de hipótesis ni se usa para elegir una especificación.
+Step 11b allows defensible methodological decisions to be varied jointly: weighting method, truncation, trimming, optional covariates, optional eligibility criteria, handling of missing data, time horizon and stratification by center. Each combination is analyzed with the complete process and the results are displayed as a specification curve, together with the distribution of the hazard ratios, the proportion of specifications whose interval excludes the null value, the ratio between the variance attributable to the specifications and the sampling variance, and the average change in the log hazard ratio associated with each decision. The multiverse describes the dependence of the result on analytic decisions; it is not a hypothesis test and is not used to choose a specification.
 
-Las figuras siguientes corresponden a los datos simulados de demostración (`examples/demo_nsclc.csv`). Se variaron siete decisiones: método de ponderación (IPTW estabilizada, IPTW, solapamiento), truncamiento de pesos (ninguno, percentiles 1 y 99), inclusión de `comorbidity_index` y de `egfr_mutation`, aplicación del criterio de exclusión por tratamiento sistémico previo, horizonte temporal (60 o 36 meses) y estratificación del Cox por centro, lo que produjo 192 especificaciones.
+The following figures correspond to the simulated demonstration data (`examples/demo_nsclc.csv`). Seven decisions were varied: weighting method (stabilized IPTW, IPTW, overlap), weight truncation (none, 1st and 99th percentiles), inclusion of `comorbidity_index` and `egfr_mutation`, application of the exclusion criterion for prior systemic treatment, time horizon (60 or 36 months) and stratification of the Cox model by center, which produced 192 specifications.
 
-<p align="center"><img src="docs/figures/multiverse_specification_curve.png" width="820" alt="Curva de especificación del multiverso de demostración"></p>
+<p align="center"><img src="docs/figures/en/multiverse_specification_curve.png" width="820" alt="Specification curve of the demonstration multiverse"></p>
 
-En el panel superior, cada especificación aparece ordenada según su hazard ratio, con su IC 95%; la forma del marcador indica el estimando (círculo, ATE; cuadrado, ATO) y el círculo naranja señala el análisis principal. El panel inferior muestra las opciones que definen cada especificación; en negro, la opción del análisis principal. En este ejemplo, los 192 hazard ratios se situaron entre 0,58 y 0,67 (mediana 0,62), todos los IC 95% excluyeron el 1 y el análisis principal (HR 0,64) ocupó el percentil 71. La varianza del log HR entre especificaciones fue el 23% de la varianza muestral promedio.
+In the upper panel, each specification is ordered by its hazard ratio, with its 95% CI; the marker shape indicates the estimand (circle, ATE; square, ATO) and the orange circle marks the primary analysis. The lower panel shows the options that define each specification; in black, the option of the primary analysis. In this example, the 192 hazard ratios ranged from 0.58 to 0.67 (median 0.62), all 95% CIs excluded 1, and the primary analysis (HR 0.64) was at the 71st percentile. The variance of the log HR across specifications was 23% of the average sampling variance.
 
-<p align="center"><img src="docs/figures/multiverse_decision_influence.png" width="720" alt="Influencia descriptiva de cada decisión"></p>
+<p align="center"><img src="docs/figures/en/multiverse_decision_influence.png" width="720" alt="Descriptive influence of each decision"></p>
 
-La segunda figura resume, para cada opción alternativa, el cociente promedio entre el hazard ratio obtenido y el de la opción del análisis principal, estimado con un modelo lineal descriptivo del log HR sobre todas las decisiones. En los datos de demostración, excluir `egfr_mutation` del propensity score fue la decisión con mayor influencia (cociente 0,93), mientras que el método de ponderación y el truncamiento modificaron el HR en menos de un 1%. Ambas figuras, la tabla de especificaciones y los resúmenes se muestran en el paso 11b y se incorporan al informe final cuando el multiverso se incluye en el análisis.
+For each alternative option, the second figure summarizes the average ratio between the hazard ratio obtained and that of the option of the primary analysis, estimated with a descriptive linear model of the log HR on all the decisions. In the demonstration data, excluding `egfr_mutation` from the propensity score was the decision with the greatest influence (ratio 0.93), whereas the weighting method and truncation changed the HR by less than 1%. Both figures, the table of specifications and the summaries are displayed in step 11b and are incorporated into the final report when the multiverse is included in the analysis.
 
-## Emparejamiento por propensity score
+## Propensity score matching
 
-Además de la ponderación, el paso 8 ofrece emparejamiento por propensity score (PSM) para estimar el ATT. Cada participante tratado se empareja con hasta *k* comparadores mediante el algoritmo voraz del vecino más cercano sobre el logit del propensity score, con o sin reemplazo y dentro de un caliper expresado en desviaciones estándar combinadas del logit (0,2 por defecto, según Austin, 2011). Los tratados se procesan en un orden determinista (por defecto, de mayor a menor propensity score), por lo que los scripts de R y Stata reproducen exactamente la misma muestra emparejada.
+In addition to weighting, step 8 offers propensity score matching (PSM) to estimate the ATT. Each treated participant is matched with up to *k* comparators using the greedy nearest-neighbor algorithm on the logit of the propensity score, with or without replacement and within a caliper expressed in pooled standard deviations of the logit (0.2 by default, according to Austin, 2011). Treated participants are processed in a deterministic order (by default, from highest to lowest propensity score), so the R and Stata scripts reproduce exactly the same matched sample.
 
-La muestra emparejada se representa mediante pesos (1 para los tratados emparejados, la suma de 1/*k* para cada comparador y 0 para los no emparejados). Así, el balance antes del ajuste y el análisis crudo siguen usando toda la cohorte, mientras que las curvas de Kaplan-Meier, el modelo de Cox y el RMST ajustados se estiman en la muestra emparejada. Sin reemplazo, la varianza robusta se agrupa por conjunto emparejado; con reemplazo, la aplicación advierte que esa varianza no considera la reutilización de comparadores y recomienda el bootstrap, que repite el emparejamiento en cada réplica. También se informan los tratados que quedan sin pareja, porque en ese caso la estimación se refiere a los tratados emparejados y no a todos los tratados.
+The matched sample is represented by weights (1 for matched treated participants, the sum of 1/*k* for each comparator and 0 for unmatched participants). Thus, the balance before adjustment and the crude analysis still use the whole cohort, whereas the adjusted Kaplan-Meier curves, Cox model and RMST are estimated in the matched sample. Without replacement, the robust variance is clustered by matched set; with replacement, the application warns that this variance does not account for the reuse of comparators and recommends the bootstrap, which repeats the matching in each replicate. Treated participants left without a match are also reported, because in that case the estimate refers to the matched treated and not to all treated participants.
 
-<p align="center"><img src="docs/screenshots/matching.png" width="720" alt="Paso 8: emparejamiento por propensity score"></p>
+<p align="center"><img src="docs/screenshots/en/matching.png" width="720" alt="Step 8: propensity score matching"></p>
 
-El informe [examples/demo_report_psm_es.html](examples/demo_report_psm_es.html) muestra un análisis completo con emparejamiento (configuración en `examples/demo_config_psm.json`). En los datos simulados hay casi dos tratados por cada comparador, por lo que el emparejamiento 1:1 sin reemplazo dejaría sin pareja a cerca de la mitad de los tratados. Por eso el ejemplo usa emparejamiento 1:1 con reemplazo, caliper de 0,2 e intervalos bootstrap. Se emparejaron 587 de 600 tratados con 210 comparadores distintos y la SMD máxima bajó de 0,38 a 0,13. El hazard ratio fue 0,69 (IC 95% robusto 0,55 a 0,87; bootstrap 0,52 a 0,78). El informe advierte el desbalance residual en cinco términos y que un mismo comparador llegó a representar a 19 tratados.
+The report [examples/demo_report_psm_es.html](examples/demo_report_psm_es.html) (in Spanish) shows a complete analysis with matching (configuration in `examples/demo_config_psm.json`). In the simulated data there are almost two treated participants per comparator, so 1:1 matching without replacement would leave about half of the treated unmatched. The example therefore uses 1:1 matching with replacement, a caliper of 0.2 and bootstrap intervals. A total of 587 of 600 treated participants were matched with 210 distinct comparators, and the maximum SMD decreased from 0.38 to 0.13. The hazard ratio was 0.69 (robust 95% CI 0.55 to 0.87; bootstrap 0.52 to 0.78). The report warns about residual imbalance in five terms and that a single comparator came to represent 19 treated participants.
 
-## Principios metodológicos incorporados
+## Methodological principles incorporated
 
-* Las covariables del PS deben ser basales; las variables que definen el tratamiento, el desenlace o la censura se bloquean y las declaradas posteriores al tiempo cero impiden el análisis.
-* Todas las variables disponibles deben clasificarse explícitamente (ajuste o no utilizada) antes de avanzar, y la clasificación se documenta como un DAG declarado (VanderWeele, 2019; Tennant et al., 2021).
-* El balance se evalúa con diferencias de medias estandarizadas, con el mismo denominador antes y después del ajuste; no se usan pruebas de hipótesis.
-* Truncamiento y *trimming* nunca se aplican de forma silenciosa y quedan registrados en el informe.
-* Los tiempos de seguimiento negativos bloquean el análisis salvo decisión explícita de excluirlos.
-* Los problemas críticos detienen el análisis; las advertencias se muestran y se incorporan a la interpretación.
-* El informe distingue estimando y modelo, y formula la interpretación causal condicionada a los supuestos de identificación.
+* PS covariates must be baseline; variables that define the treatment, the outcome or censoring are locked, and those declared to be after time zero prevent the analysis.
+* All available variables must be explicitly classified (adjust or not used) before continuing, and the classification is documented as a declared DAG (VanderWeele, 2019; Tennant et al., 2021).
+* Balance is assessed with standardized mean differences, with the same denominator before and after adjustment; hypothesis tests are not used.
+* Truncation and trimming are never applied silently and are recorded in the report.
+* Negative follow-up times block the analysis unless there is an explicit decision to exclude them.
+* Critical problems stop the analysis; warnings are displayed and incorporated into the interpretation.
+* The report distinguishes estimand and model, and states the causal interpretation conditional on the identification assumptions.
 
-## Validación numérica
+## Numerical validation
 
-Los estimadores se implementaron de forma transparente en `ttf/outcome` y se contrastaron con R 4.3.3 y el paquete `survival` 3.5-8 (`tests/test_survival_reference.py`):
+The estimators were implemented transparently in `ttf/outcome` and compared with R 4.3.3 and the `survival` package 3.5-8 (`tests/test_survival_reference.py`):
 
-* Cox ponderado (Efron y Breslow, con y sin estratos): coeficientes, varianza robusta y del modelo, y log-verosimilitud idénticos hasta 1e-5.
-* `cox.zph` (transformaciones km, rank e identity, con pesos y estratos): estadísticos idénticos hasta 1e-4.
-* Kaplan-Meier con pesos (varianza robusta) y sin pesos (Greenwood), IC log-log y mediana con su IC.
-* RMST sin ponderar idéntico a la fórmula de `survRM2`.
-* El script R exportado reproduce el HR, su IC, la prueba de riesgos proporcionales y las diferencias de RMST del motor de la aplicación (`tests/test_pipeline.py`).
-* Emparejamiento por propensity score (1:1 y 1:k, con y sin reemplazo): la muestra emparejada, el hazard ratio con varianza agrupada por conjunto emparejado, la prueba de riesgos proporcionales y el RMST coinciden con el script de R exportado y `survival` (`tests/test_matching.py`).
-* Hazard acumulado de Nelson-Aalen (con y sin pesos), Cox con errores agrupados por centro, hazard ratios por centro, Q de Cochran, I² y prueba de interacción tratamiento × centro: idénticos a R.
+* Weighted Cox model (Efron and Breslow, with and without strata): coefficients, robust and model-based variance, and log-likelihood identical up to 1e-5.
+* `cox.zph` (km, rank and identity transformations, with weights and strata): statistics identical up to 1e-4.
+* Kaplan-Meier with weights (robust variance) and without weights (Greenwood), log-log CIs and median with its CI.
+* Unweighted RMST identical to the `survRM2` formula.
+* The exported R script reproduces the HR, its CI, the proportional hazards test and the RMST differences of the application engine (`tests/test_pipeline.py`).
+* Propensity score matching (1:1 and 1:k, with and without replacement): the matched sample, the hazard ratio with variance clustered by matched set, the proportional hazards test and the RMST agree with the exported R script and `survival` (`tests/test_matching.py`).
+* Nelson-Aalen cumulative hazard (with and without weights), Cox model with errors clustered by center, hazard ratios by center, Cochran's Q, I² and the treatment × center interaction test: identical to R.
 
-El do-file de Stata sigue los mismos pasos, pero no se ejecutó en el entorno de pruebas. El multiverso se reproduce con el script de Python.
+The Stata do-file follows the same steps but was not run in the test environment. The multiverse is reproduced with the Python script.
 
-## Arquitectura
+## Architecture
 
-Véase [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) y la descripción de métodos en [docs/METHODS.md](docs/METHODS.md).
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and the description of the methods in [docs/METHODS.md](docs/METHODS.md) (both in Spanish).
 
 ```
 ttf/
-  config.py          configuración estructurada (JSON): única fuente de las decisiones analíticas
-  audit.py           problemas de validación (Critical, Warning, Information) y registro de procesamiento
-  i18n.py            textos bilingües (español e inglés) de mensajes, tablas y registro
-  data/              importación y perfil de variables                      (Data processing)
-  design/            población, tiempo cero, tratamiento, desenlace, censura (Study design)
-  adjustment/        propensity score, pesos, balance, positividad          (Confounding adjustment)
-  outcome/           Kaplan-Meier, Cox, Schoenfeld, RMST, bootstrap          (Outcome analysis)
-  sensitivity.py     análisis de sensibilidad y subgrupos                   (Sensitivity analysis)
-  validation.py      motor de validación                                    (Validation engine)
-  pipeline.py        orquestación y resultados estructurados
-  reporting/         tablas, figuras, texto, lista TARGET e informe HTML    (Reporting engine)
-  economics/         análisis de costo-efectividad (configuración, costos, efectividad, extrapolación, incertidumbre, informe)
-  export/            scripts reproducibles en Python, R y Stata y código por paso (panel en vivo)
-app/streamlit_app.py interfaz (Frontend)
-packaging/           lanzador de escritorio y especificación de PyInstaller (TTF.exe)
+  config.py          structured configuration (JSON): single source of the analytic decisions
+  audit.py           validation problems (Critical, Warning, Information) and processing log
+  i18n.py            bilingual texts (Spanish and English) of messages, tables and log
+  data/              import and variable profile                            (Data processing)
+  design/            population, time zero, treatment, outcome, censoring   (Study design)
+  adjustment/        propensity score, weights, balance, positivity         (Confounding adjustment)
+  outcome/           Kaplan-Meier, Cox, Schoenfeld, RMST, bootstrap         (Outcome analysis)
+  sensitivity.py     sensitivity and subgroup analyses                      (Sensitivity analysis)
+  validation.py      validation engine                                      (Validation engine)
+  pipeline.py        orchestration and structured results
+  reporting/         tables, figures, text, TARGET checklist and HTML report (Reporting engine)
+  economics/         cost-effectiveness analysis (configuration, costs, effectiveness, extrapolation, uncertainty, report)
+  export/            reproducible scripts in Python, R and Stata and code by step (live panel)
+app/streamlit_app.py interface (Frontend)
+packaging/           desktop launcher and PyInstaller specification (TTF.exe)
 ```
 
-## Limitaciones de la versión v2.0.0 (October Release)
+## Limitations of version v2.0.0 (October Release)
 
-* Métodos previstos pero no implementados: emparejamiento óptimo o completo (*full matching*), IPWRA, AIPW, Super Learner, GBM y random forest para el PS, imputación múltiple, formatos SAV y DTA.
-* No se implementan diseños con clonación, censura artificial y ponderación (periodos de gracia, estrategias sostenidas) ni ensayos secuenciales; la aplicación advierte cuando el diseño los requeriría.
-* La varianza robusta trata los pesos como fijos; para el análisis final se recomienda el bootstrap que reestima el propensity score.
-* La prueba de riesgos proporcionales con pesos de probabilidad inversa es aproximada, por lo que se acompaña de diagnósticos gráficos.
-* Los datos de demostración son simulados y no deben interpretarse clínicamente; los costos unitarios de la demostración son sintéticos.
-* El análisis económico se limita a costo-efectividad con desenlaces clínicos; los costos individuales observados no se extrapolan más allá del seguimiento y los desenlaces de conteo se refieren al seguimiento observado.
+* Planned but not implemented methods: optimal or full matching, IPWRA, AIPW, Super Learner, GBM and random forest for the PS, multiple imputation, SAV and DTA formats.
+* Designs with cloning, artificial censoring and weighting (grace periods, sustained strategies) and sequential trials are not implemented; the application warns when the design would require them.
+* The robust variance treats the weights as fixed; for the final analysis, the bootstrap that re-estimates the propensity score is recommended.
+* The proportional hazards test with inverse probability weights is approximate, so it is accompanied by graphical diagnostics.
+* The demonstration data are simulated and must not be interpreted clinically; the unit costs of the demonstration are synthetic.
+* The economic analysis is limited to cost-effectiveness with clinical outcomes; observed individual costs are not extrapolated beyond the follow-up, and count outcomes refer to the observed follow-up.
 
-## Autores
+## Authors
 
-Carlos González-Torres, Eva Madrid, Jean-Gabriel Minonzio y Leonel Muñoz (Universidad de Valparaíso).
+Carlos González-Torres, Eva Madrid, Jean-Gabriel Minonzio and Leonel Muñoz (Universidad de Valparaíso).
 
-Comentarios y sugerencias: carlos.gonzalezt@postgrado.uv.cl
+Comments and suggestions: carlos.gonzalezt@postgrado.uv.cl
 
-## Licencia y cita
+## License and citation
 
-TTF se distribuye bajo licencia MIT (véase [LICENSE](LICENSE)). Para citar el software use los metadatos de [CITATION.cff](CITATION.cff) (botón *Cite this repository* de GitHub).
+TTF is distributed under the MIT license (see [LICENSE](LICENSE)). To cite the software, use the metadata in [CITATION.cff](CITATION.cff) (GitHub's *Cite this repository* button).
 
-## Referencias metodológicas principales
+## Main methodological references
 
 1. Hernán MA, Robins JM. Using big data to emulate a target trial when a randomized trial is not available. Am J Epidemiol. 2016;183(8):758-64. doi:10.1093/aje/kwv254
 2. Hernán MA, Sauer BC, Hernández-Díaz S, Platt R, Shrier I. Specifying a target trial prevents immortal time bias and other self-inflicted injuries in observational analyses. J Clin Epidemiol. 2016;79:70-5. doi:10.1016/j.jclinepi.2016.04.014
@@ -281,4 +281,4 @@ TTF se distribuye bajo licencia MIT (véase [LICENSE](LICENSE)). Para citar el s
 22. Latimer NR. Survival analysis for economic evaluations alongside clinical trials--extrapolation with patient-level data: inconsistencies, limitations, and a practical guide. Med Decis Making. 2013;33(6):743-54. doi:10.1177/0272989X12472398
 23. Cox C, Chu H, Schneider MF, Muñoz A. Parametric survival analysis and taxonomy of hazard functions for the generalized gamma distribution. Stat Med. 2007;26(23):4352-74. doi:10.1002/sim.2836
 
-El informe automático incluye la lista completa de referencias citadas en cada análisis.
+The automated report includes the complete list of references cited in each analysis.
