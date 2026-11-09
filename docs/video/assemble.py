@@ -22,6 +22,26 @@ OUT = Path(sys.argv[2]).resolve()
 OUT.mkdir(parents=True, exist_ok=True)
 REC = WORK / "rec"
 ev = json.loads((REC / "events.json").read_text(encoding="utf-8"))
+# remove the intervals marked as cuts (waiting for computations, with no narration) and close the gap
+cuts, open_t = [], None
+for t, n in ev["marks"]:
+    if n == "cut:start":
+        open_t = t
+    elif n == "cut:end" and open_t is not None and t > open_t:
+        cuts.append((open_t, t))
+        open_t = None
+
+
+def f(t):
+    return t - sum(max(0.0, min(t, b) - a) for a, b in cuts)
+
+
+if cuts:
+    ev["frames"] = [(i, f(ts)) for i, ts in ev["frames"] if not any(a <= ts < b for a, b in cuts)]
+    ev["audio"] = [(f(t), w) for t, w in ev["audio"]]
+    ev["cues"] = [(f(s), f(e), x) for s, e, x in ev["cues"]]
+    ev["marks"] = [(f(t), n) for t, n in ev["marks"]]
+    ev["t_stop"] = f(ev["t_stop"])
 frames = ev["frames"]
 t0 = frames[0][1]
 t_end = ev["t_stop"] - 0.0

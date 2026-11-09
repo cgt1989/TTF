@@ -670,9 +670,14 @@ async def report(r: Recorder, pg, version):
     await r.scroll(to=0, dur=0.4)
     await r.move(W * 0.62, H * 0.52, 0.8)
     await r.until(s.end + 0.2, "report.0", r)
-    s1 = r.say("report", idx=1, delay=1.6)      # speech starts as the analysis runs
     await r.click(r.button(r"Run final analysis"), dur=1.3)
+    t_click = time.time()
     await r.idle()
+    t_done = time.time()
+    # the wait for the computation is cut in the assembly step (no narration is played during it)
+    if t_done - t_click > 7:
+        r.marks += [(t_click + 2.5, "cut:start"), (t_done - 1.5, "cut:end")]
+    s1 = r.say("report", idx=1, delay=0.8)      # speech starts when the results and downloads appear
     await asyncio.sleep(0.5)
     await r.scroll(dy=260, dur=1.6)
     btns = pg.locator('[data-testid="stDownloadButton"] button')
