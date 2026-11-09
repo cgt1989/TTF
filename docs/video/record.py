@@ -502,13 +502,27 @@ async def weighting(r: Recorder, pg, version):
     sel = pg.locator('[data-testid="stSelectbox"]')
     await r.sweep(sel, [(0.4, 0.6)], nth=0, dur_each=1.0)
     await r.sweep(sel, [(0.4, 0.6)], nth=1, dur_each=1.6)
-    await r.until(s.starts[1] - 0.5, "weighting.0", r)
+    await r.until(s.starts[1] + 0.5, "weighting.0", r)
+    tog = pg.locator('label').filter(has_text="Live code")
+    await r.click(tog, fx=0.15, dur=1.2)
+    await r.idle()
+    await asyncio.sleep(0.8)
+    code = pg.locator('[data-testid="stCode"]').first
+    await r.sweep(code, [(0.3, 0.2), (0.5, 0.6), (0.4, 0.9)], dur_each=1.5)
+    py = pg.locator('label').filter(has_text="Python")
+    await r.click(py, fx=0.2, dur=1.0)
+    await r.idle()
+    await r.sweep(code, [(0.3, 0.3), (0.55, 0.7)], dur_each=1.6)
+    await r.until(s.starts[2] - 2.6, "weighting.1", r)
+    await r.click(tog, fx=0.15, dur=1.2)
+    await r.idle()
+    await r.until(s.starts[2] - 0.2)
     await r.scroll(dy=330, dur=2.0)
     rad = pg.locator('[data-testid="stRadio"]').first
-    await r.sweep(rad, [(0.12, 0.25), (0.25, 0.55), (0.25, 0.9)], dur_each=1.6)
+    await r.sweep(rad, [(0.12, 0.25), (0.25, 0.55), (0.25, 0.9)], dur_each=1.4)
     trim = pg.locator('[data-testid="stRadio"]').nth(1)
-    await r.sweep(trim, [(0.12, 0.3), (0.2, 0.7)], dur_each=1.6)
-    await r.until(s.end + 0.6, "weighting.1", r)
+    await r.sweep(trim, [(0.12, 0.3), (0.2, 0.7)], dur_each=1.4)
+    await r.until(s.end + 0.6, "weighting.2", r)
 
 
 async def diagnostics(r: Recorder, pg, version):
@@ -643,29 +657,21 @@ async def report(r: Recorder, pg, version):
     await pg.keyboard.press("Tab")
     await r.idle()
     await r.until(s.end + 0.2, "report.0", r)
+    s1 = r.say("report", idx=1, delay=1.6)      # speech starts as the analysis runs
     await r.click(r.button(r"Run final analysis"), dur=1.3)
     await r.idle()
-    await asyncio.sleep(0.8)
-    s1 = r.say("report", idx=1)
+    await asyncio.sleep(0.5)
     await r.scroll(dy=260, dur=1.6)
     btns = pg.locator('[data-testid="stDownloadButton"] button')
-    await r.sweep(btns, [(0.5, 0.5)], nth=0, dur_each=1.2)
+    await r.sweep(btns, [(0.5, 0.5)], nth=0, dur_each=1.0)
     for i in range(1, min(await btns.count(), 7)):
-        await r.sweep(btns, [(0.5, 0.5)], nth=i, dur_each=0.8)
-    # save the HTML report from the application itself (first download button after the save-configuration one)
+        await r.sweep(btns, [(0.5, 0.5)], nth=i, dur_each=0.7)
+    # save the HTML report from the application itself
     async with pg.expect_download() as dl:
         await r.click(pg.get_by_role("button", name=re.compile(r"Report \(HTML\)")), dur=1.0)
     d = await dl.value
     await d.save_as(str(REC / "report" / "report.html"))
-    await r.until(s1.end + 0.4, "report.1", r)
-    s2 = r.say("report", idx=2)
-    tog = pg.locator('label').filter(has_text="Live code")
-    await r.click(tog, fx=0.15, dur=1.4)
-    await r.idle()
-    await r.scroll(to=0, dur=0.01)
-    code = pg.locator('[data-testid="stCode"]').first
-    await r.sweep(code, [(0.3, 0.08), (0.4, 0.35), (0.35, 0.6)], dur_each=2.2)
-    await r.until(s2.end + 0.5, "report.2", r)
+    await r.until(s1.end + 0.5, "report.1", r)
 
 
 async def report_html(r: Recorder, pg, version):
@@ -688,21 +694,21 @@ async def report_html(r: Recorder, pg, version):
         if v is not None:
             await r.scroll(to=v + off, dur=dur, doc=True)
 
-    await asyncio.sleep(1.5)
+    await asyncio.sleep(1.0)
     await go("Results summary")
-    await asyncio.sleep(1.5)
-    await go("Target trial specification", 2.0)
-    await asyncio.sleep(1.5)
-    await r.until(s.starts[1] - 0.2, "report_html.0", r)
-    await go("Weighted Kaplan-Meier", 2.8)
     await asyncio.sleep(1.2)
-    await go("Cost-effectiveness analysis (optional)", 2.8)
-    await asyncio.sleep(1.0)
-    await go("Interpretation", 2.6)
-    await asyncio.sleep(1.0)
+    await go("Target trial specification", 2.0)
+    await asyncio.sleep(0.8)
+    await r.until(s.starts[1] - 0.2, "report_html.0", r)
+    await go("Weighted Kaplan-Meier", 2.4)
+    await asyncio.sleep(0.8)
+    await go("Cost-effectiveness analysis (optional)", 2.4)
+    await asyncio.sleep(0.8)
+    await go("Interpretation", 2.2)
+    await asyncio.sleep(0.6)
     await go("TARGET checklist", 2.2)
-    await asyncio.sleep(1.5)
-    await go("CHEERS 2022", 2.2) if find("CHEERS 2022") else None
+    await asyncio.sleep(1.2)
+    await go("CHEERS 2022", 2.0) if find("CHEERS 2022") else None
     await r.until(s.end + 0.8, "report_html.1", r)
 
 

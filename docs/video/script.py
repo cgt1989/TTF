@@ -72,6 +72,8 @@ SEGMENTS = {
         "In Step 8, the user selects the estimand and the weighting method. The primary analysis estimates the "
         "average treatment effect with stabilized inverse probability of treatment weights. Matching and "
         "overlap weighting are also available.",
+        "The live code switch, at the top, shows the equivalent code in R, Stata or Python for the current "
+        "step, here the stabilized weights, and regenerates it whenever the configuration changes.",
         "Truncation and trimming are never applied silently. Each one requires an explicit decision, which is "
         "recorded in the report.",
     ],
@@ -123,10 +125,8 @@ SEGMENTS = {
     ],
     "report": [
         "In Step 13, the researcher completes the report title and runs the final analysis.",
-        "TTF then offers the automated report, the configuration, the results, the analytic data set, and "
-        "reproducible scripts in Python, R and Stata.",
-        "The live code panel shows, for each step, the equivalent code in R, Stata or Python, and it is "
-        "regenerated whenever the configuration changes.",
+        "When the analysis finishes, TTF offers the automated report, the configuration, the results, the "
+        "analytic data set, and reproducible scripts in Python, R and Stata.",
     ],
     "report_html": [
         "The report documents the specification of the target trial, the methods and the results, followed by "
