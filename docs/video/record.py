@@ -214,8 +214,11 @@ class Recorder:
 
     async def box(self, loc, nth: int = 0):
         el = loc.nth(nth) if nth is not None else loc
-        b = await el.bounding_box()
-        return b
+        try:
+            return await el.bounding_box(timeout=4000)
+        except Exception as exc:  # element absent: skip the gesture instead of aborting the recording
+            print(f"    [warn] element not found for pointing: {str(exc).splitlines()[0][:90]}", flush=True)
+            return None
 
     async def point(self, loc, fx=0.5, fy=0.5, nth: int = 0, dur=None):
         b = await self.box(loc, nth)
@@ -300,6 +303,7 @@ async def main():
         server = subprocess.Popen([sys.executable, "-m", "http.server", str(REPORT_PORT), "--directory", str(REC / "report")],
                                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         (REC / "report").mkdir(exist_ok=True)
+        failure = None
         try:
             from ttf import VERSION_LABEL
             if ONLY and "welcome" not in ONLY:
@@ -312,9 +316,15 @@ async def main():
                 await scene(rec, pg, VERSION_LABEL)
                 print(f"    took {time.time() - t0:5.1f}s", flush=True)
             await asyncio.sleep(0.8)
-            rec.t_stop = time.time()
-            await client.send("Page.stopScreencast")
+        except Exception as exc:
+            failure = exc
+            print("SCENE FAILED:", repr(exc)[:300], flush=True)
         finally:
+            rec.t_stop = time.time()
+            try:
+                await client.send("Page.stopScreencast")
+            except Exception:
+                pass
             server.terminate()
             await browser.close()
     (REC / "events.json").write_text(json.dumps({
@@ -589,11 +599,10 @@ async def cea(r: Recorder, pg, version):
     tog = pg.locator('label').filter(has_text="Include a cost-effectiveness analysis")
     await r.click(tog, fx=0.2, dur=1.0)
     await r.idle()
-    box = pg.locator('[data-testid="stVerticalBlockBorderWrapper"]').filter(has_text="inherited").last
-    await r.move(W * 0.55, H * 0.33, 1.0)
-    await r.sweep(pg.locator('[data-testid="stMetric"]'), [(0.1, 0.5)], nth=0, dur_each=1.2)
-    await r.sweep(pg.locator('[data-testid="stMetric"]'), [(0.1, 0.5)], nth=2, dur_each=1.8)
-    await r.sweep(pg.locator('[data-testid="stMetric"]'), [(0.1, 0.5)], nth=4, dur_each=1.8)
+    await r.move(W * 0.34, H * 0.30, 1.0)
+    await r.move(W * 0.34, H * 0.44, 1.8)
+    await r.move(W * 0.62, H * 0.30, 1.8)
+    await r.move(W * 0.84, H * 0.44, 1.8)
     await r.until(s.end + 0.4, "cea.0", r)
     s1 = r.say("cea", idx=1)
     seg = lambda name: pg.locator('label').filter(has_text=re.compile(re.escape(name)))
@@ -610,8 +619,8 @@ async def cea(r: Recorder, pg, version):
     await r.click(seg("7. Base case"), dur=1.2)
     await r.idle()
     await r.scroll(dy=180, dur=1.6)
-    await r.sweep(pg.locator('[data-testid="stMetric"]'), [(0.1, 0.5)], nth=3, dur_each=1.4)
-    await r.sweep(pg.locator('[data-testid="stMetric"]'), [(0.1, 0.5)], nth=5, dur_each=1.8)
+    await r.sweep(pg.locator('[data-testid="stMetric"]'), [(0.1, 0.5)], nth=0, dur_each=1.4)
+    await r.sweep(pg.locator('[data-testid="stMetric"]'), [(0.1, 0.5)], nth=2, dur_each=1.8)
     await r.until(s2.starts[0] + 9.5)
     await r.click(seg("9. Probabilistic analysis"), dur=1.4)
     await r.idle()
