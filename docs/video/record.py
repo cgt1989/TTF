@@ -279,6 +279,16 @@ class Recorder:
 rec = Recorder()
 
 
+def MAIN_IMG(pg):
+    """Figures of the analysis area (the sidebar logo is also an image)."""
+    return pg.locator('[data-testid="stMain"] [data-testid="stImage"] img')
+
+
+def MAIN_SEL(pg):
+    """Select boxes of the analysis area, excluding the floating language selector."""
+    return pg.locator('[data-testid="stMain"] [data-testid="stSelectbox"]').filter(has_not_text="English")
+
+
 async def main():
     async with async_playwright() as p:
         browser = await p.chromium.launch(executable_path=CHROME, args=["--no-sandbox", "--hide-scrollbars"])
@@ -365,7 +375,9 @@ async def title(r: Recorder, pg, version):
 async def welcome(r: Recorder, pg, version):
     await pg.goto(BASE)
     await pg.wait_for_selector("text=Welcome to TTF", timeout=90000)
+    await pg.wait_for_selector("text=Eligible population", timeout=90000)
     await r.idle()
+    await asyncio.sleep(0.6)
     await r.move(W * 0.55, H * 0.45, 0.01)
     s = r.say("welcome", delay=0.6)
     dlg = pg.locator('[role="dialog"]')
@@ -394,10 +406,10 @@ async def data(r: Recorder, pg, version):
     await r.click(r.button(r"Load simulated demonstration data"), dur=1.4)
     await r.idle()
     metrics = pg.locator('[data-testid="stMetric"]')
-    await r.sweep(metrics, [(0.1, 0.5)], nth=0, dur_each=0.9)
+    await r.sweep(metrics, [(0.72, 0.35)], nth=0, dur_each=0.9)
     await r.until(s.starts[1] - 3.0, "data.0", r)
-    await r.sweep(metrics, [(0.1, 0.5)], nth=1, dur_each=1.0)
-    await r.sweep(metrics, [(0.1, 0.5)], nth=2, dur_each=1.0)
+    await r.sweep(metrics, [(0.72, 0.35)], nth=1, dur_each=1.0)
+    await r.sweep(metrics, [(0.72, 0.35)], nth=2, dur_each=1.0)
     await r.until(s.starts[1] + 5.5)
     sha = pg.get_by_text(re.compile("SHA-256"))
     await r.point(sha, 0.4, 0.5, dur=1.0)
@@ -413,7 +425,7 @@ async def population(r: Recorder, pg, version):
     grid = pg.locator('[data-testid="stDataEditor"], [data-testid="stDataFrame"]').first
     await r.sweep(grid, [(0.10, 0.18), (0.33, 0.35), (0.40, 0.52), (0.55, 0.69), (0.60, 0.69)], dur_each=1.5)
     await r.until(s.starts[1] - 0.2, "population.0", r)
-    img = pg.locator('[data-testid="stImage"] img').first
+    img = MAIN_IMG(pg).first
     b = await img.bounding_box()
     if b and b["y"] + b["height"] > H - 10:
         await r.scroll(dy=b["y"] + b["height"] - H + 80, dur=1.4)
@@ -428,7 +440,7 @@ async def population(r: Recorder, pg, version):
 async def timezero(r: Recorder, pg, version):
     await r.goto_step("3. Time zero")
     s = r.say("timezero")
-    sel = pg.locator('[data-testid="stSelectbox"]')
+    sel = MAIN_SEL(pg)
     await r.sweep(sel, [(0.5, 0.6)], nth=0, dur_each=1.0)
     await r.sweep(sel, [(0.5, 0.6)], nth=1, dur_each=1.4)
     await r.sweep(sel, [(0.5, 0.6)], nth=2, dur_each=1.4)
@@ -439,22 +451,22 @@ async def treatment(r: Recorder, pg, version):
     await r.goto_step("4. Treatment")
     s = r.say("treatment")
     m = pg.locator('[data-testid="stMetric"]')
-    await r.sweep(m, [(0.1, 0.5)], nth=0, dur_each=1.0)
-    await r.sweep(m, [(0.1, 0.5)], nth=1, dur_each=1.0)
-    await r.sweep(m, [(0.1, 0.5)], nth=2, dur_each=1.0)
+    await r.sweep(m, [(0.72, 0.35)], nth=0, dur_each=1.0)
+    await r.sweep(m, [(0.72, 0.35)], nth=1, dur_each=1.0)
+    await r.sweep(m, [(0.72, 0.35)], nth=2, dur_each=1.0)
     await r.until(s.end + 0.5, "treatment", r)
 
 
 async def outcome(r: Recorder, pg, version):
     await r.goto_step("5. Outcome")
     s = r.say("outcome")
-    sel = pg.locator('[data-testid="stSelectbox"]')
+    sel = MAIN_SEL(pg)
     await r.sweep(sel, [(0.5, 0.6)], nth=0, dur_each=1.0)
     await r.sweep(sel, [(0.5, 0.6)], nth=4, dur_each=1.4)
     await r.scroll(dy=420, dur=2.0)
     m = pg.locator('[data-testid="stMetric"]')
-    await r.sweep(m, [(0.1, 0.5)], nth=0, dur_each=1.2)
-    await r.sweep(m, [(0.1, 0.5)], nth=3, dur_each=1.2)
+    await r.sweep(m, [(0.72, 0.35)], nth=0, dur_each=1.2)
+    await r.sweep(m, [(0.72, 0.35)], nth=3, dur_each=1.2)
     await r.until(s.end + 0.5, "outcome", r)
 
 
@@ -471,7 +483,7 @@ async def covariates(r: Recorder, pg, version):
     if gb:
         await r.sweep(grid, [(0.62, 0.12), (0.62, 0.45), (0.62, 0.78)], dur_each=1.6)
     await r.until(s.starts[2] - 0.4, "covariates.1", r)
-    img = pg.locator('[data-testid="stImage"] img').first
+    img = MAIN_IMG(pg).first
     ib = await img.bounding_box()
     await r.scroll(dy=ib["y"] - 80 if ib else 520, dur=2.4)
     ib = await img.bounding_box()
@@ -485,13 +497,13 @@ async def ps(r: Recorder, pg, version):
     await r.goto_step("7. Propensity score")
     s = r.say("ps")
     m = pg.locator('[data-testid="stMetric"]')
-    await r.sweep(m, [(0.1, 0.5)], nth=0, dur_each=1.0)
+    await r.sweep(m, [(0.72, 0.35)], nth=0, dur_each=1.0)
     grid = pg.locator('[data-testid="stDataFrame"]').first
     await r.scroll(dy=300, dur=2.0)
     await r.sweep(grid, [(0.15, 0.15), (0.55, 0.45), (0.8, 0.8)], dur_each=1.8)
     await r.until(s.starts[1] - 0.3, "ps.0", r)
     await r.scroll(dy=900, dur=3.0)
-    img = pg.locator('[data-testid="stImage"] img').last
+    img = MAIN_IMG(pg).last
     await r.sweep(img, [(0.2, 0.5), (0.5, 0.5), (0.8, 0.5)], dur_each=2.2)
     await r.until(s.end + 0.6, "ps.1", r)
 
@@ -499,7 +511,7 @@ async def ps(r: Recorder, pg, version):
 async def weighting(r: Recorder, pg, version):
     await r.goto_step("8. Weighting")
     s = r.say("weighting")
-    sel = pg.locator('[data-testid="stSelectbox"]')
+    sel = MAIN_SEL(pg)
     await r.sweep(sel, [(0.4, 0.6)], nth=0, dur_each=1.0)
     await r.sweep(sel, [(0.4, 0.6)], nth=1, dur_each=1.6)
     await r.until(s.starts[1] + 0.5, "weighting.0", r)
@@ -508,11 +520,11 @@ async def weighting(r: Recorder, pg, version):
     await r.idle()
     await asyncio.sleep(0.8)
     code = pg.locator('[data-testid="stCode"]').first
-    await r.sweep(code, [(0.3, 0.2), (0.5, 0.6), (0.4, 0.9)], dur_each=1.5)
+    await r.sweep(code, [(0.3, 0.25), (0.45, 0.65)], dur_each=1.3)
     py = pg.locator('label').filter(has_text="Python")
-    await r.click(py, fx=0.2, dur=1.0)
+    await r.click(py, fx=0.2, dur=0.9)
     await r.idle()
-    await r.sweep(code, [(0.3, 0.3), (0.55, 0.7)], dur_each=1.6)
+    await r.sweep(code, [(0.3, 0.3), (0.55, 0.7)], dur_each=1.2)
     await r.until(s.starts[2] - 2.6, "weighting.1", r)
     await r.click(tog, fx=0.15, dur=1.2)
     await r.idle()
@@ -529,7 +541,7 @@ async def diagnostics(r: Recorder, pg, version):
     await r.goto_step("9. Diagnostics")
     s = r.say("diagnostics")
     m = pg.locator('[data-testid="stMetric"]')
-    await r.sweep(m, [(0.1, 0.5)], nth=1, dur_each=1.0)
+    await r.sweep(m, [(0.72, 0.35)], nth=1, dur_each=1.0)
     grid = pg.locator('[data-testid="stDataFrame"]').first
     await r.sweep(grid, [(0.3, 0.2), (0.5, 0.4), (0.72, 0.58), (0.72, 0.62)], dur_each=1.5)
     await r.until(s.starts[1] - 0.4, "diagnostics.0", r)
@@ -537,7 +549,7 @@ async def diagnostics(r: Recorder, pg, version):
     await r.move(W * 0.62, H * 0.5, 1.0)
     await r.until(s.starts[2] - 0.5, "diagnostics.1", r)
     await r.scroll(dy=330, dur=2.2)
-    img = pg.locator('[data-testid="stImage"] img').first
+    img = MAIN_IMG(pg).first
     await r.sweep(img, [(0.35, 0.2), (0.35, 0.6), (0.7, 0.3), (0.8, 0.5)], dur_each=1.8)
     await r.until(s.end + 0.6, "diagnostics.2", r)
 
@@ -547,16 +559,16 @@ async def survival(r: Recorder, pg, version):
     s = r.say("survival")
     m = pg.locator('[data-testid="stMetric"]')
     await r.scroll(dy=240, dur=1.4)
-    await r.sweep(m, [(0.1, 0.5)], nth=0, dur_each=1.0)
-    await r.sweep(m, [(0.1, 0.5)], nth=1, dur_each=3.5)
-    await r.sweep(m, [(0.1, 0.5)], nth=2, dur_each=3.5)
+    await r.sweep(m, [(0.72, 0.35)], nth=0, dur_each=1.0)
+    await r.sweep(m, [(0.72, 0.35)], nth=1, dur_each=3.5)
+    await r.sweep(m, [(0.72, 0.35)], nth=2, dur_each=3.5)
     await r.until(s.starts[1] - 0.3, "survival.0", r)
     await r.scroll(dy=260, dur=2.0)
-    img = pg.locator('[data-testid="stImage"] img').first
+    img = MAIN_IMG(pg).first
     await r.sweep(img, [(0.3, 0.3), (0.35, 0.65), (0.75, 0.3), (0.8, 0.65)], dur_each=1.2)
     await r.until(s.starts[2] - 0.3, "survival.1", r)
     await r.scroll(dy=900, dur=2.8)
-    img2 = pg.locator('[data-testid="stImage"] img').nth(2)
+    img2 = MAIN_IMG(pg).nth(2)
     await r.sweep(img2, [(0.3, 0.4), (0.6, 0.6), (0.8, 0.5)], dur_each=2.4)
     await r.until(s.starts[3] - 0.2, "survival.2", r)
     await r.until(s.end + 0.6, "survival.3", r)
@@ -585,24 +597,23 @@ async def multiverse(r: Recorder, pg, version):
     await r.idle()
     for lab in ["Weighting methods", "Weight truncation"]:
         box = pg.locator('[data-testid="stMultiSelect"]').filter(has_text=lab)
-        await r.click(box, fx=0.45, dur=1.0)
-        await asyncio.sleep(0.5)
+        await r.click(box, fx=0.45, dur=0.8)
+        await asyncio.sleep(0.35)
         opt = pg.locator('[role="option"]').first
-        await r.click(opt, dur=0.7)
-        await asyncio.sleep(0.4)
+        await r.click(opt, dur=0.6)
+        await asyncio.sleep(0.3)
         await pg.keyboard.press("Escape")
         await r.idle()
-    await r.until(s.end - 4.0)
-    await r.click(r.button(r"Run multiverse"), dur=1.0)
+    await r.click(r.button(r"Run multiverse"), dur=0.9)
     await r.idle()
     await r.until(s.end + 0.3, "multiverse.0", r)
     s2 = r.say("multiverse", idx=1)
     await r.scroll(dy=380, dur=2.2)
     m = pg.locator('[data-testid="stMetric"]')
-    await r.sweep(m, [(0.1, 0.5)], nth=1, dur_each=1.0)
-    await r.sweep(m, [(0.1, 0.5)], nth=2, dur_each=1.4)
+    await r.sweep(m, [(0.72, 0.35)], nth=1, dur_each=1.0)
+    await r.sweep(m, [(0.72, 0.35)], nth=2, dur_each=1.4)
     await r.scroll(dy=330, dur=2.4)
-    img = pg.locator('[data-testid="stImage"] img').first
+    img = MAIN_IMG(pg).first
     await r.sweep(img, [(0.2, 0.3), (0.5, 0.35), (0.8, 0.3), (0.5, 0.7)], dur_each=2.4)
     await r.until(s2.end + 0.6, "multiverse.1", r)
 
@@ -633,8 +644,8 @@ async def cea(r: Recorder, pg, version):
     await r.click(seg("7. Base case"), dur=1.2)
     await r.idle()
     await r.scroll(dy=180, dur=1.6)
-    await r.sweep(pg.locator('[data-testid="stMetric"]'), [(0.1, 0.5)], nth=0, dur_each=1.4)
-    await r.sweep(pg.locator('[data-testid="stMetric"]'), [(0.1, 0.5)], nth=2, dur_each=1.8)
+    await r.sweep(pg.locator('[data-testid="stMetric"]'), [(0.72, 0.35)], nth=0, dur_each=1.4)
+    await r.sweep(pg.locator('[data-testid="stMetric"]'), [(0.72, 0.35)], nth=2, dur_each=1.8)
     await r.until(s2.starts[0] + 9.5)
     await r.click(seg("9. Probabilistic analysis"), dur=1.4)
     await r.idle()
@@ -656,6 +667,8 @@ async def report(r: Recorder, pg, version):
     await r.type_text(REPORT_TITLE, delay=34)
     await pg.keyboard.press("Tab")
     await r.idle()
+    await r.scroll(to=0, dur=0.4)
+    await r.move(W * 0.62, H * 0.52, 0.8)
     await r.until(s.end + 0.2, "report.0", r)
     s1 = r.say("report", idx=1, delay=1.6)      # speech starts as the analysis runs
     await r.click(r.button(r"Run final analysis"), dur=1.3)
