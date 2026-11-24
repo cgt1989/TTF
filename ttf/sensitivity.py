@@ -7,20 +7,20 @@ the table reports every estimate side by side.
 
 from __future__ import annotations
 
-from typing import Callable, Optional
+from collections.abc import Callable
 
 import numpy as np
 import pandas as pd
 
 from ttf.audit import INFORMATION, WARNING, Issue
-from ttf.i18n import tr
 from ttf.config import METHOD_ESTIMAND, Criterion, SensitivitySpec, StudyConfig
+from ttf.i18n import tr
 
 WEIGHTING_LABELS = {"iptw": "IPTW", "stabilized_iptw": "Stabilized IPTW", "overlap": "Overlap weighting",
                     "att": "ATT weighting", "matching": "PS matching", "none": "Unadjusted"}
 
 
-def expand(spec: SensitivitySpec, config: StudyConfig, center_levels: Optional[list] = None) -> list[tuple[SensitivitySpec, StudyConfig]]:
+def expand(spec: SensitivitySpec, config: StudyConfig, center_levels: list | None = None) -> list[tuple[SensitivitySpec, StudyConfig]]:
     """Return one or more (spec, modified config) pairs for a sensitivity specification."""
     p = spec.params or {}
     out: list[tuple[SensitivitySpec, StudyConfig]] = []
@@ -130,7 +130,7 @@ def _row(spec: SensitivitySpec, cfg: StudyConfig, core) -> dict:
         row["method"] += ", Cox stratified by center"
     adj = core.adjustment
     data = adj.data if adj is not None else core.cohort.data
-    row["N"] = int(len(data))
+    row["N"] = len(data)
     if "ttf_event" in data:
         row["events"] = int(data["ttf_event"].sum())
     if core.blocked:
@@ -161,7 +161,7 @@ def _row(spec: SensitivitySpec, cfg: StudyConfig, core) -> dict:
 
 
 def run_sensitivity_analyses(df: pd.DataFrame, config: StudyConfig, primary_core,
-                             progress: Optional[Callable[[float], None]] = None) -> tuple[pd.DataFrame, list[Issue]]:
+                             progress: Callable[[float], None] | None = None) -> tuple[pd.DataFrame, list[Issue]]:
     from ttf.pipeline import run_core
 
     issues: list[Issue] = []

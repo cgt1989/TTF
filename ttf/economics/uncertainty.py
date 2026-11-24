@@ -19,7 +19,6 @@ from __future__ import annotations
 
 import dataclasses
 from dataclasses import dataclass, field
-from typing import Optional
 
 import numpy as np
 import pandas as pd
@@ -35,7 +34,7 @@ Z95 = 1.959963984540054
 # ---------------------------------------------------------------------------
 
 
-def draw_parameter(value: float, se: Optional[float], dist: str, n: int, rng: np.random.Generator) -> np.ndarray:
+def draw_parameter(value: float, se: float | None, dist: str, n: int, rng: np.random.Generator) -> np.ndarray:
     """Draws of an economic parameter with mean ``value`` and standard error ``se``."""
     if value is None or not se or se <= 0 or dist == "fixed":
         return np.full(n, float(value if value is not None else np.nan))
@@ -74,7 +73,7 @@ def parametric_draws(inp: AN.CEAInputs, base: AN.BaseCase, n: int, rng: np.rando
 
 
 def simulate(inp: AN.CEAInputs, base: AN.BaseCase, n: int, seed: int, sampling: bool = True, parameters: bool = True,
-             wtp: Optional[list] = None) -> pd.DataFrame:
+             wtp: list | None = None) -> pd.DataFrame:
     """Probabilistic draws of costs and effects of both strategies."""
     rng = np.random.default_rng(seed)
     eco = inp.eco
@@ -206,7 +205,7 @@ def _merge(a: AN.Overrides, b: AN.Overrides) -> AN.Overrides:
     return out
 
 
-def default_range(inp: AN.CEAInputs, base: AN.BaseCase, sp: SensitivityParameter, samp: Optional[SamplingSummary]) -> tuple:
+def default_range(inp: AN.CEAInputs, base: AN.BaseCase, sp: SensitivityParameter, samp: SamplingSummary | None) -> tuple:
     """Low and high values; the 95% CI of the effect of each strategy when not given."""
     if sp.low is not None and sp.high is not None:
         return sp.low, sp.high
@@ -221,7 +220,7 @@ def default_range(inp: AN.CEAInputs, base: AN.BaseCase, sp: SensitivityParameter
     return sp.low, sp.high
 
 
-def one_way(inp: AN.CEAInputs, base: AN.BaseCase, samp: Optional[SamplingSummary] = None, lang: str = "en") -> pd.DataFrame:
+def one_way(inp: AN.CEAInputs, base: AN.BaseCase, samp: SamplingSummary | None = None, lang: str = "en") -> pd.DataFrame:
     s = inp.eco.analysis_settings
     lam = s.wtp_thresholds[0] if s.wtp_thresholds else None
     rows = []
@@ -247,7 +246,7 @@ def one_way(inp: AN.CEAInputs, base: AN.BaseCase, samp: Optional[SamplingSummary
     return df
 
 
-def two_way(inp: AN.CEAInputs, base: AN.BaseCase, samp: Optional[SamplingSummary] = None, lang: str = "en") -> Optional[dict]:
+def two_way(inp: AN.CEAInputs, base: AN.BaseCase, samp: SamplingSummary | None = None, lang: str = "en") -> dict | None:
     sens = inp.eco.sensitivity
     if len(sens.two_way) != 2:
         return None
@@ -301,11 +300,11 @@ def scenarios(inp: AN.CEAInputs, lang: str = "en") -> pd.DataFrame:
 class CEAResult:
     inputs: AN.CEAInputs
     base: AN.BaseCase
-    sampling: Optional[SamplingSummary] = None
+    sampling: SamplingSummary | None = None
     one_way: pd.DataFrame = field(default_factory=pd.DataFrame)
-    two_way: Optional[dict] = None
-    psa: Optional[pd.DataFrame] = None
-    ceac: Optional[pd.DataFrame] = None
+    two_way: dict | None = None
+    psa: pd.DataFrame | None = None
+    ceac: pd.DataFrame | None = None
     scenarios: pd.DataFrame = field(default_factory=pd.DataFrame)
     fits: dict = field(default_factory=dict)
     lang: str = "en"
@@ -341,7 +340,7 @@ class CEAResult:
         return dataclasses.asdict(self.inputs.eco.sensitivity)
 
     @property
-    def simulation_results(self) -> Optional[pd.DataFrame]:
+    def simulation_results(self) -> pd.DataFrame | None:
         return self.psa
 
     @property
@@ -361,7 +360,7 @@ class CEAResult:
                 "psa_summary": None if self.psa is None else self.psa.describe().to_dict()}
 
 
-def run_cea(core, config, linked: Optional[pd.DataFrame] = None, lang: str = "en", progress=None) -> CEAResult:
+def run_cea(core, config, linked: pd.DataFrame | None = None, lang: str = "en", progress=None) -> CEAResult:
     """Base case, sampling uncertainty, deterministic, probabilistic and scenario analyses."""
     step = (lambda name, f: progress(name, f)) if progress else (lambda name, f: None)
     inp = AN.build_inputs(core, config, linked)

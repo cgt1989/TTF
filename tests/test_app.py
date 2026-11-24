@@ -5,7 +5,7 @@ import os
 import pytest
 
 pytest.importorskip("streamlit")
-from streamlit.testing.v1 import AppTest  # noqa: E402
+from streamlit.testing.v1 import AppTest
 
 APP = os.path.join(os.path.dirname(__file__), "..", "app", "streamlit_app.py")
 STEPS = ["guide", "data", "population", "time_zero", "treatment", "outcome", "covariates", "propensity_score", "weighting",

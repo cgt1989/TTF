@@ -13,7 +13,13 @@ from ttf.economics import analysis as AN
 from ttf.economics import effectiveness as EF
 from ttf.economics import extrapolation as X
 from ttf.economics import uncertainty as UN
-from ttf.economics.config import CostItem, CostParameter, CurrencyConversion, InflationAdjustment, SURVIVAL_MODELS
+from ttf.economics.config import (
+    SURVIVAL_MODELS,
+    CostItem,
+    CostParameter,
+    CurrencyConversion,
+    InflationAdjustment,
+)
 from ttf.pipeline import run_core
 
 

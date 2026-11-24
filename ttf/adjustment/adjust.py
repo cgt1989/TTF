@@ -4,22 +4,33 @@ from __future__ import annotations
 
 import copy
 from dataclasses import dataclass, field
-from typing import Optional
 
 import numpy as np
 import pandas as pd
 
-from ttf.adjustment.matching import MatchResult, match_on_ps
 from ttf.adjustment.balance import balance_summary, balance_table
+from ttf.adjustment.matching import MatchResult, match_on_ps
 from ttf.adjustment.positivity import positivity_diagnostics, ps_summary
-from ttf.adjustment.propensity import CovariateCoding, DesignMatrix, PSModel, build_design, fit_logistic_ps
-from ttf.adjustment.weighting import (compute_weights, ps_trim_bounds, ps_trim_mask, truncate_weights,
-                                      weight_summary, TruncationResult)
+from ttf.adjustment.propensity import (
+    CovariateCoding,
+    DesignMatrix,
+    PSModel,
+    build_design,
+    fit_logistic_ps,
+)
+from ttf.adjustment.weighting import (
+    TruncationResult,
+    compute_weights,
+    ps_trim_bounds,
+    ps_trim_mask,
+    truncate_weights,
+    weight_summary,
+)
 from ttf.audit import CRITICAL, INFORMATION, WARNING, Issue, ProcessingLog
-from ttf.i18n import tr
 from ttf.config import METHOD_ESTIMAND, StudyConfig
 from ttf.design.cohort import TREAT
 from ttf.design.population import FlowStep
+from ttf.i18n import tr
 
 PS = "ttf_ps"
 W_RAW = "ttf_weight_untruncated"
@@ -30,20 +41,20 @@ MATCH_SET = "ttf_match_set"
 @dataclass
 class AdjustmentResult:
     data: pd.DataFrame
-    ps_model: Optional[PSModel]
-    truncation: Optional[TruncationResult]
+    ps_model: PSModel | None
+    truncation: TruncationResult | None
     weights_summary: pd.DataFrame
     ps_summary: pd.DataFrame
     balance: pd.DataFrame
     balance_summary: dict
     positivity: dict
     method: str
-    estimand: Optional[str]
+    estimand: str | None
     flow: list[FlowStep] = field(default_factory=list)
     issues: list[Issue] = field(default_factory=list)
     log: ProcessingLog = field(default_factory=ProcessingLog)
     n_before_complete_case: int = 0
-    matching: Optional[MatchResult] = None
+    matching: MatchResult | None = None
 
     @property
     def weights(self) -> np.ndarray:
@@ -69,7 +80,7 @@ def check_estimand(config: StudyConfig) -> list[Issue]:
     return []
 
 
-def adjust(cohort_df: pd.DataFrame, config: StudyConfig, codings: Optional[list[CovariateCoding]] = None,
+def adjust(cohort_df: pd.DataFrame, config: StudyConfig, codings: list[CovariateCoding] | None = None,
            compute_diagnostics: bool = True) -> AdjustmentResult:
     th = config.thresholds
     wcfg = config.weighting

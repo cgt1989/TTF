@@ -14,17 +14,16 @@ and several comparisons are made.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Optional
 
 import numpy as np
 import pandas as pd
 from scipy import stats
 
+from ttf.adjustment.adjust import W
 from ttf.audit import INFORMATION, WARNING, Issue
-from ttf.i18n import tr
 from ttf.config import StudyConfig
 from ttf.design.cohort import CENTER, EVENT, TIME, TREAT
-from ttf.adjustment.adjust import W
+from ttf.i18n import tr
 from ttf.outcome.cox import fit_cox
 from ttf.outcome.survival import KMResult, NelsonAalenResult, kaplan_meier, nelson_aalen
 
@@ -38,19 +37,19 @@ def _labels(config: StudyConfig) -> tuple[str, str]:
 class CenterCurves:
     centers: list[str]
     km: dict[str, dict[str, KMResult]]
-    km_weighted: Optional[dict[str, dict[str, KMResult]]]
+    km_weighted: dict[str, dict[str, KMResult]] | None
     na: dict[str, dict[str, NelsonAalenResult]]
-    na_weighted: Optional[dict[str, dict[str, NelsonAalenResult]]]
+    na_weighted: dict[str, dict[str, NelsonAalenResult]] | None
     counts: pd.DataFrame
 
 
-def center_curves(df: pd.DataFrame, config: StudyConfig) -> Optional[CenterCurves]:
+def center_curves(df: pd.DataFrame, config: StudyConfig) -> CenterCurves | None:
     if CENTER not in df or TIME not in df:
         return None
     return group_curves(df, config, df[CENTER].astype(str))
 
 
-def group_curves(df: pd.DataFrame, config: StudyConfig, groups: pd.Series, order: Optional[list] = None) -> Optional[CenterCurves]:
+def group_curves(df: pd.DataFrame, config: StudyConfig, groups: pd.Series, order: list | None = None) -> CenterCurves | None:
     """Kaplan-Meier and Nelson-Aalen curves by strategy within each level of ``groups`` (centers or subgroups).
 
     Weighted curves use the weights of the primary analysis and only participants with positive weight.
@@ -68,7 +67,7 @@ def group_curves(df: pd.DataFrame, config: StudyConfig, groups: pd.Series, order
         km[c], kmw[c], na[c], naw[c] = {}, {}, {}, {}
         for arm, v in ((lt, 1.0), (lc, 0.0)):
             s = g[g[TREAT] == v]
-            rows.append({"center": c, "strategy": arm, "n": int(len(s)), "events": int(s[EVENT].sum()) if len(s) else 0})
+            rows.append({"center": c, "strategy": arm, "n": len(s), "events": int(s[EVENT].sum()) if len(s) else 0})
             if len(s) == 0:
                 continue
             t, e = s[TIME].to_numpy(float), s[EVENT].to_numpy(float)
@@ -83,7 +82,7 @@ def group_curves(df: pd.DataFrame, config: StudyConfig, groups: pd.Series, order
     return CenterCurves(levels, km, kmw if weighted else None, na, naw if weighted else None, pd.DataFrame(rows))
 
 
-def subgroup_labels(s: pd.Series, cutpoints: Optional[list] = None, n_groups: int = 3) -> tuple[pd.Series, list[str]]:
+def subgroup_labels(s: pd.Series, cutpoints: list | None = None, n_groups: int = 3) -> tuple[pd.Series, list[str]]:
     """Group labels of a variable: its categories, or intervals for numeric variables with many values.
 
     Numeric variables with more than 6 distinct values are cut at ``cutpoints`` (left-closed intervals) or, if none
@@ -110,8 +109,8 @@ def subgroup_labels(s: pd.Series, cutpoints: Optional[list] = None, n_groups: in
     return lab, sorted(lab.dropna().unique().tolist())
 
 
-def subgroup_curves(df: pd.DataFrame, config: StudyConfig, variable: str, cutpoints: Optional[list] = None,
-                    n_groups: int = 3) -> Optional[CenterCurves]:
+def subgroup_curves(df: pd.DataFrame, config: StudyConfig, variable: str, cutpoints: list | None = None,
+                    n_groups: int = 3) -> CenterCurves | None:
     if variable not in df:
         return None
     labels, order = subgroup_labels(df[variable], cutpoints, n_groups)
@@ -121,8 +120,8 @@ def subgroup_curves(df: pd.DataFrame, config: StudyConfig, variable: str, cutpoi
 @dataclass
 class CenterEffects:
     table: pd.DataFrame
-    stratified: Optional[dict]
-    pooled_fixed: Optional[dict]
+    stratified: dict | None
+    pooled_fixed: dict | None
     heterogeneity: dict
     interaction: dict
     weighted: bool
@@ -144,7 +143,7 @@ def _hr_dict(coef: float, se: float, z: float) -> dict:
             "log_hr": float(coef), "se": float(se), "p_value": float(2 * stats.norm.sf(abs(coef / se))) if se > 0 else np.nan}
 
 
-def center_effects(df: pd.DataFrame, config: StudyConfig) -> Optional[CenterEffects]:
+def center_effects(df: pd.DataFrame, config: StudyConfig) -> CenterEffects | None:
     if CENTER not in df or TIME not in df:
         return None
     sc = config.survival
@@ -159,7 +158,7 @@ def center_effects(df: pd.DataFrame, config: StudyConfig) -> Optional[CenterEffe
         e = g[EVENT].to_numpy(float)
         n1, n0 = int((a == 1).sum()), int((a == 0).sum())
         e1, e0 = int(e[a == 1].sum()), int(e[a == 0].sum())
-        row = {"center": c, "n": int(len(g)), "n_treated": n1, "n_comparator": n0, "events_treated": e1,
+        row = {"center": c, "n": len(g), "n_treated": n1, "n_comparator": n0, "events_treated": e1,
                "events_comparator": e0, "HR": np.nan, "lower": np.nan, "upper": np.nan, "log_hr": np.nan, "se": np.nan,
                "p_value": np.nan, "estimable": False, "note": ""}
         if n1 == 0 or n0 == 0:
@@ -180,7 +179,7 @@ def center_effects(df: pd.DataFrame, config: StudyConfig) -> Optional[CenterEffe
     tab = pd.DataFrame(rows)
     est = tab[tab["estimable"]]
     # Cochran's Q and I^2 across center-specific log hazard ratios
-    het = {"Q": np.nan, "df": 0, "p_value": np.nan, "I2": np.nan, "k": int(len(est))}
+    het = {"Q": np.nan, "df": 0, "p_value": np.nan, "I2": np.nan, "k": len(est)}
     pooled = None
     if len(est) >= 2:
         wts = 1 / est["se"].to_numpy() ** 2
@@ -189,7 +188,7 @@ def center_effects(df: pd.DataFrame, config: StudyConfig) -> Optional[CenterEffe
         q = float(np.sum(wts * (b - bbar) ** 2))
         dfq = len(est) - 1
         het = {"Q": q, "df": dfq, "p_value": float(stats.chi2.sf(q, dfq)), "I2": float(max(0.0, (q - dfq) / q) * 100) if q > 0 else 0.0,
-               "k": int(len(est))}
+               "k": len(est)}
         pooled = _hr_dict(bbar, float(np.sqrt(1 / np.sum(wts))), z)
     # Global Cox stratified by center and treatment x center interaction (centers with estimable HR)
     strat = None

@@ -27,7 +27,7 @@ LANGUAGES = {"r": "R", "stata": "Stata", "python": "Python"}
 
 def sections(script: str, marker: str) -> dict[int, str]:
     """Split a script at its numbered section markers ("# ---- 4." in R, "* ---- 4." in Stata)."""
-    pat = re.compile(r"^" + re.escape(marker) + r" ---- (\d+)\.", re.M)
+    pat = re.compile(r"^" + re.escape(marker) + r" ---- (\d+)\.", re.MULTILINE)
     out: dict[int, str] = {}
     hits = list(pat.finditer(script))
     out[0] = script[: hits[0].start()] if hits else script

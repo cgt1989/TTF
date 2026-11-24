@@ -26,7 +26,7 @@ import datetime as _dt
 import json
 import typing
 from dataclasses import dataclass, field
-from typing import Any, Optional
+from typing import Any
 
 from ttf.economics.config import EconomicsConfig
 from ttf.version import __version__
@@ -107,8 +107,8 @@ class DataSourceConfig:
     sha256: str = ""
     n_rows: int = 0
     n_columns: int = 0
-    sheet: Optional[str] = None
-    id_variable: Optional[str] = None
+    sheet: str | None = None
+    id_variable: str | None = None
     #: Manual corrections of the automatically inferred variable types.
     variable_types: dict[str, str] = field(default_factory=dict)
     #: Date format detected (or declared) for each date variable (strftime syntax).
@@ -137,7 +137,7 @@ class PopulationConfig:
 @dataclass
 class TimeZeroConfig:
     definition: str = "treatment_start"
-    date_variable: Optional[str] = None
+    date_variable: str | None = None
     description: str = ""
     #: Whether the same time zero definition applies to every treatment strategy.
     common_to_all_strategies: bool = True
@@ -145,13 +145,13 @@ class TimeZeroConfig:
 
 @dataclass
 class TreatmentConfig:
-    variable: Optional[str] = None
+    variable: str | None = None
     treated_level: Any = None
     comparator_level: Any = None
     treated_label: str = ""
     comparator_label: str = ""
     #: Optional date of treatment initiation, used to detect immortal time.
-    start_date_variable: Optional[str] = None
+    start_date_variable: str | None = None
     grace_period_days: float = 0.0
     description: str = ""
     comparator_description: str = ""
@@ -164,14 +164,14 @@ class OutcomeConfig:
     description: str = ""
     input_mode: str = "dates"
     # --- dates mode -------------------------------------------------------
-    event_date_variable: Optional[str] = None
-    event_indicator_variable: Optional[str] = None
+    event_date_variable: str | None = None
+    event_indicator_variable: str | None = None
     event_indicator_value: Any = 1
     # --- precomputed mode -------------------------------------------------
-    time_variable: Optional[str] = None
+    time_variable: str | None = None
     time_variable_unit: str = "months"
     # --- binary / continuous outcomes ------------------------------------
-    variable: Optional[str] = None
+    variable: str | None = None
     binary_event_value: Any = 1
     # --- common ------------------------------------------------------------
     time_unit: str = "months"
@@ -187,18 +187,18 @@ class CensoringRule:
 
 @dataclass
 class CensoringConfig:
-    last_followup_variable: Optional[str] = None
-    loss_to_followup_variable: Optional[str] = None
-    administrative_end_date: Optional[str] = None
+    last_followup_variable: str | None = None
+    loss_to_followup_variable: str | None = None
+    administrative_end_date: str | None = None
     other_rules: list[CensoringRule] = field(default_factory=list)
 
 
 @dataclass
 class HorizonConfig:
     #: Maximum follow-up (in ``outcome.time_unit``); administrative censoring is applied beyond it.
-    max_followup: Optional[float] = None
+    max_followup: float | None = None
     rmst_tau: list[float] = field(default_factory=list)
-    primary_tau: Optional[float] = None
+    primary_tau: float | None = None
     #: Time points for survival probabilities and number-at-risk tables.
     time_points: list[float] = field(default_factory=list)
 
@@ -211,7 +211,7 @@ class CovariateSpec:
     reference_level: Any = None
     #: For ordinal covariates: 'categorical' (indicator coding) or 'linear' (numeric score).
     ordinal_coding: str = "categorical"
-    measurement_date_variable: Optional[str] = None
+    measurement_date_variable: str | None = None
     description: str = ""
     rationale: str = ""
 
@@ -240,7 +240,7 @@ class CovariateConfig:
     def names(self) -> list[str]:
         return [c.name for c in self.covariates]
 
-    def get(self, name: str) -> Optional[CovariateSpec]:
+    def get(self, name: str) -> CovariateSpec | None:
         for c in self.covariates:
             if c.name == name:
                 return c
@@ -259,16 +259,16 @@ class WeightingConfig:
     method: str = "stabilized_iptw"
     estimand: str = "ATE"
     truncation: str = "none"
-    truncation_lower: Optional[float] = None
-    truncation_upper: Optional[float] = None
+    truncation_lower: float | None = None
+    truncation_upper: float | None = None
     ps_trimming: str = "none"
-    ps_trim_lower: Optional[float] = None
-    ps_trim_upper: Optional[float] = None
+    ps_trim_lower: float | None = None
+    ps_trim_upper: float | None = None
     #: Propensity score matching (method = "matching"): comparators per treated participant, caliper in
     #: pooled standard deviations of the logit(PS) (None = no caliper), matching with replacement and
     #: order in which treated participants are matched ("largest" PS first, "smallest" first or "data" order).
     matching_ratio: int = 1
-    matching_caliper: Optional[float] = 0.2
+    matching_caliper: float | None = 0.2
     matching_replacement: bool = False
     matching_order: str = "largest"
 
@@ -287,14 +287,14 @@ class SurvivalConfig:
     cluster_by_center: bool = False
     #: Kaplan-Meier curves by subgroup (descriptive): variable and, for numeric variables, cut points
     #: (empty = quantile groups, see ``km_subgroup_groups``).
-    km_subgroup_variable: Optional[str] = None
+    km_subgroup_variable: str | None = None
     km_subgroup_cutpoints: list[float] = field(default_factory=list)
     km_subgroup_groups: int = 3
 
 
 @dataclass
 class CenterConfig:
-    variable: Optional[str] = None
+    variable: str | None = None
     min_participants: int = 20
     min_events: int = 5
 
@@ -395,17 +395,17 @@ class StudyConfig:
         return json.dumps(self.to_dict(), indent=indent, ensure_ascii=False)
 
     @classmethod
-    def from_dict(cls, d: dict) -> "StudyConfig":
+    def from_dict(cls, d: dict) -> StudyConfig:
         return _from_dict(cls, d or {})
 
     @classmethod
-    def from_json(cls, s: str) -> "StudyConfig":
+    def from_json(cls, s: str) -> StudyConfig:
         return cls.from_dict(json.loads(s))
 
-    def copy(self) -> "StudyConfig":
+    def copy(self) -> StudyConfig:
         return copy.deepcopy(self)
 
-    def stamp(self) -> "StudyConfig":
+    def stamp(self) -> StudyConfig:
         """Record the creation time and software version."""
         self.created_at = _dt.datetime.now().isoformat(timespec="seconds")
         self.app_version = __version__
@@ -453,12 +453,12 @@ def _coerce(tp: Any, value: Any) -> Any:
         return _coerce(non_none[0], value) if non_none else value
     if dataclasses.is_dataclass(tp) and isinstance(value, dict):
         return _from_dict(tp, value)
-    if origin in (list, typing.List) and args:
+    if origin in (list, list) and args:
         return [_coerce(args[0], v) for v in value]
-    if origin in (dict, typing.Dict):
+    if origin in (dict, dict):
         return dict(value)
     return value
 
 
-def estimand_for_method(method: str) -> Optional[str]:
+def estimand_for_method(method: str) -> str | None:
     return METHOD_ESTIMAND.get(method)

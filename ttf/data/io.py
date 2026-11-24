@@ -5,7 +5,7 @@ from __future__ import annotations
 import hashlib
 import io
 import os
-from typing import BinaryIO, Optional, Union
+from typing import BinaryIO
 
 import pandas as pd
 
@@ -17,8 +17,8 @@ def file_sha256(content: bytes) -> str:
     return hashlib.sha256(content).hexdigest()
 
 
-def load_data(source: Union[str, os.PathLike, bytes, BinaryIO], filename: Optional[str] = None,
-              sheet: Optional[str] = None, **read_kwargs) -> tuple[pd.DataFrame, dict]:
+def load_data(source: str | os.PathLike | bytes | BinaryIO, filename: str | None = None,
+              sheet: str | None = None, **read_kwargs) -> tuple[pd.DataFrame, dict]:
     """Load a CSV or XLSX file.
 
     Returns the data frame and a metadata dictionary (file name, SHA-256 hash,

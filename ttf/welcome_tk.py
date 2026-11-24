@@ -8,8 +8,8 @@ from __future__ import annotations
 
 import os
 
-from ttf import welcome as W
 from ttf import settings
+from ttf import welcome as W
 
 
 def _font_family(root) -> str:

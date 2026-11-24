@@ -8,20 +8,25 @@ decisions are taken here.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Optional
 
 import numpy as np
 import pandas as pd
 
+from ttf.adjustment.adjust import MATCH_SET, W
 from ttf.audit import CRITICAL, INFORMATION, WARNING, Issue
-from ttf.i18n import tr
 from ttf.config import StudyConfig
 from ttf.design.cohort import CENTER, EVENT, TIME, TREAT, Y
-from ttf.adjustment.adjust import MATCH_SET, W
+from ttf.i18n import tr
 from ttf.outcome.cox import CoxResult, fit_cox
 from ttf.outcome.effects import binary_effect, continuous_effect
 from ttf.outcome.ph import PHTest, ph_test
-from ttf.outcome.survival import KMResult, RMSTDifference, kaplan_meier, reverse_km_median_followup, rmst_difference
+from ttf.outcome.survival import (
+    KMResult,
+    RMSTDifference,
+    kaplan_meier,
+    reverse_km_median_followup,
+    rmst_difference,
+)
 
 _UNIT_ES = {"days": "días", "weeks": "semanas", "months": "meses", "years": "años"}
 
@@ -29,10 +34,10 @@ _UNIT_ES = {"days": "días", "weeks": "semanas", "months": "meses", "years": "a�
 @dataclass
 class SurvivalAnalysis:
     km: dict[str, KMResult]
-    km_weighted: Optional[dict[str, KMResult]]
-    cox: Optional[CoxResult]
-    cox_unweighted: Optional[CoxResult]
-    ph: Optional[PHTest]
+    km_weighted: dict[str, KMResult] | None
+    cox: CoxResult | None
+    cox_unweighted: CoxResult | None
+    ph: PHTest | None
     rmst: list[RMSTDifference]
     rmst_unweighted: list[RMSTDifference]
     survival_at: pd.DataFrame
@@ -41,10 +46,10 @@ class SurvivalAnalysis:
     weighted: bool
     issues: list[Issue] = field(default_factory=list)
 
-    def hr(self) -> Optional[dict]:
+    def hr(self) -> dict | None:
         return self.cox.hr("treatment") if self.cox is not None else None
 
-    def primary_rmst(self, tau: Optional[float] = None) -> Optional[RMSTDifference]:
+    def primary_rmst(self, tau: float | None = None) -> RMSTDifference | None:
         if not self.rmst:
             return None
         if tau is None:

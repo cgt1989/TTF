@@ -10,14 +10,13 @@ from __future__ import annotations
 
 import base64
 import io
-from typing import Optional
 
 import matplotlib
 
 matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
-import numpy as np  # noqa: E402
-import pandas as pd  # noqa: E402
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
 
 SURFACE = "#ffffff"
 INK = "#0b0b0b"
@@ -158,7 +157,7 @@ def flow_diagram(flow: list, n_initial: int, n_treated: int, n_comparator: int, 
 # ---------------------------------------------------------------------------
 
 
-def ps_distribution(ps: np.ndarray, a: np.ndarray, labels: tuple[str, str], w: Optional[np.ndarray] = None, lang: str = "en",
+def ps_distribution(ps: np.ndarray, a: np.ndarray, labels: tuple[str, str], w: np.ndarray | None = None, lang: str = "en",
                     matched: bool = False):
     tx = _tx(lang)
     ps, a = np.asarray(ps), np.asarray(a)
@@ -234,8 +233,8 @@ def love_plot(balance: pd.DataFrame, threshold: float = 0.10, lang: str = "en", 
 # ---------------------------------------------------------------------------
 
 
-def km_plot(curves: dict, time_unit: str, title: Optional[str] = None, risk_table: Optional[pd.DataFrame] = None,
-            time_points: Optional[list[float]] = None, x_max: Optional[float] = None, show_ci: bool = True,
+def km_plot(curves: dict, time_unit: str, title: str | None = None, risk_table: pd.DataFrame | None = None,
+            time_points: list[float] | None = None, x_max: float | None = None, show_ci: bool = True,
             weighted: bool = False, lang: str = "en", matched: bool = False):
     tx = _tx(lang)
     unit = tx["units"].get(time_unit, time_unit)
@@ -281,7 +280,7 @@ def km_plot(curves: dict, time_unit: str, title: Optional[str] = None, risk_tabl
     return fig
 
 
-def schoenfeld_plot(ph, beta: Optional[float] = None, term: str = "treatment", lang: str = "en"):
+def schoenfeld_plot(ph, beta: float | None = None, term: str = "treatment", lang: str = "en"):
     from statsmodels.nonparametric.smoothers_lowess import lowess
 
     tx = _tx(lang)
@@ -319,8 +318,8 @@ def loglog_plot(curves: dict, time_unit: str, lang: str = "en"):
 
 
 def forest_plot(table: pd.DataFrame, estimate: str = "HR", lower: str = "HR_lower", upper: str = "HR_upper",
-                label: str = "analysis", log: bool = True, null: float = 1.0, lang: str = "en", title: Optional[str] = None,
-                xlabel: Optional[str] = None):
+                label: str = "analysis", log: bool = True, null: float = 1.0, lang: str = "en", title: str | None = None,
+                xlabel: str | None = None):
     tx = _tx(lang)
     t = table.dropna(subset=[estimate]).iloc[::-1]
     n = len(t)
@@ -368,7 +367,7 @@ _CTX = {
 
 
 def center_curves_plot(curves, kind: str = "km", weighted: bool = False, time_unit: str = "months", lang: str = "en",
-                       x_max: Optional[float] = None, title: Optional[str] = None):
+                       x_max: float | None = None, title: str | None = None):
     tx = _CTX.get(lang, _CTX["en"])
     units = _tx(lang)["units"]
     data = (curves.km_weighted if weighted else curves.km) if kind == "km" else (curves.na_weighted if weighted else curves.na)
@@ -589,7 +588,7 @@ def dag_plot(treatment: str, outcome: str, adjust: list, excluded: list, lang: s
     relationships estimated from the data.
     """
     tx = _DAG.get(lang, _DAG["en"])
-    short = lambda s, n=18: (str(s) if len(str(s)) <= n else str(s)[: n - 1] + "…")  # noqa: E731
+    short = lambda s, n=18: (str(s) if len(str(s)) <= n else str(s)[: n - 1] + "…")
     groups = {"Z": [], "M": [], "C": [], "P": [], "other": []}
     for name, reason in excluded:
         key = {"instrument": "Z", "mediator": "M", "collider": "C", "post_treatment": "P"}.get(reason, "other")
@@ -703,7 +702,7 @@ _OVL = {"en": {"title": "Propensity score overlap", "u": "Unadjusted sample", "a
                "m": "Muestra emparejada", "d": "Densidad", "x": "Propensity score"}}
 
 
-def _wkde(x: np.ndarray, w: Optional[np.ndarray], grid: np.ndarray) -> np.ndarray:
+def _wkde(x: np.ndarray, w: np.ndarray | None, grid: np.ndarray) -> np.ndarray:
     from scipy.stats import gaussian_kde
 
     keep = np.ones_like(x, bool) if w is None else (w > 0)
@@ -714,7 +713,7 @@ def _wkde(x: np.ndarray, w: Optional[np.ndarray], grid: np.ndarray) -> np.ndarra
     return kde(grid)
 
 
-def ps_overlap(ps: np.ndarray, a: np.ndarray, labels: tuple[str, str], w: Optional[np.ndarray] = None, lang: str = "en",
+def ps_overlap(ps: np.ndarray, a: np.ndarray, labels: tuple[str, str], w: np.ndarray | None = None, lang: str = "en",
                matched: bool = False):
     """Kernel densities of the propensity score by strategy, before and (if weights are given) after adjustment."""
     tx = _OVL.get(lang, _OVL["en"])
@@ -753,7 +752,7 @@ def to_bytes(fig, fmt: str = "png", dpi: int = 300) -> bytes:
 
 
 def subgroup_km_plot(curves, variable: str, weighted: bool = False, time_unit: str = "months", lang: str = "en",
-                     x_max: Optional[float] = None):
+                     x_max: float | None = None):
     """Kaplan-Meier curves by strategy within each subgroup of ``variable`` (descriptive)."""
     tx = _CTX.get(lang, _CTX["en"])
     return center_curves_plot(curves, "km", weighted, time_unit, lang, x_max, title=tx["km_by"].format(v=variable))

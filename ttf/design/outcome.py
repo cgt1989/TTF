@@ -9,16 +9,15 @@ follow-up, or the end of the time horizon.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Optional
 
 import numpy as np
 import pandas as pd
 
 from ttf.audit import CRITICAL, INFORMATION, WARNING, Issue, ProcessingLog
-from ttf.i18n import tr
 from ttf.config import DAYS_PER_UNIT, StudyConfig
 from ttf.data.profiling import coerce_binary, parse_dates
 from ttf.design.treatment import _match
+from ttf.i18n import tr
 
 _UNIT_ES = {"days": "días", "weeks": "semanas", "months": "meses", "years": "años"}
 EVENT = "event"
@@ -33,11 +32,11 @@ REASON_CENSORED = "censored"
 class OutcomeData:
     """Derived outcome columns (aligned with the input index)."""
 
-    time: Optional[pd.Series] = None
-    event: Optional[pd.Series] = None
-    reason: Optional[pd.Series] = None
-    y: Optional[pd.Series] = None
-    time_before_horizon: Optional[pd.Series] = None
+    time: pd.Series | None = None
+    event: pd.Series | None = None
+    reason: pd.Series | None = None
+    y: pd.Series | None = None
+    time_before_horizon: pd.Series | None = None
     invalid: pd.Series = None  # rows whose outcome cannot be computed
     negative: pd.Series = None
     issues: list[Issue] = field(default_factory=list)
@@ -58,7 +57,7 @@ def _event_indicator(df: pd.DataFrame, var: str, value) -> pd.Series:
     return m
 
 
-def build_outcome(df: pd.DataFrame, config: StudyConfig, t0: Optional[pd.Series]) -> OutcomeData:
+def build_outcome(df: pd.DataFrame, config: StudyConfig, t0: pd.Series | None) -> OutcomeData:
     o = config.outcome
     idx = df.index
     out = OutcomeData(invalid=pd.Series(False, index=idx), negative=pd.Series(False, index=idx))
@@ -79,7 +78,7 @@ def build_outcome(df: pd.DataFrame, config: StudyConfig, t0: Optional[pd.Series]
 # ---------------------------------------------------------------------------
 
 
-def _dates_tte(df: pd.DataFrame, config: StudyConfig, t0: Optional[pd.Series], out: OutcomeData) -> None:
+def _dates_tte(df: pd.DataFrame, config: StudyConfig, t0: pd.Series | None, out: OutcomeData) -> None:
     o, c = config.outcome, config.censoring
     fmts = config.data.date_formats
     idx = df.index
@@ -141,10 +140,9 @@ def _dates_tte(df: pd.DataFrame, config: StudyConfig, t0: Optional[pd.Series], o
 
     if trunc:
         tframe = pd.DataFrame(trunc)
-        c_trunc, c_trunc_reason = _earliest(tframe)
+        c_trunc, _ = _earliest(tframe)
     else:
         c_trunc = pd.Series(pd.NaT, index=idx, dtype="datetime64[ns]")
-        c_trunc_reason = pd.Series(None, index=idx, dtype=object)
 
     event_observed = has_event & event_date.notna() & (c_trunc.isna() | (event_date <= c_trunc))
     event_after_censor = has_event & event_date.notna() & c_trunc.notna() & (event_date > c_trunc)

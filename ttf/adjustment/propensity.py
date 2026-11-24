@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import warnings
 from dataclasses import dataclass, field
-from typing import Any, Optional
+from typing import Any
 
 import numpy as np
 import pandas as pd
@@ -47,9 +47,9 @@ class CovariateCoding:
     name: str
     type: str
     levels: list[str] = field(default_factory=list)       # all observed levels (strings)
-    reference: Optional[str] = None
+    reference: str | None = None
     columns: list[str] = field(default_factory=list)      # design matrix column names
-    column_levels: list[Optional[str]] = field(default_factory=list)
+    column_levels: list[str | None] = field(default_factory=list)
     linear: bool = False
     missing_level_added: bool = False
 
@@ -72,7 +72,7 @@ def _numeric(s: pd.Series) -> pd.Series:
 
 
 def build_design(df: pd.DataFrame, covariates: list[CovariateSpec], missing_strategy: str = "complete_case",
-                 codings: Optional[list[CovariateCoding]] = None) -> DesignMatrix:
+                 codings: list[CovariateCoding] | None = None) -> DesignMatrix:
     """Build the covariate design matrix.
 
     When ``codings`` is given (for example in a bootstrap replicate) the same
@@ -229,7 +229,7 @@ def fit_logistic_ps(a: pd.Series, design: DesignMatrix, conf_level: float = 0.95
     ps = pd.Series(np.asarray(res.fittedvalues), index=a.index, name="ttf_ps")
     formula = "logit P(A=1) = " + " + ".join(["b0"] + [f"b*{c}" for c in Xc.columns[1:]])
     return PSModel(
-        method="logistic", table=table, ps=ps, codings=design.codings, n=int(len(y)), n_treated=int(y.sum()),
+        method="logistic", table=table, ps=ps, codings=design.codings, n=len(y), n_treated=int(y.sum()),
         n_parameters=int(Xc.shape[1]), converged=converged, aic=float(res.aic), c_statistic=c_statistic(y, ps.to_numpy()),
         warnings=sorted(set(warn), key=warn.index), dropped_columns=dropped, formula=formula,
     )

@@ -19,7 +19,6 @@ Parameterisations (log T = mu + sigma W for the accelerated failure time familie
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Optional
 
 import numpy as np
 from scipy import optimize, special, stats
@@ -222,7 +221,7 @@ class FitTable:
         return pd.DataFrame(rows)
 
 
-def best_by(fits: dict, criterion: str = "aic") -> Optional[str]:
+def best_by(fits: dict, criterion: str = "aic") -> str | None:
     """Model with the lowest criterion; shown for information only, never applied automatically."""
     if not fits:
         return None

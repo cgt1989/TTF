@@ -11,7 +11,6 @@ import base64
 import dataclasses
 import html
 import json
-from typing import Optional
 
 import numpy as np
 import pandas as pd
@@ -21,10 +20,19 @@ from ttf.economics import analysis as AN
 from ttf.economics import figures as EFG
 from ttf.economics.config import PERSPECTIVE_CATEGORIES
 from ttf.economics.extrapolation import MODEL_LABELS
-from ttf.economics.labels import CATEGORY, DISTRIBUTION, DOMINANCE, HORIZON, MEASURE, MODE, PERSPECTIVE, effect_unit, lab
+from ttf.economics.labels import (
+    CATEGORY,
+    DISTRIBUTION,
+    DOMINANCE,
+    HORIZON,
+    MEASURE,
+    MODE,
+    PERSPECTIVE,
+    effect_unit,
+    lab,
+)
 from ttf.reporting.references import Citer
 from ttf.version import VERSION_LABEL
-
 
 UNIT_NAMES = {"en": {"days": "days", "weeks": "weeks", "months": "months", "years": "years"},
               "es": {"days": "días", "weeks": "semanas", "months": "meses", "years": "años"}}
@@ -627,7 +635,7 @@ def specification(res) -> dict:
             "survival_model": res.base.model, "random_seed": cfg.economics.sensitivity.psa_seed}
 
 
-def build_cea_report(res, lang: str = "es", figures: Optional[dict] = None) -> str:
+def build_cea_report(res, lang: str = "es", figures: dict | None = None) -> str:
     from jinja2 import Environment
     from markupsafe import Markup
 
