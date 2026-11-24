@@ -247,7 +247,7 @@ packaging/           lanzador de escritorio y especificación de PyInstaller (TT
 
 ## Autores
 
-Carlos González-Torres, Eva Madrid y Jean-Gabriel Minonzio (Universidad de Valparaíso).
+Carlos González-Torres, Eva Madrid, Jean-Gabriel Minonzio y Leonel Muñoz (Universidad de Valparaíso).
 
 Comentarios y sugerencias: carlos.gonzalezt@postgrado.uv.cl
 

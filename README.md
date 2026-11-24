@@ -247,7 +247,7 @@ packaging/           desktop launcher and PyInstaller specification (TTF.exe)
 
 ## Authors
 
-Carlos González-Torres, Eva Madrid and Jean-Gabriel Minonzio (Universidad de Valparaíso).
+Carlos González-Torres, Eva Madrid, Jean-Gabriel Minonzio and Leonel Muñoz (Universidad de Valparaíso).
 
 Comments and suggestions: carlos.gonzalezt@postgrado.uv.cl
 
