@@ -5,10 +5,10 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from ttf.audit import CRITICAL, INFORMATION, WARNING, Issue
-from ttf.i18n import tr
 from ttf.adjustment.weighting import effective_sample_size
+from ttf.audit import CRITICAL, INFORMATION, WARNING, Issue
 from ttf.config import ValidationThresholds
+from ttf.i18n import tr
 
 
 def ps_summary(ps: np.ndarray, a: np.ndarray) -> pd.DataFrame:

@@ -9,15 +9,14 @@ sandwich variance ignores (Austin, Stat Med 2016).
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Optional
 
 import numpy as np
 import pandas as pd
 
-from ttf.config import StudyConfig
-from ttf.design.cohort import EVENT, TIME, TREAT, Y, CENTER
 from ttf.adjustment.adjust import W, adjust
 from ttf.adjustment.propensity import CovariateCoding
+from ttf.config import StudyConfig
+from ttf.design.cohort import CENTER, EVENT, TIME, TREAT, Y
 from ttf.outcome.cox import fit_cox
 from ttf.outcome.effects import binary_effect, continuous_effect
 from ttf.outcome.survival import rmst_difference
@@ -32,7 +31,7 @@ class BootstrapResult:
     summary: pd.DataFrame
     failures: list[str] = field(default_factory=list)
 
-    def ci(self, name: str) -> Optional[dict]:
+    def ci(self, name: str) -> dict | None:
         row = self.summary[self.summary["statistic"] == name]
         return None if row.empty else row.iloc[0].to_dict()
 
@@ -64,9 +63,9 @@ def _estimates(df: pd.DataFrame, config: StudyConfig, taus: list[float]) -> dict
     return out
 
 
-def bootstrap(cohort_df: pd.DataFrame, config: StudyConfig, codings: Optional[list[CovariateCoding]],
-              taus: list[float], n_boot: Optional[int] = None, seed: Optional[int] = None,
-              conf_level: Optional[float] = None, progress=None) -> BootstrapResult:
+def bootstrap(cohort_df: pd.DataFrame, config: StudyConfig, codings: list[CovariateCoding] | None,
+              taus: list[float], n_boot: int | None = None, seed: int | None = None,
+              conf_level: float | None = None, progress=None) -> BootstrapResult:
     n_boot = n_boot or config.survival.n_bootstrap
     seed = config.survival.bootstrap_seed if seed is None else seed
     conf_level = conf_level or config.survival.confidence_level

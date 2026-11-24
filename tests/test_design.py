@@ -1,10 +1,17 @@
 import numpy as np
 import pandas as pd
-import pytest
 
 from ttf.audit import CRITICAL
-from ttf.config import (CensoringConfig, Criterion, HorizonConfig, OutcomeConfig, PopulationConfig, StudyConfig,
-                        TimeZeroConfig, TreatmentConfig)
+from ttf.config import (
+    CensoringConfig,
+    Criterion,
+    HorizonConfig,
+    OutcomeConfig,
+    PopulationConfig,
+    StudyConfig,
+    TimeZeroConfig,
+    TreatmentConfig,
+)
 from ttf.design.cohort import build_cohort
 from ttf.design.population import apply_population
 

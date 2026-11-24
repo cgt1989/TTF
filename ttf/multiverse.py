@@ -16,8 +16,8 @@ questions and are identified as such.
 from __future__ import annotations
 
 import itertools
+from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Callable, Optional
 
 import numpy as np
 import pandas as pd
@@ -176,7 +176,7 @@ class MultiverseResult:
     influence: pd.DataFrame
     n_total: int
     sampled: bool
-    primary_tau: Optional[float] = None
+    primary_tau: float | None = None
     notes: list[str] = field(default_factory=list)
 
     def to_dict(self) -> dict:
@@ -201,7 +201,7 @@ def _grid(dims: list[Dimension], max_specs: int, seed: int) -> tuple[list[dict],
     return [dict(zip([d.key for d in dims], c)) for c in combos], total, sampled
 
 
-def run_multiverse(df: pd.DataFrame, config: StudyConfig, progress: Optional[Callable[[float], None]] = None) -> MultiverseResult:
+def run_multiverse(df: pd.DataFrame, config: StudyConfig, progress: Callable[[float], None] | None = None) -> MultiverseResult:
     from ttf.pipeline import run_core
 
     dims = dimensions(config)
@@ -219,7 +219,7 @@ def run_multiverse(df: pd.DataFrame, config: StudyConfig, progress: Optional[Cal
         try:
             core = run_core(df, cfg)
             data = core.adjustment.data if core.adjustment is not None else core.cohort.data
-            row["N"] = int(len(data))
+            row["N"] = len(data)
             row["events"] = int(data["ttf_event"].sum()) if "ttf_event" in data else None
             crit = [i.message for i in core.issues if i.severity == "Critical"]
             row["n_warnings"] = sum(1 for i in core.issues if i.severity == "Warning")
@@ -263,7 +263,7 @@ def run_multiverse(df: pd.DataFrame, config: StudyConfig, progress: Optional[Cal
 
 def _summaries(table: pd.DataFrame, dims: list[Dimension]) -> tuple[dict, pd.DataFrame]:
     ok = table[table.get("status", pd.Series(dtype=str)) == "ok"] if "status" in table else table.iloc[0:0]
-    s: dict = {"n_specifications": int(len(table)), "n_estimable": int(len(ok)),
+    s: dict = {"n_specifications": len(table), "n_estimable": len(ok),
                "n_not_estimable": int(len(table) - len(ok))}
     if len(ok):
         hr = ok["HR"].to_numpy()

@@ -16,7 +16,6 @@ infinitesimal jackknife (influence function) treating the weights as fixed:
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Optional
 
 import numpy as np
 import pandas as pd
@@ -42,10 +41,10 @@ class KMResult:
     median_lower: float
     median_upper: float
     # internals for RMST / influence functions
-    _subject_index: Optional[np.ndarray] = None
-    _time_in: Optional[np.ndarray] = None
-    _event_in: Optional[np.ndarray] = None
-    _w_in: Optional[np.ndarray] = None
+    _subject_index: np.ndarray | None = None
+    _time_in: np.ndarray | None = None
+    _event_in: np.ndarray | None = None
+    _w_in: np.ndarray | None = None
 
     @property
     def se(self) -> np.ndarray:
@@ -186,7 +185,7 @@ class RMSTResult:
     upper: float
     conf_level: float
     #: weighted influence contribution of each subject (w_i * IF_i), used for clustered variances
-    influence: Optional[np.ndarray] = field(default=None, repr=False)
+    influence: np.ndarray | None = field(default=None, repr=False)
 
     def to_dict(self) -> dict:
         return {"tau": self.tau, "rmst": self.rmst, "se": self.se, "lower": self.lower, "upper": self.upper}

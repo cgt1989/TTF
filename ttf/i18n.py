@@ -7,7 +7,8 @@ language when the text is displayed (:func:`loc`).
 
 from __future__ import annotations
 
-from typing import Any, Iterable
+from collections.abc import Iterable
+from typing import Any
 
 import pandas as pd
 
@@ -20,7 +21,7 @@ class Text(str):
 
     es: str
 
-    def __new__(cls, en: str, es: str | None = None) -> "Text":
+    def __new__(cls, en: str, es: str | None = None) -> Text:
         obj = super().__new__(cls, en)
         obj.es = en if es is None else str(es)
         return obj

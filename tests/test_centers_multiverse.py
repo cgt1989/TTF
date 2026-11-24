@@ -64,7 +64,12 @@ def test_cluster_option_widens_or_changes_intervals_and_warns(demo):
 
 
 def test_multiverse_grid_and_summary(demo):
-    from ttf.multiverse import apply_choices, dimensions, n_specifications, run_multiverse
+    from ttf.multiverse import (
+        apply_choices,
+        dimensions,
+        n_specifications,
+        run_multiverse,
+    )
 
     df, cfg, _ = demo
     c = cfg.copy()

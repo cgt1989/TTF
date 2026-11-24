@@ -101,7 +101,8 @@ def warm_up() -> None:
     """Load the scientific libraries in the background while the welcome window is open."""
     try:
         import streamlit.web.cli  # noqa: F401
-        import ttf.pipeline  # noqa: F401
+
+        import ttf.pipeline
         import ttf.reporting.report  # noqa: F401
     except Exception:
         pass

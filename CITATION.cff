@@ -20,6 +20,10 @@ authors:
     family-names: Minonzio
     affiliation: Universidad de Valparaíso
     orcid: 'https://orcid.org/0000-0003-1364-0560'
+  - given-names: Leonel
+    family-names: Muñoz
+    affiliation: Universidad de Valparaíso
+    orcid: 'https://orcid.org/0000-0001-5836-7460'
 repository-code: 'https://github.com/cgt1989/TTF'
 # doi: [PENDIENTE] DOI de Zenodo de la version 2.0.0. Va comentado porque
 # CFF exige un DOI valido; un valor que no lo sea rompe el boton

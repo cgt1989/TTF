@@ -15,7 +15,6 @@ therefore changes the target population. Neither is ever applied silently.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Optional
 
 import numpy as np
 import pandas as pd
@@ -47,11 +46,11 @@ def compute_weights(a: np.ndarray, ps: np.ndarray, method: str) -> np.ndarray:
 @dataclass
 class TruncationResult:
     weights: np.ndarray
-    lower_bound: Optional[float]
-    upper_bound: Optional[float]
+    lower_bound: float | None
+    upper_bound: float | None
     n_truncated_lower: int
     n_truncated_upper: int
-    percentiles: Optional[tuple[float, float]]
+    percentiles: tuple[float, float] | None
 
     def to_dict(self) -> dict:
         return {"lower_bound": self.lower_bound, "upper_bound": self.upper_bound,
@@ -59,7 +58,7 @@ class TruncationResult:
                 "percentiles": self.percentiles}
 
 
-def truncation_percentiles(cfg: WeightingConfig) -> Optional[tuple[float, float]]:
+def truncation_percentiles(cfg: WeightingConfig) -> tuple[float, float] | None:
     if cfg.truncation == "custom":
         lo = 0.0 if cfg.truncation_lower is None else float(cfg.truncation_lower)
         hi = 100.0 if cfg.truncation_upper is None else float(cfg.truncation_upper)
@@ -80,7 +79,7 @@ def truncate_weights(w: np.ndarray, cfg: WeightingConfig) -> TruncationResult:
     return TruncationResult(out, float(lo), float(hi), int((w < lo).sum()), int((w > hi).sum()), pct)
 
 
-def ps_trim_bounds(cfg: WeightingConfig) -> Optional[tuple[float, float]]:
+def ps_trim_bounds(cfg: WeightingConfig) -> tuple[float, float] | None:
     if cfg.ps_trimming == "none":
         return None
     if cfg.ps_trimming == "symmetric":

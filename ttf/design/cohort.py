@@ -8,19 +8,18 @@ the processing log and the design-level issues.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Optional
 
 import numpy as np
 import pandas as pd
 
-from ttf.audit import CRITICAL, WARNING, INFORMATION, Issue, ProcessingLog
-from ttf.i18n import tr
+from ttf.audit import CRITICAL, INFORMATION, WARNING, Issue, ProcessingLog
 from ttf.config import StudyConfig
 from ttf.data.profiling import variable_types
 from ttf.design.outcome import build_outcome
 from ttf.design.population import FlowStep, apply_population
 from ttf.design.time_zero import check_time_zero, time_zero_dates
 from ttf.design.treatment import summarize_treatment, treatment_indicator
+from ttf.i18n import tr
 
 ROW_ID = "ttf_row"
 TREAT = "ttf_treat"
@@ -43,7 +42,7 @@ class Cohort:
 
     @property
     def n(self) -> int:
-        return int(len(self.data))
+        return len(self.data)
 
     @property
     def n_treated(self) -> int:
@@ -54,7 +53,7 @@ class Cohort:
         return int((self.data[TREAT] == 0).sum())
 
     @property
-    def n_events(self) -> Optional[int]:
+    def n_events(self) -> int | None:
         return int(self.data[EVENT].sum()) if EVENT in self.data else None
 
 

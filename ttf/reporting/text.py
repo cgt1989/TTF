@@ -7,15 +7,10 @@ never presented as proof of causation.
 
 from __future__ import annotations
 
-from typing import Optional
-
-import numpy as np
-
 from ttf.config import METHOD_ESTIMAND, TRUNCATION_PERCENTILES
 from ttf.design.population import criterion_text
 from ttf.reporting.references import Citer
 from ttf.reporting.tables import fmt, fmt_p
-from ttf.i18n import tr
 
 UNITS = {
     "es": {"days": "días", "weeks": "semanas", "months": "meses", "years": "años"},
@@ -329,7 +324,7 @@ def methods(res, lang: str, cite: Citer) -> list[tuple[str, list[str]]]:
         counts: dict[str, int] = {}
         for e in exc:
             counts[e.reason] = counts.get(e.reason, 0) + 1
-        low = lambda t: t[:1].lower() + t[1:]  # noqa: E731
+        low = lambda t: t[:1].lower() + t[1:]
         why = "; ".join(f"{low(reason_label(k, lang))} (n = {v})" for k, v in counts.items())
         p.append(_t(lang,
                     f"Cada variable disponible en la base de datos se clasificó explícitamente según un diagrama acíclico dirigido (DAG) "

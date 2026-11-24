@@ -9,8 +9,8 @@ import numpy as np
 import pandas as pd
 
 from ttf.audit import CRITICAL, INFORMATION, WARNING, Issue
-from ttf.i18n import tr
 from ttf.config import TreatmentConfig, ValidationThresholds
+from ttf.i18n import tr
 
 
 def _match(series: pd.Series, level: Any) -> pd.Series:

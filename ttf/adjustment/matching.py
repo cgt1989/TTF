@@ -17,7 +17,6 @@ participants remain unmatched it no longer refers to all treated individuals.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Optional
 
 import numpy as np
 
@@ -33,7 +32,7 @@ class MatchResult:
     n_comparator: int
     n_comparator_matched: int
     n_sets_complete: int             # sets with the full number of comparators
-    caliper_width: Optional[float]   # on the logit(PS) scale
+    caliper_width: float | None   # on the logit(PS) scale
     sd_logit: float
     ratio: int
     replace: bool
@@ -62,7 +61,7 @@ def pooled_sd(x: np.ndarray, a: np.ndarray) -> float:
     return float(np.sqrt((v1 + v0) / 2))
 
 
-def match_on_ps(ps: np.ndarray, a: np.ndarray, ratio: int = 1, caliper: Optional[float] = 0.2, replace: bool = False,
+def match_on_ps(ps: np.ndarray, a: np.ndarray, ratio: int = 1, caliper: float | None = 0.2, replace: bool = False,
                 order: str = "largest") -> MatchResult:
     """Greedy nearest-neighbour matching of treated (a = 1) to comparator (a = 0) participants."""
     if ratio < 1:
@@ -102,5 +101,5 @@ def match_on_ps(ps: np.ndarray, a: np.ndarray, ratio: int = 1, caliper: Optional
             available[chosen] = False
             matched_set[controls[chosen]] = i
         n_complete += int(k == ratio)
-    return MatchResult(weights, matched_set, int(len(treated)), int((weights[a == 1] > 0).sum()), int(len(controls)),
+    return MatchResult(weights, matched_set, len(treated), int((weights[a == 1] > 0).sum()), len(controls),
                        int((weights[a == 0] > 0).sum()), n_complete, width, sd, int(ratio), bool(replace), order)

@@ -7,9 +7,9 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from ttf.audit import AnalysisBlockedError, CRITICAL
+from ttf.audit import CRITICAL, AnalysisBlockedError
 from ttf.config import CovariateSpec, StudyConfig
-from ttf.pipeline import run_analysis, run_core, validate
+from ttf.pipeline import run_analysis, validate
 
 EM_DASH = "\u2014"
 
