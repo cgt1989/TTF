@@ -2,13 +2,11 @@
 
 from __future__ import annotations
 
-from typing import Optional
-
 import numpy as np
 import pandas as pd
 
-from ttf.reporting.figures import C_COMP, C_TREAT, GRID, INK, MUTED, plt
 from ttf.economics.labels import QUADRANT, lab
+from ttf.reporting.figures import C_COMP, C_TREAT, GRID, INK, MUTED, plt
 
 INK2 = "#52514e"
 C_OK = "#2a78d6"
@@ -64,8 +62,8 @@ def _num(v: float) -> str:
     return f"{v:.3g}"
 
 
-def ce_plane(d_effect: float, d_cost: float, psa: Optional[pd.DataFrame] = None, cov: Optional[np.ndarray] = None,
-             wtp: Optional[list] = None, currency: str = "", effect_label: str = "", lang: str = "en"):
+def ce_plane(d_effect: float, d_cost: float, psa: pd.DataFrame | None = None, cov: np.ndarray | None = None,
+             wtp: list | None = None, currency: str = "", effect_label: str = "", lang: str = "en"):
     T = _t(lang)
     fig, ax = plt.subplots(figsize=(7.6, 5.6))
     xs = [d_effect] + (list(psa["incremental_effect"]) if psa is not None else [])
@@ -107,7 +105,7 @@ def ce_plane(d_effect: float, d_cost: float, psa: Optional[pd.DataFrame] = None,
     return fig
 
 
-def ceac_plot(ceac: pd.DataFrame, labels: tuple, wtp: Optional[list] = None, currency: str = "", unit_label: str = "", lang: str = "en"):
+def ceac_plot(ceac: pd.DataFrame, labels: tuple, wtp: list | None = None, currency: str = "", unit_label: str = "", lang: str = "en"):
     T = _t(lang)
     fig, ax = plt.subplots(figsize=(7.6, 4.6))
     div, suf = money_scale(ceac["wtp"])
@@ -188,8 +186,8 @@ def two_way_plot(tw: dict, currency: str = "", lang: str = "en"):
     return fig
 
 
-def extrapolation_plot(curves: list, km: list, fits: dict, chosen: Optional[str], horizon: float, followup: list, labels: tuple,
-                       time_unit: str = "months", lang: str = "en", model_labels: Optional[dict] = None):
+def extrapolation_plot(curves: list, km: list, fits: dict, chosen: str | None, horizon: float, followup: list, labels: tuple,
+                       time_unit: str = "months", lang: str = "en", model_labels: dict | None = None):
     """Kaplan-Meier and fitted curves by strategy; the extrapolated period is shaded and labelled."""
     T = _t(lang)
     fig, axes = plt.subplots(1, 2, figsize=(11.0, 4.3), sharey=True)

@@ -18,7 +18,6 @@ another clinical measure). Quality-adjusted outcomes and model-based evaluations
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Optional
 
 #: Evaluation types; only cost-effectiveness analysis is implemented.
 EVALUATION_TYPES = ("cea",)
@@ -82,15 +81,15 @@ PSA_SIZES = (1000, 5000, 10000, 50000)
 class CurrencyConversion:
     """Conversion of amounts in ``currency`` to the analysis currency (analysis units per unit of ``currency``)."""
     currency: str = ""
-    rate: Optional[float] = None
+    rate: float | None = None
     source: str = ""
 
 
 @dataclass
 class InflationAdjustment:
     """Factor that updates amounts of ``price_year`` to the analysis price year (for example, a CPI ratio)."""
-    price_year: Optional[int] = None
-    factor: Optional[float] = None
+    price_year: int | None = None
+    factor: float | None = None
     source: str = ""
 
 
@@ -102,17 +101,17 @@ class AnalysisSettings:
     population_description: str = ""
     perspective: str = "healthcare_system"
     horizon: str = "observed"
-    horizon_custom_years: Optional[float] = None
+    horizon_custom_years: float | None = None
     #: Upper limit of a lifetime horizon (years from time zero); extrapolation is required.
     lifetime_years: float = 30.0
     currency: str = "CLP"
     currency_custom: str = ""
-    price_year: Optional[int] = None
+    price_year: int | None = None
     conversions: list[CurrencyConversion] = field(default_factory=list)
     inflation: list[InflationAdjustment] = field(default_factory=list)
     #: Annual discount rates in percent. ``None`` means "not specified": TTF never assumes a rate.
-    cost_discount_rate: Optional[float] = None
-    effect_discount_rate: Optional[float] = None
+    cost_discount_rate: float | None = None
+    effect_discount_rate: float | None = None
     #: Willingness-to-pay thresholds (currency per unit of effectiveness); none is assumed.
     wtp_thresholds: list[float] = field(default_factory=list)
 
@@ -120,7 +119,7 @@ class AnalysisSettings:
     def currency_code(self) -> str:
         return (self.currency_custom or "custom") if self.currency == "custom" else self.currency
 
-    def horizon_years(self) -> Optional[float]:
+    def horizon_years(self) -> float | None:
         """Horizon in years; ``None`` for the observed follow-up."""
         if self.horizon in HORIZON_YEARS:
             return HORIZON_YEARS[self.horizon]
@@ -139,8 +138,8 @@ class CostDataSource:
     #: Identifier used to link the file to the participants of the emulated trial (defaults to the data set ID).
     linked_id_variable: str = ""
     #: Date of progression (for progression-free survival); the date format is detected from the data.
-    progression_date_variable: Optional[str] = None
-    progression_indicator_variable: Optional[str] = None
+    progression_date_variable: str | None = None
+    progression_indicator_variable: str | None = None
     progression_indicator_value: str = "1"
 
 
@@ -148,24 +147,24 @@ class CostDataSource:
 class CostParameter:
     """A unit cost or other economic parameter, with the information needed to trace and vary it."""
     name: str = ""
-    value: Optional[float] = None
+    value: float | None = None
     unit: str = ""
     kind: str = "cost"
     currency: str = ""
-    price_year: Optional[int] = None
+    price_year: int | None = None
     source: str = ""
     publication: str = ""
     author: str = ""
-    year: Optional[int] = None
+    year: int | None = None
     doi: str = ""
     url: str = ""
     country: str = ""
     notes: str = ""
     #: Uncertainty: standard error for the probabilistic analysis and range for the deterministic analysis.
     distribution: str = ""
-    se: Optional[float] = None
-    low: Optional[float] = None
-    high: Optional[float] = None
+    se: float | None = None
+    low: float | None = None
+    high: float | None = None
     #: Synthetic values are allowed only in the demonstration and are flagged in every output.
     synthetic: bool = False
 
@@ -175,14 +174,14 @@ class CostItem:
     name: str = ""
     category: str = "treatment"
     mode: str = "patient_value"
-    variable: Optional[str] = None
-    parameter: Optional[str] = None
-    quantity_parameter: Optional[str] = None
+    variable: str | None = None
+    parameter: str | None = None
+    quantity_parameter: str | None = None
     arm: str = "both"
     timing: str = "time_zero"
     #: Currency and price year of patient-level values (``patient_value`` items).
     currency: str = ""
-    price_year: Optional[int] = None
+    price_year: int | None = None
     notes: str = ""
 
 
@@ -190,7 +189,7 @@ class CostItem:
 class ExtrapolationConfig:
     enabled: bool = False
     #: Chosen by the user after comparing the fits; never selected automatically.
-    model: Optional[str] = None
+    model: str | None = None
     approach: str = "parametric"
     treated_curve: str = "separate"
 
@@ -199,11 +198,11 @@ class ExtrapolationConfig:
 class EffectivenessConfig:
     measure: str = "life_years"
     #: RMST horizon in the time unit of the emulated trial (``rmst`` measure); defaults to the economic horizon.
-    rmst_tau: Optional[float] = None
-    custom_variable: Optional[str] = None
+    rmst_tau: float | None = None
+    custom_variable: str | None = None
     custom_label: str = ""
     custom_higher_is_better: bool = True
-    count_variable: Optional[str] = None
+    count_variable: str | None = None
     extrapolation: ExtrapolationConfig = field(default_factory=ExtrapolationConfig)
 
 
@@ -214,20 +213,20 @@ class SensitivityParameter:
     target: str = "cost_parameter"
     #: Parameter name (``cost_parameter``) or cost item name (``item_quantity``, as a multiplier).
     reference: str = ""
-    low: Optional[float] = None
-    high: Optional[float] = None
+    low: float | None = None
+    high: float | None = None
 
 
 @dataclass
 class Scenario:
     name: str = ""
     description: str = ""
-    horizon: Optional[str] = None
-    horizon_custom_years: Optional[float] = None
-    extrapolation_model: Optional[str] = None
-    extrapolation_approach: Optional[str] = None
-    cost_discount_rate: Optional[float] = None
-    effect_discount_rate: Optional[float] = None
+    horizon: str | None = None
+    horizon_custom_years: float | None = None
+    extrapolation_model: str | None = None
+    extrapolation_approach: str | None = None
+    cost_discount_rate: float | None = None
+    effect_discount_rate: float | None = None
     #: Multipliers of cost items by name (for example, an alternative treatment duration or cost structure).
     item_multipliers: dict = field(default_factory=dict)
     parameter_values: dict = field(default_factory=dict)
@@ -243,7 +242,7 @@ class SensitivityConfig:
     psa_seed: int = 2026
     #: Sampling uncertainty of the clinical data (costs and effects of the emulated trial) in the PSA.
     psa_sampling: bool = True
-    ceac_max_wtp: Optional[float] = None
+    ceac_max_wtp: float | None = None
     scenarios: list[Scenario] = field(default_factory=list)
 
 
@@ -260,8 +259,8 @@ class EconomicsConfig:
     def enabled(self) -> bool:
         return self.analysis_settings.enabled
 
-    def parameter(self, name: Optional[str]) -> Optional[CostParameter]:
+    def parameter(self, name: str | None) -> CostParameter | None:
         return next((p for p in self.cost_parameters if p.name == name), None) if name else None
 
-    def item(self, name: str) -> Optional[CostItem]:
+    def item(self, name: str) -> CostItem | None:
         return next((i for i in self.cost_items if i.name == name), None)

@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import datetime as _dt
 from dataclasses import asdict, dataclass, field
-from typing import Any, Optional
+from typing import Any
 
 CRITICAL = "Critical"
 WARNING = "Warning"
@@ -40,7 +40,7 @@ class Issue:
     message: str
     detail: str = ""
     recommendation: str = ""
-    n_affected: Optional[int] = None
+    n_affected: int | None = None
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -51,8 +51,8 @@ class LogEntry:
     stage: str
     action: str
     detail: str = ""
-    n_affected: Optional[int] = None
-    new_variable: Optional[str] = None
+    n_affected: int | None = None
+    new_variable: str | None = None
     timestamp: str = field(default_factory=lambda: _dt.datetime.now().isoformat(timespec="seconds"))
 
 
@@ -62,11 +62,11 @@ class ProcessingLog:
     def __init__(self) -> None:
         self.entries: list[LogEntry] = []
 
-    def add(self, stage: str, action: str, detail: str = "", n_affected: Optional[int] = None,
-            new_variable: Optional[str] = None) -> None:
+    def add(self, stage: str, action: str, detail: str = "", n_affected: int | None = None,
+            new_variable: str | None = None) -> None:
         self.entries.append(LogEntry(stage, action, detail, n_affected, new_variable))
 
-    def extend(self, other: "ProcessingLog") -> None:
+    def extend(self, other: ProcessingLog) -> None:
         self.entries.extend(other.entries)
 
     def to_records(self) -> list[dict[str, Any]]:

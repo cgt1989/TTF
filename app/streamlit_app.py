@@ -21,20 +21,49 @@ import streamlit as st
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
-from ttf import VERSION_LABEL, branding, welcome  # noqa: E402
-from ttf import settings as user_settings  # noqa: E402
-from ttf.audit import CRITICAL, INFORMATION, WARNING, issues_frame  # noqa: E402
-from ttf.config import (COVARIATE_TIMING, COVARIATE_TYPES, CRITERION_OPERATORS, DAYS_PER_UNIT, ESTIMANDS,  # noqa: E402
-                        METHOD_ESTIMAND, PH_TRANSFORMS, TIME_UNITS, TIME_ZERO_DEFINITIONS, TRUNCATION_OPTIONS, VARIABLE_TYPES,
-                        CensoringRule, CovariateSpec, Criterion, SensitivitySpec, StudyConfig)
-from ttf.data.io import load_data  # noqa: E402
-from ttf.data.profiling import date_formats, profile_dataframe, profiles_frame, variable_types  # noqa: E402
-from ttf.design.population import flow_frame  # noqa: E402
-from ttf.i18n import HEADERS_ES, LANGUAGES, SEVERITY_ES, UNITS_ES, VALUES_ES, loc, localize_frame, localize_log  # noqa: E402
-from ttf.pipeline import run_analysis, run_core  # noqa: E402
-from ttf.reporting import figures as F  # noqa: E402
-from ttf.reporting import tables as T  # noqa: E402
-from ttf.validation import make_report  # noqa: E402
+from ttf import VERSION_LABEL, branding, welcome
+from ttf import settings as user_settings
+from ttf.audit import CRITICAL, INFORMATION, WARNING, issues_frame
+from ttf.config import (
+    COVARIATE_TIMING,
+    COVARIATE_TYPES,
+    CRITERION_OPERATORS,
+    DAYS_PER_UNIT,
+    ESTIMANDS,
+    METHOD_ESTIMAND,
+    PH_TRANSFORMS,
+    TIME_UNITS,
+    TIME_ZERO_DEFINITIONS,
+    TRUNCATION_OPTIONS,
+    VARIABLE_TYPES,
+    CensoringRule,
+    CovariateSpec,
+    Criterion,
+    SensitivitySpec,
+    StudyConfig,
+)
+from ttf.data.io import load_data
+from ttf.data.profiling import (
+    date_formats,
+    profile_dataframe,
+    profiles_frame,
+    variable_types,
+)
+from ttf.design.population import flow_frame
+from ttf.i18n import (
+    HEADERS_ES,
+    LANGUAGES,
+    SEVERITY_ES,
+    UNITS_ES,
+    VALUES_ES,
+    loc,
+    localize_frame,
+    localize_log,
+)
+from ttf.pipeline import run_analysis, run_core
+from ttf.reporting import figures as F
+from ttf.reporting import tables as T
+from ttf.validation import make_report
 
 st.set_page_config(page_title="Target Trial Facilitator (TTF)", page_icon=branding.asset_path("ttf_favicon.png"), layout="wide")
 
@@ -870,7 +899,11 @@ def page_covariates():
     if need_data():
         return
     from ttf.config import EXCLUSION_REASONS, ExcludedVariable
-    from ttf.design.time_zero import POST_BASELINE_PATTERN, classifiable_variables, reserved_variables
+    from ttf.design.time_zero import (
+        POST_BASELINE_PATTERN,
+        classifiable_variables,
+        reserved_variables,
+    )
     from ttf.i18n import reason_label
     from ttf.reporting.report import dag_names
 
@@ -942,7 +975,7 @@ def page_covariates():
         elif role == "not_used":
             new_exc.append(ExcludedVariable(v, reason, note))
     order = {v: i for i, v in enumerate(available)}
-    keep_order = lambda lst: sorted(lst, key=lambda x: order.get(x.name, -1))  # noqa: E731
+    keep_order = lambda lst: sorted(lst, key=lambda x: order.get(x.name, -1))
     new_cov, new_exc = keep_order(new_cov), keep_order(new_exc)
     if ([(s.name) for s in new_cov], [(e.name, e.reason, e.note) for e in new_exc]) != \
             ([s.name for s in cv.covariates], [(e.name, e.reason, e.note) for e in cv.excluded]):
@@ -1885,9 +1918,25 @@ def _cea_variables() -> list[str]:
 
 def _cea_costs():
     from ttf.economics import analysis as AN
-    from ttf.economics.config import (COST_ARMS, COST_MODES, COST_TIMINGS, DISTRIBUTIONS, PARAMETER_KINDS, PERSPECTIVE_CATEGORIES,
-                                      CostItem, CostParameter)
-    from ttf.economics.labels import ARM, CATEGORY, DISTRIBUTION, KIND, MODE, TIMING, lab
+    from ttf.economics.config import (
+        COST_ARMS,
+        COST_MODES,
+        COST_TIMINGS,
+        DISTRIBUTIONS,
+        PARAMETER_KINDS,
+        PERSPECTIVE_CATEGORIES,
+        CostItem,
+        CostParameter,
+    )
+    from ttf.economics.labels import (
+        ARM,
+        CATEGORY,
+        DISTRIBUTION,
+        KIND,
+        MODE,
+        TIMING,
+        lab,
+    )
 
     e = eco()
     ver = ss.get("cea_ver", 0)
@@ -2051,7 +2100,11 @@ def _cea_measure():
 
 def _cea_estimation():
     from ttf.economics import figures as EFG
-    from ttf.economics.config import EXTRAPOLATION_APPROACHES, PH_MODELS, SURVIVAL_MODELS
+    from ttf.economics.config import (
+        EXTRAPOLATION_APPROACHES,
+        PH_MODELS,
+        SURVIVAL_MODELS,
+    )
     from ttf.economics.effectiveness import km_curve
     from ttf.economics.extrapolation import MODEL_LABELS, best_by
 
@@ -2173,7 +2226,12 @@ def _cea_base():
 
 def _cea_sensitivity():
     from ttf.economics import figures as EFG
-    from ttf.economics.config import HORIZONS, SURVIVAL_MODELS, Scenario, SensitivityParameter
+    from ttf.economics.config import (
+        HORIZONS,
+        SURVIVAL_MODELS,
+        Scenario,
+        SensitivityParameter,
+    )
     from ttf.economics.labels import HORIZON, lab
     from ttf.economics.report import one_way_display, scenario_display
 
@@ -2595,7 +2653,6 @@ GUIDE_TEMPLATE_ROWS = [
 
 
 def page_guide():
-    es = ss.lang == "es"
     header(tx("Step 0 · How to prepare your data", "Paso 0 · Cómo preparar tus datos"),
            tx("Read this before loading your data: a well-prepared file avoids most errors in the following steps.",
               "Lea esto antes de cargar sus datos: un archivo bien preparado evita la mayoría de los errores de los pasos siguientes."))
@@ -2745,7 +2802,8 @@ PAGES = {
 
 def code_panel():
     """Right-hand panel with the code of the current step, regenerated from the configuration on every change."""
-    from ttf.export.live import LANGUAGES as CODE_LANGUAGES, full_script, step_code
+    from ttf.export.live import LANGUAGES as CODE_LANGUAGES
+    from ttf.export.live import full_script, step_code
 
     with st.container(key="code_panel"):
         st.markdown(tx("#### ‹/› Live code", "#### ‹/› Código en vivo"))

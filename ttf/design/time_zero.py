@@ -8,26 +8,25 @@ immortal time and selection bias (Hernán et al., J Clin Epidemiol 2016).
 from __future__ import annotations
 
 import re
-from typing import Optional
 
 import numpy as np
 import pandas as pd
 
 from ttf.audit import CRITICAL, INFORMATION, WARNING, Issue
-from ttf.i18n import tr
-from ttf.config import CovariateConfig, StudyConfig, TimeZeroConfig, TreatmentConfig
+from ttf.config import StudyConfig, TimeZeroConfig, TreatmentConfig
 from ttf.data.profiling import parse_dates
+from ttf.i18n import tr
 
 #: Names suggesting that a variable was measured after time zero or is an outcome.
 POST_BASELINE_PATTERN = re.compile(
     r"(post|after|despu[eé]s|follow|seguim|_fu$|^fu_|response|respuesta|progress|progres|death|muerte|"
     r"fallec|died|dead|outcome|resultado|during|durante|discontinu|suspens|adverse|advers|toxic|"
     r"relapse|recaida|reca[ií]da|recurr|last_|ultimo|[uú]ltim|\d+\s*(m|mo|month|meses|w|wk|week|semanas)$)",
-    re.I,
+    re.IGNORECASE,
 )
 
 
-def time_zero_dates(df: pd.DataFrame, cfg: TimeZeroConfig, date_formats: Optional[dict] = None) -> Optional[pd.Series]:
+def time_zero_dates(df: pd.DataFrame, cfg: TimeZeroConfig, date_formats: dict | None = None) -> pd.Series | None:
     if not cfg.date_variable:
         return None
     return parse_dates(df[cfg.date_variable], (date_formats or {}).get(cfg.date_variable))
@@ -81,8 +80,8 @@ def check_time_zero(df: pd.DataFrame, config: StudyConfig) -> list[Issue]:
     return issues
 
 
-def check_immortal_time(df: pd.DataFrame, trt: TreatmentConfig, t0: Optional[pd.Series],
-                        date_formats: Optional[dict] = None) -> list[Issue]:
+def check_immortal_time(df: pd.DataFrame, trt: TreatmentConfig, t0: pd.Series | None,
+                        date_formats: dict | None = None) -> list[Issue]:
     issues: list[Issue] = []
     if t0 is None or not trt.start_date_variable or trt.start_date_variable not in df.columns:
         return issues
@@ -138,7 +137,7 @@ _ROLE_ES = {"treatment": "el tratamiento", "treatment start date": "la fecha de 
             "identifier": "el identificador"}
 
 
-def classifiable_variables(columns, config: StudyConfig, var_types: Optional[dict] = None) -> list[str]:
+def classifiable_variables(columns, config: StudyConfig, var_types: dict | None = None) -> list[str]:
     """Variables of the data set that must be classified as adjustment covariate or 'not used in the adjustment'.
 
     Variables that define the design (treatment, outcome, dates, identifier, censoring) are excluded, as are
@@ -150,7 +149,7 @@ def classifiable_variables(columns, config: StudyConfig, var_types: Optional[dic
             and var_types.get(c) not in ("identifier", "text")]
 
 
-def unclassified_variables(columns, config: StudyConfig, var_types: Optional[dict] = None) -> list[str]:
+def unclassified_variables(columns, config: StudyConfig, var_types: dict | None = None) -> list[str]:
     done = set(config.covariates.names) | set(config.covariates.excluded_names)
     return [c for c in classifiable_variables(columns, config, var_types) if c not in done]
 
@@ -180,8 +179,8 @@ def reserved_variables(config: StudyConfig) -> dict[str, str]:
     return out
 
 
-def check_covariate_timing(df: pd.DataFrame, config: StudyConfig, t0: Optional[pd.Series] = None,
-                           var_types: Optional[dict] = None) -> list[Issue]:
+def check_covariate_timing(df: pd.DataFrame, config: StudyConfig, t0: pd.Series | None = None,
+                           var_types: dict | None = None) -> list[Issue]:
     """Temporal and conceptual compatibility of the baseline covariates with time zero."""
     issues: list[Issue] = []
     var_types = var_types or {}

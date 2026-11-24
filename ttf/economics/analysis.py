@@ -13,8 +13,8 @@ and probabilistic analyses reuse these components.
 from __future__ import annotations
 
 import dataclasses
+from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Callable, Optional
 
 import numpy as np
 import pandas as pd
@@ -23,7 +23,13 @@ from ttf.audit import CRITICAL, WARNING, Issue
 from ttf.config import DAYS_PER_UNIT, StudyConfig
 from ttf.economics import effectiveness as EF
 from ttf.economics import extrapolation as X
-from ttf.economics.config import (COUNT_MEASURES, PFS_MEASURES, PH_MODELS, PERSPECTIVE_CATEGORIES, EconomicsConfig)
+from ttf.economics.config import (
+    COUNT_MEASURES,
+    PERSPECTIVE_CATEGORIES,
+    PFS_MEASURES,
+    PH_MODELS,
+    EconomicsConfig,
+)
 from ttf.economics.labels import CATEGORY, DOMINANCE, MEASURE, UNITS, effect_unit, lab
 from ttf.i18n import tr
 
@@ -44,8 +50,8 @@ class ArmData:
     w: np.ndarray
     time: np.ndarray
     event: np.ndarray
-    pfs_time: Optional[np.ndarray] = None
-    pfs_event: Optional[np.ndarray] = None
+    pfs_time: np.ndarray | None = None
+    pfs_event: np.ndarray | None = None
     values: dict = field(default_factory=dict)
 
     @property
@@ -60,7 +66,7 @@ class CEAInputs:
     upy: float
     labels: tuple
     arms: dict
-    hr: Optional[dict]
+    hr: dict | None
     clinical_data: pd.DataFrame
     issues: list = field(default_factory=list)
     inherited: dict = field(default_factory=dict)
@@ -78,7 +84,7 @@ class CEAInputs:
         t, _ = self.endpoint_data(endpoint, arm)
         return float(np.max(t)) if t is not None and t.size else 0.0
 
-    def fit(self, endpoint: str, arm: int, model: str) -> Optional[X.ParametricFit]:
+    def fit(self, endpoint: str, arm: int, model: str) -> X.ParametricFit | None:
         key = (endpoint, arm, model)
         if key not in self.fits:
             t, e = self.endpoint_data(endpoint, arm)
@@ -111,7 +117,7 @@ def needs_pfs(eco: EconomicsConfig) -> bool:
         i.mode in ("per_time_progression_free", "per_time_post_progression") for i in eco.cost_items)
 
 
-def build_inputs(core, config: StudyConfig, linked: Optional[pd.DataFrame] = None) -> CEAInputs:
+def build_inputs(core, config: StudyConfig, linked: pd.DataFrame | None = None) -> CEAInputs:
     """Participants, strategies, follow-up, weights and economic variables inherited from the emulated trial."""
     from ttf.data.profiling import parse_dates
 
@@ -204,7 +210,7 @@ def build_inputs(core, config: StudyConfig, linked: Optional[pd.DataFrame] = Non
         clinical["pfs_time"], clinical["pfs_event"] = pfs_t, pfs_e
     inherited = {
         "intervention": lt, "comparator": lc, "outcome": config.outcome.name or config.outcome.event_indicator_variable or "",
-        "time_unit": unit, "n": int(len(data)), "n_treated": int(arms[1].n), "n_comparator": int(arms[0].n),
+        "time_unit": unit, "n": len(data), "n_treated": int(arms[1].n), "n_comparator": int(arms[0].n),
         "events": int(data[EVENT].sum()), "max_followup": float(data[TIME].max()),
         "median_followup": float(np.median(data[TIME])), "weighting": config.weighting.method,
         "estimand": config.weighting.estimand if config.weighting.method != "none" else "",
@@ -225,20 +231,20 @@ class Component:
     arm: int
     key: str
     base: float
-    contrib: Optional[np.ndarray] = None
+    contrib: np.ndarray | None = None
     params: list = field(default_factory=list)
-    draw: Optional[Callable] = None
+    draw: Callable | None = None
     category: str = ""
 
 
 @dataclass
 class Overrides:
-    horizon_years: Optional[float] = None
-    horizon: Optional[str] = None
-    model: Optional[str] = None
-    approach: Optional[str] = None
-    cost_rate: Optional[float] = None
-    effect_rate: Optional[float] = None
+    horizon_years: float | None = None
+    horizon: str | None = None
+    model: str | None = None
+    approach: str | None = None
+    cost_rate: float | None = None
+    effect_rate: float | None = None
     param_values: dict = field(default_factory=dict)
     item_multipliers: dict = field(default_factory=dict)
     effect_values: dict = field(default_factory=dict)
@@ -276,7 +282,7 @@ class BaseCase:
     patient_costs: pd.DataFrame
     cost_rate: float
     effect_rate: float
-    model: Optional[str] = None
+    model: str | None = None
 
     @property
     def blocked(self) -> bool:
@@ -316,7 +322,7 @@ def nmb(effect: float, cost: float, wtp: float) -> float:
 # ---------------------------------------------------------------------------
 
 
-def money_factor(eco: EconomicsConfig, currency: str, price_year: Optional[int], issues: list, what: str) -> float:
+def money_factor(eco: EconomicsConfig, currency: str, price_year: int | None, issues: list, what: str) -> float:
     """Factor that converts an amount in ``currency`` of ``price_year`` to the analysis currency and price year."""
     s = eco.analysis_settings
     f = 1.0
@@ -339,7 +345,7 @@ def money_factor(eco: EconomicsConfig, currency: str, price_year: Optional[int],
     return f
 
 
-def parameter_value(eco: EconomicsConfig, name: Optional[str], ov: Overrides, issues: list, what: str,
+def parameter_value(eco: EconomicsConfig, name: str | None, ov: Overrides, issues: list, what: str,
                     money: bool = True) -> float:
     if not name:
         return 1.0
@@ -365,7 +371,7 @@ def parameter_value(eco: EconomicsConfig, name: Optional[str], ov: Overrides, is
 @dataclass
 class _Spec:
     enabled: bool
-    model: Optional[str]
+    model: str | None
     approach: str
     treated_curve: str
 
@@ -512,7 +518,7 @@ def horizon_units(inp: CEAInputs, ov: Overrides) -> tuple[float, float]:
     return years * inp.upy, years
 
 
-def evaluate(inp: CEAInputs, ov: Optional[Overrides] = None, lang: str = "en") -> BaseCase:
+def evaluate(inp: CEAInputs, ov: Overrides | None = None, lang: str = "en") -> BaseCase:
     ov = ov or Overrides()
     eco = inp.eco
     s = eco.analysis_settings

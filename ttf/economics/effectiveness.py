@@ -12,8 +12,8 @@ covariance, which the probabilistic analysis uses to represent the sampling unce
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Callable, Optional
 
 import numpy as np
 
@@ -24,7 +24,7 @@ def units_per_year(unit: str) -> float:
     return DAYS_PER_UNIT["years"] / DAYS_PER_UNIT[unit]
 
 
-def continuous_rate(annual_rate_pct: Optional[float], unit: str) -> float:
+def continuous_rate(annual_rate_pct: float | None, unit: str) -> float:
     """Continuous discount rate per time unit for an annual rate in percent: (1 + r)^(-t) = exp(-k t)."""
     r = (annual_rate_pct or 0.0) / 100.0
     return np.log1p(r) / units_per_year(unit)
@@ -141,8 +141,8 @@ class SurvivalCurve:
     kind: str                                # "km", "parametric" or "km_then_parametric"
     km_time: np.ndarray
     km_surv: np.ndarray
-    parametric: Optional[Callable] = None     # t -> S(t)
-    cut: Optional[float] = None               # end of the Kaplan-Meier part
+    parametric: Callable | None = None     # t -> S(t)
+    cut: float | None = None               # end of the Kaplan-Meier part
 
     def __call__(self, t) -> np.ndarray:
         t = np.asarray(t, float)

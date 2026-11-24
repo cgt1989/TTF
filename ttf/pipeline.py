@@ -12,8 +12,8 @@ from __future__ import annotations
 
 import datetime as _dt
 import platform
+from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Callable, Optional
 
 import numpy as np
 import pandas as pd
@@ -23,7 +23,12 @@ from ttf.audit import CRITICAL, AnalysisBlockedError, Issue, ProcessingLog
 from ttf.config import StudyConfig
 from ttf.design.cohort import CENTER, EVENT, TIME, TREAT, Cohort, build_cohort
 from ttf.design.population import FlowStep
-from ttf.outcome.analysis import PointOutcomeAnalysis, SurvivalAnalysis, analyze_point_outcome, analyze_survival
+from ttf.outcome.analysis import (
+    PointOutcomeAnalysis,
+    SurvivalAnalysis,
+    analyze_point_outcome,
+    analyze_survival,
+)
 from ttf.outcome.bootstrap import BootstrapResult, bootstrap
 from ttf.validation import ValidationReport, cohort_checks, make_report
 from ttf.version import RELEASE_NAME, VERSION_LABEL, __version__
@@ -32,9 +37,9 @@ from ttf.version import RELEASE_NAME, VERSION_LABEL, __version__
 @dataclass
 class CoreResult:
     cohort: Cohort
-    adjustment: Optional[AdjustmentResult]
-    survival: Optional[SurvivalAnalysis]
-    point: Optional[PointOutcomeAnalysis]
+    adjustment: AdjustmentResult | None
+    survival: SurvivalAnalysis | None
+    point: PointOutcomeAnalysis | None
     issues: list[Issue]
     evaluated: list[str]
 
@@ -82,28 +87,28 @@ class AnalysisResult:
     metadata: dict
     core: CoreResult
     validation: ValidationReport
-    bootstrap: Optional[BootstrapResult] = None
-    sensitivity: Optional[pd.DataFrame] = None
+    bootstrap: BootstrapResult | None = None
+    sensitivity: pd.DataFrame | None = None
     sensitivity_issues: list[Issue] = field(default_factory=list)
-    centers: Optional[pd.DataFrame] = None
-    center_curves: Optional[object] = None
-    center_effects: Optional[object] = None
-    multiverse: Optional[object] = None
+    centers: pd.DataFrame | None = None
+    center_curves: object | None = None
+    center_effects: object | None = None
+    multiverse: object | None = None
 
     @property
     def cohort(self) -> Cohort:
         return self.core.cohort
 
     @property
-    def adjustment(self) -> Optional[AdjustmentResult]:
+    def adjustment(self) -> AdjustmentResult | None:
         return self.core.adjustment
 
     @property
-    def survival(self) -> Optional[SurvivalAnalysis]:
+    def survival(self) -> SurvivalAnalysis | None:
         return self.core.survival
 
     @property
-    def point(self) -> Optional[PointOutcomeAnalysis]:
+    def point(self) -> PointOutcomeAnalysis | None:
         return self.core.point
 
     @property
@@ -129,10 +134,10 @@ def software_versions() -> dict:
             "pandas": pd.__version__, "scipy": scipy.__version__, "statsmodels": statsmodels.__version__}
 
 
-def run_analysis(df: pd.DataFrame, config: StudyConfig, run_bootstrap: Optional[bool] = None,
+def run_analysis(df: pd.DataFrame, config: StudyConfig, run_bootstrap: bool | None = None,
                  run_sensitivity: bool = True, raise_on_critical: bool = True,
-                 progress: Optional[Callable[[str, float], None]] = None,
-                 multiverse_result: Optional[object] = None) -> AnalysisResult:
+                 progress: Callable[[str, float], None] | None = None,
+                 multiverse_result: object | None = None) -> AnalysisResult:
     """Run the complete analysis. ``multiverse_result`` reuses a multiverse already computed with this configuration."""
     started = _dt.datetime.now()
     report, core = validate(df, config)
@@ -146,7 +151,7 @@ def run_analysis(df: pd.DataFrame, config: StudyConfig, run_bootstrap: Optional[
         "analysis_datetime": started.isoformat(timespec="seconds"),
         "data_file": config.data.filename,
         "data_sha256": config.data.sha256,
-        "n_rows_source": int(len(df)),
+        "n_rows_source": len(df),
         "software": software_versions(),
     }
     result = AnalysisResult(config, meta, core, report)
@@ -190,7 +195,7 @@ def center_table(core: CoreResult, config: StudyConfig) -> pd.DataFrame:
     rows = []
     for center, g in df.groupby(CENTER):
         a = g[TREAT]
-        row = {"center": center, "n": int(len(g)), "n_treated": int((a == 1).sum()), "n_comparator": int((a == 0).sum()),
+        row = {"center": center, "n": len(g), "n_treated": int((a == 1).sum()), "n_comparator": int((a == 0).sum()),
                "pct_treated": 100 * float((a == 1).mean())}
         if EVENT in g:
             row.update({"events": int(g[EVENT].sum()), "events_treated": int(g.loc[a == 1, EVENT].sum()),
@@ -220,7 +225,7 @@ def dashboard(res: AnalysisResult) -> dict:
     d: dict = {"cohort": {}, "follow_up": {}, "balance": {}, "survival": {}, "diagnostics": {}}
     data = adj.data if adj is not None else c.data
     a = data[TREAT] if TREAT in data else pd.Series(dtype=float)
-    d["cohort"] = {"n_source": c.n_initial, "n_total": int(len(data)), "n_treated": int((a == 1).sum()),
+    d["cohort"] = {"n_source": c.n_initial, "n_total": len(data), "n_treated": int((a == 1).sum()),
                    "n_comparator": int((a == 0).sum())}
     s = core.survival
     if s is not None:

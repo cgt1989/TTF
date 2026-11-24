@@ -7,17 +7,15 @@ checks of the specification. Critical problems block the final analysis.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Optional
 
-import numpy as np
 import pandas as pd
 
-from ttf.audit import CRITICAL, INFORMATION, SEVERITY_ORDER, WARNING, Issue, sort_issues
-from ttf.i18n import join, loc, localize_frame, tr
 from ttf.adjustment.propensity import level_series
+from ttf.audit import CRITICAL, INFORMATION, SEVERITY_ORDER, WARNING, Issue, sort_issues
 from ttf.config import StudyConfig
-from ttf.design.cohort import CENTER, EVENT, TIME, TREAT, Cohort
+from ttf.design.cohort import CENTER, EVENT, TREAT, Cohort
 from ttf.design.time_zero import check_covariate_timing, unclassified_variables
+from ttf.i18n import join, loc, localize_frame, tr
 
 #: The fifteen checks of the specification and the issue codes that feed each one.
 CHECKS: list[tuple[int, str, tuple[str, ...]]] = [

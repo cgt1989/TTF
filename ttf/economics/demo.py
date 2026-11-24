@@ -9,8 +9,18 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from ttf.economics.config import (AnalysisSettings, CostDataSource, CostItem, CostParameter, EconomicsConfig,
-                                  EffectivenessConfig, ExtrapolationConfig, Scenario, SensitivityConfig, SensitivityParameter)
+from ttf.economics.config import (
+    AnalysisSettings,
+    CostDataSource,
+    CostItem,
+    CostParameter,
+    EconomicsConfig,
+    EffectivenessConfig,
+    ExtrapolationConfig,
+    Scenario,
+    SensitivityConfig,
+    SensitivityParameter,
+)
 
 SYNTHETIC_SOURCE = "Synthetic demonstration value (not a real price)"
 

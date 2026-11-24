@@ -112,9 +112,8 @@ def draw_ico(path: str) -> str:
 
 
 def _font(size: int, bold: bool = False):
-    from PIL import ImageFont
-
     import matplotlib
+    from PIL import ImageFont
 
     name = "DejaVuSans-Bold.ttf" if bold else "DejaVuSans.ttf"
     path = os.path.join(matplotlib.get_data_path(), "fonts", "ttf", name)

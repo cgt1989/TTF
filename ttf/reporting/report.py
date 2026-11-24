@@ -9,24 +9,26 @@ to PDF without external resources.
 
 from __future__ import annotations
 
-import datetime as _dt
-import html
 import json
-from typing import Optional
 
-import numpy as np
 import pandas as pd
 from jinja2 import Environment
 
 from ttf import branding
 from ttf.design.outcome import censoring_table
+from ttf.i18n import (
+    CHECKS_ES,
+    HEADERS_ES,
+    LOG_ACTIONS_ES,
+    STAGES_ES,
+    STATUS_ES,
+    loc,
+)
 from ttf.reporting import figures as F
 from ttf.reporting import tables as T
-from ttf.i18n import CHECKS_ES, HEADERS_ES, LOG_ACTIONS_ES, STAGES_ES, STATUS_ES, loc  # noqa: F401
 from ttf.reporting.references import Citer
 from ttf.reporting.target_checklist import checklist
-from ttf.reporting.text import interpretation, methods, results, results_extra, UNITS
-
+from ttf.reporting.text import UNITS, interpretation, methods, results, results_extra
 
 CSS = """
 :root{--ink:#0b0b0b;--ink2:#52514e;--muted:#8b8a85;--line:#e6e5e1;--soft:#f5f4f1;--accent:#0d366b;--blue:#2a78d6;
@@ -157,7 +159,7 @@ LABELS = {
 }
 
 
-def _table(df: Optional[pd.DataFrame], lang: str, classes: str = "") -> str:
+def _table(df: pd.DataFrame | None, lang: str, classes: str = "") -> str:
     if df is None or len(df) == 0:
         return ""
     d = df.copy()
@@ -248,11 +250,11 @@ def subgroup_result(res):
     return subgroup_curves(adj.data, res.config, sv.km_subgroup_variable, sv.km_subgroup_cutpoints, sv.km_subgroup_groups)
 
 
-def figure_set(res, lang: Optional[str] = None, fmt: str = "png", dpi: int = 160) -> dict[str, bytes]:
+def figure_set(res, lang: str | None = None, fmt: str = "png", dpi: int = 160) -> dict[str, bytes]:
     """All figures as bytes in ``fmt`` at ``dpi`` (shared by the UI, the figure export and the report)."""
     cfg = res.config
     lang = lang or cfg.report.language or "en"
-    png = lambda fig: F.to_bytes(fig, fmt, dpi)  # noqa: E731
+    png = lambda fig: F.to_bytes(fig, fmt, dpi)
     core = res.core
     lt, lc = labels_of(cfg)
     out: dict[str, bytes] = {}
@@ -352,7 +354,7 @@ def _tiles(res, lang: str) -> list[tuple[str, str, str]]:
     return tiles
 
 
-def build_report(res, lang: Optional[str] = None, figures: Optional[dict[str, bytes]] = None, economics=None) -> str:
+def build_report(res, lang: str | None = None, figures: dict[str, bytes] | None = None, economics=None) -> str:
     """HTML report; ``economics`` (a ``ttf.economics.uncertainty.CEAResult``) adds the cost-effectiveness chapter."""
     import base64
 
@@ -521,7 +523,7 @@ def build_report(res, lang: Optional[str] = None, figures: Optional[dict[str, by
         add("Estimaciones del efecto" if es else "Effect estimates",
             table=_table(pd.DataFrame([core.point.weighted.to_dict(), core.point.unweighted.to_dict()], index=["weighted", "unweighted"]).reset_index().round(4), lang))
     if res.bootstrap is not None:
-        add("Bootstrap" if es else "Bootstrap", table=_table(res.bootstrap.summary.round(4), lang),
+        add("Bootstrap", table=_table(res.bootstrap.summary.round(4), lang),
             text=(f"{res.bootstrap.n_successful} réplicas válidas de {res.bootstrap.n_requested}; semilla {res.bootstrap.seed}." if es else
                   f"{res.bootstrap.n_successful} valid replicates of {res.bootstrap.n_requested}; seed {res.bootstrap.seed}."))
     if res.sensitivity is not None:

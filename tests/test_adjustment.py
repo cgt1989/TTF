@@ -4,7 +4,11 @@ import pytest
 
 from ttf.adjustment.balance import balance_table
 from ttf.adjustment.propensity import CovariateCoding
-from ttf.adjustment.weighting import compute_weights, effective_sample_size, truncate_weights
+from ttf.adjustment.weighting import (
+    compute_weights,
+    effective_sample_size,
+    truncate_weights,
+)
 from ttf.config import WeightingConfig
 
 

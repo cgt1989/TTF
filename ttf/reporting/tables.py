@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from typing import Optional
-
 import numpy as np
 import pandas as pd
 
@@ -35,7 +33,7 @@ def _wstats(x: np.ndarray, w: np.ndarray) -> tuple[float, float]:
     return float(m), float(np.sqrt(v))
 
 
-def table1(df: pd.DataFrame, config: StudyConfig, a: np.ndarray, w: Optional[np.ndarray], balance: Optional[pd.DataFrame],
+def table1(df: pd.DataFrame, config: StudyConfig, a: np.ndarray, w: np.ndarray | None, balance: pd.DataFrame | None,
            labels: tuple[str, str]) -> pd.DataFrame:
     """Baseline characteristics by strategy, unweighted and (if available) weighted, with SMD."""
     a = np.asarray(a, float)

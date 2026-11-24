@@ -13,12 +13,10 @@ balance. Variance ratios are reported for continuous covariates.
 
 from __future__ import annotations
 
-from typing import Optional
-
 import numpy as np
 import pandas as pd
 
-from ttf.adjustment.propensity import CovariateCoding, level_series, MISSING_LEVEL
+from ttf.adjustment.propensity import MISSING_LEVEL, CovariateCoding, level_series
 
 
 def _wmean(x: np.ndarray, w: np.ndarray) -> float:
@@ -42,7 +40,7 @@ def _smd(m1, m0, v1, v0, estimand: str) -> float:
     return float((m1 - m0) / np.sqrt(ref))
 
 
-def balance_table(df: pd.DataFrame, codings: list[CovariateCoding], a: np.ndarray, w: Optional[np.ndarray],
+def balance_table(df: pd.DataFrame, codings: list[CovariateCoding], a: np.ndarray, w: np.ndarray | None,
                   estimand: str = "ATE") -> pd.DataFrame:
     a = np.asarray(a, float)
     w = np.ones_like(a) if w is None else np.asarray(w, float)
@@ -108,6 +106,6 @@ def balance_summary(bal: pd.DataFrame, threshold: float = 0.10) -> dict:
         "n_imbalanced_before": int((bal["abs_smd_unweighted"] > threshold).sum()),
         "n_imbalanced_after": int((bal["abs_smd_weighted"] > threshold).sum()),
         "imbalanced_after": bal.loc[bal["abs_smd_weighted"] > threshold, "label"].tolist(),
-        "n_items": int(len(bal)),
+        "n_items": len(bal),
         "threshold": threshold,
     }

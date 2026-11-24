@@ -11,12 +11,13 @@ The computations follow the conventions of the R ``survival`` package
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass, field
-from typing import Optional, Sequence
 
 import numpy as np
 import pandas as pd
 from scipy import stats
+
 from ttf.i18n import tr
 
 
@@ -40,7 +41,7 @@ class CoxResult:
     names: list[str]
     coef: np.ndarray
     var_model: np.ndarray
-    var_robust: Optional[np.ndarray]
+    var_robust: np.ndarray | None
     loglik_null: float
     loglik: float
     n: int
@@ -52,12 +53,12 @@ class CoxResult:
     converged: bool
     conf_level: float = 0.95
     robust: bool = True
-    score_residuals: Optional[np.ndarray] = None
-    schoenfeld: Optional[pd.DataFrame] = None
+    score_residuals: np.ndarray | None = None
+    schoenfeld: pd.DataFrame | None = None
     stratified: bool = False
     warnings: list[str] = field(default_factory=list)
     #: Quantities reused by the proportional hazards test (not serialised).
-    internals: Optional[dict] = field(default=None, repr=False)
+    internals: dict | None = field(default=None, repr=False)
 
     @property
     def var(self) -> np.ndarray:
@@ -87,7 +88,7 @@ class CoxResult:
             "p_value": 2 * stats.norm.sf(np.abs(zval)),
         })
 
-    def hr(self, term: Optional[str] = None) -> dict:
+    def hr(self, term: str | None = None) -> dict:
         s = self.summary()
         row = s.iloc[0] if term is None else s[s.term == term].iloc[0]
         return {"term": row.term, "HR": float(row.HR), "lower": float(row.lower), "upper": float(row.upper),
@@ -194,7 +195,7 @@ def _schoenfeld(t, d, w, X, st: _EventTimeStats, strata_label) -> pd.DataFrame:
     return out
 
 
-def cox_ph(time, event, X, weights=None, strata=None, cluster=None, names: Optional[Sequence[str]] = None,
+def cox_ph(time, event, X, weights=None, strata=None, cluster=None, names: Sequence[str] | None = None,
            ties: str = "efron", robust: bool = True, conf_level: float = 0.95, max_iter: int = 30,
            eps: float = 1e-9) -> CoxResult:
     t = np.asarray(time, float)

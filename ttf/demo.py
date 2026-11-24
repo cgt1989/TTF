@@ -12,9 +12,26 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from ttf.config import (CensoringConfig, CenterConfig, CovariateConfig, CovariateSpec, Criterion, DataSourceConfig, ExcludedVariable,
-                        HorizonConfig, OutcomeConfig, PopulationConfig, ReportConfig, SensitivityConfig, SensitivitySpec,
-                        StudyConfig, SurvivalConfig, TimeZeroConfig, TreatmentConfig, WeightingConfig)
+from ttf.config import (
+    CensoringConfig,
+    CenterConfig,
+    CovariateConfig,
+    CovariateSpec,
+    Criterion,
+    DataSourceConfig,
+    ExcludedVariable,
+    HorizonConfig,
+    OutcomeConfig,
+    PopulationConfig,
+    ReportConfig,
+    SensitivityConfig,
+    SensitivitySpec,
+    StudyConfig,
+    SurvivalConfig,
+    TimeZeroConfig,
+    TreatmentConfig,
+    WeightingConfig,
+)
 
 TRUE_CONDITIONAL_HR = 0.70
 

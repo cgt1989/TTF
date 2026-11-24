@@ -16,9 +16,9 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
+from ttf.i18n import tr
 from ttf.outcome.cox import CoxResult
 from ttf.outcome.survival import kaplan_meier
-from ttf.i18n import tr
 
 
 @dataclass

@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import asdict, dataclass, field
-from typing import Any, Optional
+from typing import Any
 
 import numpy as np
 import pandas as pd
@@ -26,8 +26,8 @@ DATE_FORMATS = (
     "%Y%m%d",
 )
 
-_ID_PATTERN = re.compile(r"(^id$|^id_|_id$|^patient|^subject|^record|^nhc$|^mrn$|^rut$|^dni$|identifier)", re.I)
-_ORDINAL_HINT = re.compile(r"(ecog|stage|estadio|grade|grado|score|level|nivel|class|clase|nyha|tnm|ps$)", re.I)
+_ID_PATTERN = re.compile(r"(^id$|^id_|_id$|^patient|^subject|^record|^nhc$|^mrn$|^rut$|^dni$|identifier)", re.IGNORECASE)
+_ORDINAL_HINT = re.compile(r"(ecog|stage|estadio|grade|grado|score|level|nivel|class|clase|nyha|tnm|ps$)", re.IGNORECASE)
 _BOOL_TRUE = {"1", "true", "yes", "si", "sí", "y", "s", "t", "positive", "positivo"}
 _BOOL_FALSE = {"0", "false", "no", "n", "f", "negative", "negativo"}
 
@@ -41,22 +41,22 @@ class VariableProfile:
     n_missing: int
     pct_missing: float
     n_unique: int
-    date_format: Optional[str] = None
+    date_format: str | None = None
     is_constant: bool = False
     is_possible_identifier: bool = False
     high_missing: bool = False
     minimum: Any = None
     maximum: Any = None
-    mean: Optional[float] = None
-    sd: Optional[float] = None
-    median: Optional[float] = None
+    mean: float | None = None
+    sd: float | None = None
+    median: float | None = None
     categories: dict = field(default_factory=dict)
 
     def to_dict(self) -> dict:
         return asdict(self)
 
 
-def detect_date_format(series: pd.Series, min_fraction: float = 0.9) -> Optional[str]:
+def detect_date_format(series: pd.Series, min_fraction: float = 0.9) -> str | None:
     """Return the first candidate format that parses at least ``min_fraction`` of the values."""
     s = series.dropna()
     if s.empty:
@@ -77,7 +77,7 @@ def detect_date_format(series: pd.Series, min_fraction: float = 0.9) -> Optional
     return None
 
 
-def parse_dates(series: pd.Series, fmt: Optional[str] = None) -> pd.Series:
+def parse_dates(series: pd.Series, fmt: str | None = None) -> pd.Series:
     """Parse a column into ``datetime64``. Unparseable values become NaT."""
     if pd.api.types.is_datetime64_any_dtype(series):
         out = pd.to_datetime(series, errors="coerce")
@@ -101,7 +101,7 @@ def _is_integer_valued(s: pd.Series) -> bool:
     return v.size > 0 and bool(np.all(np.isclose(v, np.round(v))))
 
 
-def infer_type(series: pd.Series, name: str = "") -> tuple[str, Optional[str]]:
+def infer_type(series: pd.Series, name: str = "") -> tuple[str, str | None]:
     """Infer the analytical type of a column. Returns ``(type, date_format)``."""
     s = series.dropna()
     n = len(series)
@@ -136,9 +136,9 @@ def infer_type(series: pd.Series, name: str = "") -> tuple[str, Optional[str]]:
     return "text", None
 
 
-def profile_variable(series: pd.Series, name: str, override_type: Optional[str] = None,
+def profile_variable(series: pd.Series, name: str, override_type: str | None = None,
                      high_missing_fraction: float = 0.20, max_categories: int = 30) -> VariableProfile:
-    n = int(len(series))
+    n = len(series)
     n_missing = int(series.isna().sum())
     s = series.dropna()
     inferred, fmt = infer_type(series, name)
@@ -178,7 +178,7 @@ def profile_variable(series: pd.Series, name: str, override_type: Optional[str] 
     return prof
 
 
-def profile_dataframe(df: pd.DataFrame, overrides: Optional[dict[str, str]] = None,
+def profile_dataframe(df: pd.DataFrame, overrides: dict[str, str] | None = None,
                       high_missing_fraction: float = 0.20) -> list[VariableProfile]:
     overrides = overrides or {}
     return [profile_variable(df[c], c, overrides.get(c), high_missing_fraction) for c in df.columns]
@@ -208,7 +208,7 @@ def profiles_frame(profiles: list[VariableProfile]) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
-def variable_types(df: pd.DataFrame, overrides: Optional[dict[str, str]] = None) -> dict[str, str]:
+def variable_types(df: pd.DataFrame, overrides: dict[str, str] | None = None) -> dict[str, str]:
     overrides = overrides or {}
     out = {}
     for c in df.columns:

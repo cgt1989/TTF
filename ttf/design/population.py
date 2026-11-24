@@ -3,15 +3,14 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, Optional
+from typing import Any
 
-import numpy as np
 import pandas as pd
 
 from ttf.audit import INFORMATION, WARNING, Issue, ProcessingLog
-from ttf.i18n import tr
 from ttf.config import Criterion, PopulationConfig
 from ttf.data.profiling import parse_dates
+from ttf.i18n import tr
 
 OPERATOR_TEXT = {
     "==": "=",
@@ -62,7 +61,7 @@ class PopulationResult:
 
     @property
     def n_initial(self) -> int:
-        return int(len(self.mask))
+        return len(self.mask)
 
     @property
     def n_eligible(self) -> int:
@@ -95,8 +94,8 @@ def _coerce_value(value: Any, series: pd.Series, is_date: bool) -> Any:
     return str(value).strip()
 
 
-def column_for_comparison(df: pd.DataFrame, variable: str, var_type: Optional[str],
-                          date_format: Optional[str]) -> tuple[pd.Series, bool]:
+def column_for_comparison(df: pd.DataFrame, variable: str, var_type: str | None,
+                          date_format: str | None) -> tuple[pd.Series, bool]:
     s = df[variable]
     is_date = var_type == "date"
     if is_date:
@@ -106,8 +105,8 @@ def column_for_comparison(df: pd.DataFrame, variable: str, var_type: Optional[st
     return s.astype("string").str.strip(), False
 
 
-def evaluate_criterion(df: pd.DataFrame, c: Criterion, var_type: Optional[str] = None,
-                       date_format: Optional[str] = None) -> tuple[pd.Series, pd.Series]:
+def evaluate_criterion(df: pd.DataFrame, c: Criterion, var_type: str | None = None,
+                       date_format: str | None = None) -> tuple[pd.Series, pd.Series]:
     """Evaluate a condition.
 
     Returns ``(condition, missing)``. ``condition`` is a boolean series that is
@@ -166,8 +165,8 @@ def criterion_text(c: Criterion) -> str:
     return ("Include if " if c.kind == "inclusion" else "Exclude if ") + cond
 
 
-def apply_population(df: pd.DataFrame, cfg: PopulationConfig, var_types: Optional[dict] = None,
-                     date_formats: Optional[dict] = None) -> PopulationResult:
+def apply_population(df: pd.DataFrame, cfg: PopulationConfig, var_types: dict | None = None,
+                     date_formats: dict | None = None) -> PopulationResult:
     """Apply the eligibility criteria sequentially and record the selection flow."""
     var_types = var_types or {}
     date_formats = date_formats or {}
