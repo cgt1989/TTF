@@ -1,0 +1,562 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Target Trial Facilitator (TTF): reproducible target trial emulation</title>
+<meta name="description" content="Target Trial Facilitator (TTF) is open-source software that guides the reproducible analysis of observational data under the target trial emulation framework, from data import to a report with a TARGET checklist and scripts in Python, R and Stata.">
+<meta name="keywords" content="target trial emulation, propensity score, causal inference, survival analysis, reproducibility, observational studies, TARGET statement">
+<meta name="author" content="Carlos González-Torres, Eva Madrid, Jean-Gabriel Minonzio, Leonel Muñoz">
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="icon" type="image/svg+xml" href="assets/ttf_icon.svg">
+<link rel="canonical" href="https://cgt1989.github.io/TTF/">
+
+<meta property="og:type" content="website">
+<meta property="og:title" content="Target Trial Facilitator (TTF)">
+<meta property="og:description" content="Guided, reproducible target trial emulation with observational data. Open source, MIT license.">
+<meta property="og:url" content="https://cgt1989.github.io/TTF/">
+<meta property="og:image" content="https://cgt1989.github.io/TTF/screenshots/en/code_panel.png">
+<meta name="twitter:card" content="summary_large_image">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "Target Trial Facilitator (TTF)",
+  "applicationCategory": "ScientificApplication",
+  "operatingSystem": "Windows, Linux",
+  "softwareVersion": "2.0.0",
+  "license": "https://opensource.org/licenses/MIT",
+  "codeRepository": "https://github.com/cgt1989/TTF",
+  "url": "https://cgt1989.github.io/TTF/",
+  "inLanguage": ["en", "es"],
+  "description": "Application for the reproducible analysis of observational studies that emulate a parallel-group target trial with adjustment for baseline confounders.",
+  "author": [
+    {"@type": "Person", "name": "Carlos González-Torres", "affiliation": "Universidad de Valparaíso", "sameAs": "https://orcid.org/0000-0002-7765-6388"},
+    {"@type": "Person", "name": "Eva Madrid", "affiliation": "Universidad de Valparaíso", "sameAs": "https://orcid.org/0000-0002-8095-5549"},
+    {"@type": "Person", "name": "Jean-Gabriel Minonzio", "affiliation": "Universidad de Valparaíso", "sameAs": "https://orcid.org/0000-0003-1364-0560"},
+    {"@type": "Person", "name": "Leonel Muñoz", "affiliation": "Universidad de Valparaíso", "sameAs": "https://orcid.org/0000-0001-5836-7460"}
+  ]
+}
+</script>
+
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="#top" aria-label="Target Trial Facilitator, home">
+      <img src="assets/ttf_icon.svg" alt="" width="30" height="30">
+      <span>TTF <small>Target Trial Facilitator</small></span>
+    </a>
+    <button class="menu-btn" id="menu-btn" aria-expanded="false" aria-controls="nav">Menu</button>
+    <nav class="nav" id="nav" aria-label="Sections">
+      <a href="#overview">Overview</a>
+      <a href="#workflow">Workflow</a>
+      <a href="#features">Features</a>
+      <a href="#interface">Interface</a>
+      <a href="#validation">Validation</a>
+      <a href="#start">Get started</a>
+      <a href="#cite">Cite</a>
+      <a class="gh" href="https://github.com/cgt1989/TTF">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+
+<!-- Hero -->
+<section class="hero" id="top">
+  <div class="wrap hero-grid">
+    <div>
+      <p class="eyebrow">Open-source software · Version 2.0.0 (October Release)</p>
+      <h1>Target Trial <span class="acr">Facilitator</span></h1>
+      <p class="lede">A guided application for the reproducible analysis of observational data under the target trial emulation framework.</p>
+      <div class="btns">
+        <a class="btn primary" href="https://github.com/cgt1989/TTF/releases">Download for Windows</a>
+        <a class="btn" href="https://github.com/cgt1989/TTF">View on GitHub</a>
+        <a class="btn" href="#cite">Cite TTF</a>
+      </div>
+      <ul class="facts" aria-label="Key facts">
+        <li>MIT license</li>
+        <li>Python 3.10 or higher</li>
+        <li>Windows and Linux</li>
+        <li>Interface in English and Spanish</li>
+        <li>Exports Python, R and Stata scripts</li>
+      </ul>
+    </div>
+    <figure class="window" aria-label="TTF interface with the live code panel">
+      <div class="window-bar"><i></i><i></i><i></i><b>127.0.0.1 · Step 7, propensity score, live code</b></div>
+      <img src="screenshots/en/code_panel.png" width="1440" height="1000" alt="TTF interface showing step 7, propensity score estimation, with the live code panel open on the right">
+    </figure>
+  </div>
+</section>
+
+<!-- 1 Overview -->
+<section class="block" id="overview">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="sec-num">01</span>
+      <h2>Overview</h2>
+    </div>
+    <div class="abstract">
+      <h2>Summary</h2>
+      <p>Target Trial Facilitator (TTF) is an application for the reproducible analysis of observational studies that emulate a parallel-group target trial with adjustment for baseline confounders. It guides the user from data import to a final report: eligibility criteria, time zero, treatment strategies, outcome and censoring, causal classification of covariates, propensity score weighting or matching, balance and positivity diagnostics, weighted survival analysis, sensitivity analyses and an optional cost-effectiveness module. Every analytic decision is stored in a single configuration file, and TTF exports a report with a TARGET checklist together with equivalent Python, R and Stata scripts.</p>
+    </div>
+
+    <div class="two" style="margin-top:48px">
+      <div class="prose">
+        <h3>Why a guided tool</h3>
+        <p>Many analyses of observational data attempt to emulate a target trial, the randomized experiment that would answer the causal question of interest. The emulation can fail when the start of follow-up, the eligibility criteria and the treatment assignment are not aligned, which gives rise to biases such as immortal time bias (Hernán et al., 2016). Making each component of the protocol explicit is the central idea of the framework (Hernán and Robins, 2016).</p>
+        <p>TTF turns that protocol into a sequence of steps. Each step records a decision, checks it against the data and reports problems before the analysis proceeds. Critical problems stop the analysis, and warnings are carried into the interpretation in the report.</p>
+      </div>
+      <div class="prose">
+        <h3>Scope of the current version</h3>
+        <p>Version 2.0.0 implements the design addressed by the TARGET reporting guideline (Cashin et al., 2025): emulation of a pragmatic, parallel-group trial with individual assignment and adjustment for baseline confounders.</p>
+        <p>Observational data do not replace randomization. Causal interpretation holds only under the identification assumptions of the study, in particular that the relevant confounders were measured. TTF states this conditional interpretation in its reports. Designs that require cloning, artificial censoring and weighting, or sequential trials, are not implemented, and the application warns when a design would need them.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 2 Workflow -->
+<section class="block alt" id="workflow">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="sec-num">02</span>
+      <h2>A guided, step-by-step workflow</h2>
+      <p>The sidebar shows the status of every stage (completed, warning, error or pending). Stages can be revisited in any order without losing the configuration.</p>
+    </div>
+    <div class="phases">
+      <div class="phase">
+        <h3>Data and design</h3>
+        <p class="sub">Define the target trial</p>
+        <ol>
+          <li><b>0</b><span><strong>Prepare your data</strong>Plain-language guide, CSV template and checklist.</span></li>
+          <li><b>1</b><span><strong>Data</strong>CSV or XLSX import, variable profile, type inference.</span></li>
+          <li><b>2</b><span><strong>Population</strong>Sequential eligibility criteria and flow diagram.</span></li>
+          <li><b>3</b><span><strong>Time zero</strong>Start of follow-up and immortal time detection.</span></li>
+          <li><b>4</b><span><strong>Treatment</strong>Strategy, comparator and group sizes.</span></li>
+          <li><b>5</b><span><strong>Outcome</strong>Time to event, binary or continuous; censoring.</span></li>
+        </ol>
+      </div>
+      <div class="phase">
+        <h3>Confounding adjustment</h3>
+        <p class="sub">Balance the strategies</p>
+        <ol>
+          <li><b>6</b><span><strong>Baseline covariates</strong>Mandatory causal classification and declared DAG.</span></li>
+          <li><b>7</b><span><strong>Propensity score</strong>Logistic model, overlap and coefficients.</span></li>
+          <li><b>8</b><span><strong>Weighting and matching</strong>ATE, ATT, ATO; IPTW, overlap weights, PSM.</span></li>
+          <li><b>9</b><span><strong>Diagnostics</strong>Fifteen checks, SMD, Love plot, positivity.</span></li>
+        </ol>
+      </div>
+      <div class="phase">
+        <h3>Outcome and robustness</h3>
+        <p class="sub">Estimate and stress-test</p>
+        <ol>
+          <li><b>10</b><span><strong>Survival analysis</strong>Weighted Kaplan-Meier, Cox model, RMST.</span></li>
+          <li><b>11</b><span><strong>Sensitivity</strong>Alternative methods, trimming, subgroups, centers.</span></li>
+          <li><b>11b</b><span><strong>Multiverse</strong>Specification curve over analytic decisions (optional).</span></li>
+          <li><b>12</b><span><strong>Cost-effectiveness</strong>ICER and uncertainty analyses (optional).</span></li>
+        </ol>
+      </div>
+      <div class="phase">
+        <h3>Reporting</h3>
+        <p class="sub">Document and reproduce</p>
+        <ol>
+          <li><b>13</b><span><strong>Report</strong>HTML report in English or Spanish, TARGET checklist, figures and scripts.</span></li>
+        </ol>
+        <p class="note" style="margin-top:14px">The report can be saved as PDF from the browser, and figures are exported as PNG, PDF, SVG, TIFF or JPEG at up to 1200 dpi.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 3 Features -->
+<section class="block" id="features">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="sec-num">03</span>
+      <h2>Methodological features</h2>
+      <p>The design choices below favor explicit assumptions and traceable decisions over automated model selection.</p>
+    </div>
+    <div class="cards">
+      <article class="card">
+        <span class="tag">Design</span>
+        <h3>Explicit protocol components</h3>
+        <p>Eligible population, time zero, treatment strategies, outcome and censoring are defined one at a time. Immortal time relative to treatment initiation is detected, and negative follow-up times block the analysis unless the user decides to exclude them.</p>
+      </article>
+      <article class="card">
+        <span class="tag">Confounding</span>
+        <h3>Causal classification and DAG</h3>
+        <p>Every available variable must be classified as an adjustment covariate or as not used, with an optional justification (for example mediator, collider or post-treatment variable). A directed acyclic graph is drawn from these declared assumptions. It is not estimated from the data.</p>
+      </article>
+      <article class="card">
+        <span class="tag">Adjustment</span>
+        <h3>Weighting and matching</h3>
+        <p>Logistic propensity score, IPTW, stabilized IPTW, overlap weights, ATT weights and greedy nearest-neighbor matching with a caliper. Truncation and trimming are never applied silently and are recorded in the report.</p>
+      </article>
+      <article class="card">
+        <span class="tag">Diagnostics</span>
+        <h3>Balance and positivity</h3>
+        <p>Standardized mean differences with the same denominator before and after adjustment, Love plot, propensity score overlap, weight distribution and Kish effective sample size. Hypothesis tests are not used to assess balance.</p>
+      </article>
+      <article class="card">
+        <span class="tag">Outcome</span>
+        <h3>Weighted survival analysis</h3>
+        <p>Kaplan-Meier with robust variance, Cox model with Efron or Breslow ties, Schoenfeld residuals, restricted mean survival time and an optional bootstrap that repeats propensity score estimation and matching.</p>
+      </article>
+      <article class="card">
+        <span class="tag">Robustness</span>
+        <h3>Sensitivity, centers and multiverse</h3>
+        <p>Alternative estimators, truncation, trimming, horizons and exploratory subgroups. With multicenter data, hazard ratios by center with Cochran's Q and I², and a specification curve over jointly varied decisions.</p>
+      </article>
+      <article class="card">
+        <span class="tag">Economics</span>
+        <h3>Cost-effectiveness (optional)</h3>
+        <p>Built on the emulation results and limited to cost-effectiveness with clinical outcomes: incremental cost and effectiveness, ICER, net monetary benefit, acceptability curve and one-way, two-way and probabilistic analyses. Reported against the CHEERS 2022 checklist.</p>
+      </article>
+      <article class="card">
+        <span class="tag">Reproducibility</span>
+        <h3>One configuration, three languages</h3>
+        <p>All decisions live in a single JSON configuration. TTF exports equivalent scripts in Python, R and Stata, shows the code for the current step in a live panel, and keeps a processing log.</p>
+      </article>
+      <article class="card">
+        <span class="tag">Privacy</span>
+        <h3>Local execution</h3>
+        <p>The application runs a local server reachable only from the same computer (127.0.0.1). The data do not leave the machine. The interface and the report are available in English and Spanish.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- 4 Interface -->
+<section class="block alt" id="interface">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="sec-num">04</span>
+      <h2>The interface</h2>
+      <p>Screens from the simulated demonstration cohort of EGFR-positive lung cancer (afatinib versus chemotherapy). The demonstration data are simulated and must not be interpreted clinically.</p>
+    </div>
+
+    <div class="tabs" role="tablist" aria-label="Interface screens">
+      <button class="tab" role="tab" id="t-guide" aria-controls="p-guide" aria-selected="true">Step 0 · Data guide</button>
+      <button class="tab" role="tab" id="t-cov" aria-controls="p-cov" aria-selected="false" tabindex="-1">Step 6 · Covariates and DAG</button>
+      <button class="tab" role="tab" id="t-psm" aria-controls="p-psm" aria-selected="false" tabindex="-1">Step 8 · Matching</button>
+      <button class="tab" role="tab" id="t-surv" aria-controls="p-surv" aria-selected="false" tabindex="-1">Step 10 · Survival</button>
+      <button class="tab" role="tab" id="t-code" aria-controls="p-code" aria-selected="false" tabindex="-1">Live code</button>
+      <button class="tab" role="tab" id="t-cea" aria-controls="p-cea" aria-selected="false" tabindex="-1">Step 12 · Cost-effectiveness</button>
+    </div>
+
+    <div class="panel" role="tabpanel" id="p-guide" aria-labelledby="t-guide">
+      <div class="shot-grid">
+        <div class="window"><div class="shot-frame"><img src="screenshots/en/guide.png" width="1140" height="1300" loading="lazy" alt="Step 0, how to prepare your data"></div></div>
+        <div class="shot-text">
+          <span class="step">STEP 0</span>
+          <h3>How to prepare your data</h3>
+          <p>The application opens with a plain-language explanation of target trial emulation and of the expected file structure: one row per participant, treatment coded 1 or 0, outcome with its dates or a time in a single unit, and covariates measured at time zero or before.</p>
+          <p>A downloadable CSV template and a checklist help avoid the most frequent import errors.</p>
+          <a class="more" href="screenshots/en/guide.png">Open full size</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel" role="tabpanel" id="p-cov" aria-labelledby="t-cov" hidden>
+      <div class="shot-grid">
+        <div class="window"><div class="shot-frame"><img src="screenshots/en/covariates.png" width="1440" height="2600" loading="lazy" alt="Step 6, causal classification of the variables and declared DAG"></div></div>
+        <div class="shot-text">
+          <span class="step">STEP 6</span>
+          <h3>Causal classification of covariates</h3>
+          <p>All available variables must be classified before the analysis can continue. Adjustment covariates appear as common causes of treatment and outcome in the diagram. Instruments, mediators, colliders and post-treatment variables are placed at their causal position.</p>
+          <p>The diagram represents the assumptions declared by the research team. The classification, its justifications and the DAG are incorporated into the report.</p>
+          <a class="more" href="screenshots/en/covariates.png">Open full size</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel" role="tabpanel" id="p-psm" aria-labelledby="t-psm" hidden>
+      <div class="shot-grid">
+        <div class="window"><div class="shot-frame"><img src="screenshots/en/matching.png" width="1140" height="1100" loading="lazy" alt="Step 8, propensity score matching"></div></div>
+        <div class="shot-text">
+          <span class="step">STEP 8</span>
+          <h3>Weighting and propensity score matching</h3>
+          <p>Matching estimates the ATT using up to <em>k</em> comparators per treated participant, with or without replacement, within a caliper of the logit of the propensity score (0.2 pooled standard deviations by default). Treated participants left unmatched are reported, because the estimate then refers to the matched treated.</p>
+          <a class="more" href="screenshots/en/matching.png">Open full size</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel" role="tabpanel" id="p-surv" aria-labelledby="t-surv" hidden>
+      <div class="shot-grid">
+        <div class="window"><div class="shot-frame"><img src="screenshots/en/survival.png" width="1440" height="2600" loading="lazy" alt="Step 10, survival analysis"></div></div>
+        <div class="shot-text">
+          <span class="step">STEP 10</span>
+          <h3>Survival analysis</h3>
+          <p>Unweighted and weighted Kaplan-Meier curves, subgroup curves, the weighted Cox model with robust variance, proportional hazards diagnostics and restricted mean survival time. Subgroup curves are descriptive: the propensity score is not re-estimated within each subgroup.</p>
+          <a class="more" href="screenshots/en/survival.png">Open full size</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel" role="tabpanel" id="p-code" aria-labelledby="t-code" hidden>
+      <div class="shot-grid">
+        <div class="window"><div class="shot-frame"><img src="screenshots/en/code_panel.png" width="1440" height="1000" loading="lazy" alt="Live code panel showing R code for the propensity score step"></div></div>
+        <div class="shot-text">
+          <span class="step">LIVE CODE</span>
+          <h3>The analysis, as code, while you work</h3>
+          <p>The live code switch adds a panel with the R, Stata or Python code equivalent to the current step. It is regenerated from the configuration after every change and corresponds to the sections of the exported scripts. The complete script can be viewed and downloaded from the same panel.</p>
+          <a class="more" href="screenshots/en/code_panel.png">Open full size</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel" role="tabpanel" id="p-cea" aria-labelledby="t-cea" hidden>
+      <div class="shot-grid">
+        <div class="window"><div class="shot-frame"><img src="screenshots/en/cea_base.png" width="1140" height="1720" loading="lazy" alt="Step 12, base case of the cost-effectiveness analysis"></div></div>
+        <div class="shot-text">
+          <span class="step">STEP 12 · OPTIONAL</span>
+          <h3>Cost-effectiveness analysis</h3>
+          <p>An eleven-section wizard reuses the intervention, comparator, follow-up, outcome and weights of the emulation. Economic parameters are never imputed: when a cost or effectiveness parameter is missing, the analysis stops with an explicit message. The unit costs in the demonstration are synthetic.</p>
+          <a class="more" href="screenshots/en/cea_base.png">Open full size</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 5 Multiverse -->
+<section class="block" id="multiverse">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="sec-num">05</span>
+      <h2>Making analytic decisions visible</h2>
+      <p>The optional multiverse module varies defensible methodological decisions jointly (weighting method, truncation, trimming, optional covariates and eligibility criteria, missing data handling, time horizon and stratification by center) and displays all results as a specification curve. It describes how much the result depends on analytic choices. It is not a hypothesis test and it is not used to choose a specification.</p>
+    </div>
+    <figure>
+      <div class="fig-box"><img src="figures/en/multiverse_specification_curve.png" width="1462" height="1185" loading="lazy" alt="Specification curve of 192 analyses of the demonstration cohort"></div>
+      <figcaption><b>Specification curve for the simulated demonstration cohort.</b> Seven decisions were varied, which produced 192 specifications. The 192 hazard ratios ranged from 0.58 to 0.67 (median 0.62), all 95% confidence intervals excluded 1, and the primary analysis (HR 0.64) was at the 71st percentile. The variance of the log hazard ratio across specifications was 23% of the average sampling variance. In the lower panel, black marks the option used in the primary analysis.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- 6 Validation -->
+<section class="block alt" id="validation">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="sec-num">06</span>
+      <h2>Numerical validation</h2>
+      <p>The estimators are implemented transparently in the <code class="i">ttf/outcome</code> package and compared with R 4.3.3 and the <code class="i">survival</code> package 3.5-8 in the automated test suite, which runs on every change.</p>
+    </div>
+    <ul class="ruled">
+      <li><strong>Weighted Cox model.</strong> Efron and Breslow ties, with and without strata: coefficients, robust and model-based variance and log-likelihood identical up to 1e-5.</li>
+      <li><strong>Proportional hazards test.</strong> The <code class="i">cox.zph</code> statistics (km, rank and identity transformations, with weights and strata) agree up to 1e-4.</li>
+      <li><strong>Kaplan-Meier and RMST.</strong> Weighted estimates with robust variance and unweighted estimates with Greenwood variance, log-log confidence intervals and median. Unweighted RMST matches the <code class="i">survRM2</code> formula.</li>
+      <li><strong>Propensity score matching.</strong> The matched sample, the hazard ratio with variance clustered by matched set, the proportional hazards test and the RMST agree with the exported R script and <code class="i">survival</code>, for 1:1 and 1:<em>k</em> matching with and without replacement.</li>
+      <li><strong>Multicenter analyses.</strong> Nelson-Aalen cumulative hazard, Cox model with errors clustered by center, hazard ratios by center, Cochran's Q, I² and the treatment by center interaction test are identical to R.</li>
+      <li><strong>Exported scripts.</strong> The R script reproduces the hazard ratio, its confidence interval, the proportional hazards test and the RMST differences of the application engine. The Stata do-file follows the same steps but was not run in the test environment, and the multiverse is reproduced with the Python script.</li>
+    </ul>
+
+    <div class="two" style="margin-top:48px">
+      <div>
+        <h3>Methodological principles</h3>
+        <ul class="ruled">
+          <li>Propensity score covariates must be baseline. Variables that define treatment, outcome or censoring are locked, and variables declared to occur after time zero stop the analysis.</li>
+          <li>Balance is assessed with standardized mean differences, not hypothesis tests.</li>
+          <li>Critical problems stop the analysis, and warnings are carried into the interpretation.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>&nbsp;</h3>
+        <ul class="ruled">
+          <li>The report distinguishes the estimand from the model and states the causal interpretation conditional on the identification assumptions.</li>
+          <li>The robust variance treats the weights as fixed, so the bootstrap that re-estimates the propensity score is recommended for the final analysis.</li>
+          <li>The proportional hazards test with inverse probability weights is approximate and is accompanied by graphical diagnostics.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 7 Get started -->
+<section class="block" id="start">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="sec-num">07</span>
+      <h2>Get started</h2>
+      <p>The application opens at step 0. The <em>Load simulated demonstration data</em> button loads a complete configuration so that every step can be explored immediately.</p>
+    </div>
+
+    <div class="tabs" role="tablist" aria-label="Installation options">
+      <button class="tab" role="tab" id="t-win" aria-controls="p-win" aria-selected="true">Windows executable</button>
+      <button class="tab" role="tab" id="t-py" aria-controls="p-py" aria-selected="false" tabindex="-1">Python (Windows, Linux)</button>
+      <button class="tab" role="tab" id="t-cli" aria-controls="p-cli" aria-selected="false" tabindex="-1">Command line</button>
+    </div>
+
+    <div class="panel" role="tabpanel" id="p-win" aria-labelledby="t-win">
+      <div class="two">
+        <div class="prose">
+          <p>Download <code class="i">TTF-&lt;version&gt;-windows-x64.exe</code> from the <a href="https://github.com/cgt1989/TTF/releases">Releases</a> page. It is a single executable and does not require installing Python. A local server starts, the interface opens in the default browser, and closing the console window stops the application.</p>
+          <p>The first start can take between 20 and 60 seconds while the executable unpacks its components. The executable is not digitally signed, so Windows SmartScreen may show a warning (<em>More info</em>, then <em>Run anyway</em>).</p>
+        </div>
+        <div>
+          <p class="cap">Verify the installation without the interface</p>
+          <div class="code"><button class="copy" type="button">Copy</button><pre><code>TTF.exe --selftest</code></pre></div>
+          <p class="note" style="margin-top:0">Runs the demonstration analysis. Use <code class="i">--no-welcome</code> to skip the welcome window.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel" role="tabpanel" id="p-py" aria-labelledby="t-py" hidden>
+      <div class="two">
+        <div class="prose">
+          <p>TTF requires Python 3.10 or higher. Installing from a clone of the repository gives the wizard-style interface, served locally by Streamlit.</p>
+          <p>On Linux, where the automated tests run on every change, this is the supported route. A macOS version is planned.</p>
+        </div>
+        <div>
+          <div class="code"><button class="copy" type="button">Copy</button><pre><code>git clone https://github.com/cgt1989/TTF.git
+cd TTF
+pip install -r requirements.txt
+pip install -e .
+streamlit run app/streamlit_app.py</code></pre></div>
+          <p class="cap">Run the test suite</p>
+          <div class="code"><button class="copy" type="button">Copy</button><pre><code>python -m pytest</code></pre></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel" role="tabpanel" id="p-cli" aria-labelledby="t-cli" hidden>
+      <div class="two">
+        <div class="prose">
+          <p>A saved configuration can be run without the interface. The command generates the HTML report, the results in JSON, the analytic data set with the derived variables, the processing log and the scripts <code class="i">ttf_analysis.py</code>, <code class="i">ttf_analysis.R</code> and <code class="i">ttf_analysis.do</code>.</p>
+          <p>The repository includes example configurations, the simulated cohort and the resulting reports in the <a href="https://github.com/cgt1989/TTF/tree/main/examples">examples</a> folder.</p>
+        </div>
+        <div>
+          <p class="cap">Target trial emulation</p>
+          <div class="code"><button class="copy" type="button">Copy</button><pre><code>ttf-run examples/demo_config.json examples/demo_nsclc.csv \
+  --out results --lang en</code></pre></div>
+          <p class="cap">With the cost-effectiveness module</p>
+          <div class="code"><button class="copy" type="button">Copy</button><pre><code>ttf-run examples/demo_config_cea.json examples/demo_nsclc.csv \
+  --costs examples/demo_nsclc_resources.csv \
+  --out results --lang en</code></pre></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 8 Limitations -->
+<section class="block alt" id="limitations">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="sec-num">08</span>
+      <h2>Limitations and planned work</h2>
+    </div>
+    <div class="two">
+      <div>
+        <h3>Current limitations</h3>
+        <ul class="ruled">
+          <li>Not implemented: optimal or full matching, IPWRA, AIPW, Super Learner, gradient boosting and random forest for the propensity score, multiple imputation, and SAV and DTA file formats.</li>
+          <li>Designs with cloning, artificial censoring and weighting (grace periods, sustained strategies) and sequential trials are not implemented.</li>
+          <li>The economic analysis is limited to cost-effectiveness with clinical outcomes. Observed individual costs are not extrapolated beyond the follow-up.</li>
+          <li>The demonstration data are simulated, and the demonstration unit costs are synthetic values, not real prices.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Planned developments</h3>
+        <ul class="ruled">
+          <li>Validation of the application through a complete target trial emulation compared with a reference analysis defined beforehand by the authors.</li>
+          <li>Additional economic evaluation methodologies.</li>
+          <li>A native version without dependence on Streamlit, and a macOS version.</li>
+          <li>Interoperability with clinical data capture platforms such as REDCap.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 9 Cite -->
+<section class="block" id="cite">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="sec-num">09</span>
+      <h2>How to cite</h2>
+      <p>If you use TTF in a publication, please cite the software. The repository includes machine-readable metadata (<a href="https://github.com/cgt1989/TTF/blob/main/CITATION.cff"><code class="i">CITATION.cff</code></a>), which GitHub exposes through the <em>Cite this repository</em> button.</p>
+    </div>
+    <div class="two">
+      <div>
+        <p class="cap">Plain text</p>
+        <div class="code"><button class="copy" type="button">Copy</button><pre style="white-space:pre-wrap"><code>González-Torres C, Madrid E, Minonzio J-G, Muñoz L. Target Trial Facilitator (TTF): a guided application for the reproducible analysis of observational data under the target trial emulation framework. Version 2.0.0 [software]. Universidad de Valparaíso; 2026. https://github.com/cgt1989/TTF</code></pre></div>
+      </div>
+      <div>
+        <p class="cap">BibTeX</p>
+        <div class="code"><button class="copy" type="button">Copy</button><pre><code>@software{ttf2026,
+  author  = {González-Torres, Carlos and Madrid, Eva and
+             Minonzio, Jean-Gabriel and Muñoz, Leonel},
+  title   = {Target Trial Facilitator ({TTF})},
+  version = {2.0.0},
+  year    = {2026},
+  url     = {https://github.com/cgt1989/TTF},
+  license = {MIT}
+}</code></pre></div>
+      </div>
+    </div>
+    <p class="note">A DOI will be added to the citation metadata once the release is archived. Please also cite the methodological references that underpin your own analysis, and report the study according to the TARGET statement.</p>
+  </div>
+</section>
+
+<!-- 10 Authors -->
+<section class="block alt" id="authors">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="sec-num">10</span>
+      <h2>Authors</h2>
+      <p>Universidad de Valparaíso, Chile. Comments and suggestions: <a href="mailto:carlos.gonzalezt@postgrado.uv.cl">carlos.gonzalezt@postgrado.uv.cl</a>. Bug reports and feature requests are welcome in the <a href="https://github.com/cgt1989/TTF/issues">issue tracker</a>.</p>
+    </div>
+    <div class="authors">
+      <div class="author"><h3>Carlos González-Torres</h3><p>Universidad de Valparaíso</p><a href="https://orcid.org/0000-0002-7765-6388">ORCID 0000-0002-7765-6388</a></div>
+      <div class="author"><h3>Eva Madrid</h3><p>Universidad de Valparaíso</p><a href="https://orcid.org/0000-0002-8095-5549">ORCID 0000-0002-8095-5549</a></div>
+      <div class="author"><h3>Jean-Gabriel Minonzio</h3><p>Universidad de Valparaíso</p><a href="https://orcid.org/0000-0003-1364-0560">ORCID 0000-0003-1364-0560</a></div>
+      <div class="author"><h3>Leonel Muñoz</h3><p>Universidad de Valparaíso</p><a href="https://orcid.org/0000-0001-5836-7460">ORCID 0000-0001-5836-7460</a></div>
+    </div>
+  </div>
+</section>
+
+<!-- 11 References -->
+<section class="block" id="references">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="sec-num">11</span>
+      <h2>Selected references</h2>
+      <p>Core sources for the framework, reporting guidance and methods that TTF implements. The complete list is in the <a href="https://github.com/cgt1989/TTF#main-methodological-references">repository README</a>, and every automated report lists the references cited in that analysis.</p>
+    </div>
+    <ol class="refs">
+      <li>Hernán MA, Robins JM. Using big data to emulate a target trial when a randomized trial is not available. <em>Am J Epidemiol</em>. 2016;183(8):758-764. <a href="https://doi.org/10.1093/aje/kwv254">doi:10.1093/aje/kwv254</a> · <a href="https://pubmed.ncbi.nlm.nih.gov/26994063/">PubMed</a></li>
+      <li>Hernán MA, Sauer BC, Hernández-Díaz S, Platt R, Shrier I. Specifying a target trial prevents immortal time bias and other self-inflicted injuries in observational analyses. <em>J Clin Epidemiol</em>. 2016;79:70-75. <a href="https://doi.org/10.1016/j.jclinepi.2016.04.014">doi:10.1016/j.jclinepi.2016.04.014</a> · <a href="https://pubmed.ncbi.nlm.nih.gov/27237061/">PubMed</a></li>
+      <li>Cashin AG, Hansford HJ, Hernán MA, Swanson SA, Lee H, Jones MD, et al. Transparent reporting of observational studies emulating a target trial: the TARGET statement. <em>JAMA</em>. 2025;334(12):1084-1093. <a href="https://doi.org/10.1001/jama.2025.13350">doi:10.1001/jama.2025.13350</a> · <a href="https://pubmed.ncbi.nlm.nih.gov/40899949/">PubMed</a></li>
+      <li>Austin PC, Stuart EA. Moving towards best practice when using inverse probability of treatment weighting (IPTW) using the propensity score to estimate causal treatment effects in observational studies. <em>Stat Med</em>. 2015;34(28):3661-3679. <a href="https://doi.org/10.1002/sim.6607">doi:10.1002/sim.6607</a> · <a href="https://pubmed.ncbi.nlm.nih.gov/26238958/">PubMed</a></li>
+      <li>VanderWeele TJ. Principles of confounder selection. <em>Eur J Epidemiol</em>. 2019;34(3):211-219. <a href="https://doi.org/10.1007/s10654-019-00494-6">doi:10.1007/s10654-019-00494-6</a> · <a href="https://pubmed.ncbi.nlm.nih.gov/30840181/">PubMed</a></li>
+      <li>Husereau D, Drummond M, Augustovski F, de Bekker-Grob E, Briggs AH, Carswell C, et al. Consolidated Health Economic Evaluation Reporting Standards 2022 (CHEERS 2022) statement: updated reporting guidance for health economic evaluations. <em>BMJ</em>. 2022;376:e067975. <a href="https://doi.org/10.1136/bmj-2021-067975">doi:10.1136/bmj-2021-067975</a> · <a href="https://pubmed.ncbi.nlm.nih.gov/35017145/">PubMed</a></li>
+    </ol>
+  </div>
+</section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p>Target Trial Facilitator is distributed under the <a href="https://github.com/cgt1989/TTF/blob/main/LICENSE">MIT license</a>. © 2026 Carlos González-Torres, Eva Madrid, Jean-Gabriel Minonzio and Leonel Muñoz. TTF supports the analysis and reporting of observational studies and does not replace the judgment of the research team.</p>
+    <nav aria-label="Project links">
+      <a href="https://github.com/cgt1989/TTF">Source code</a>
+      <a href="https://github.com/cgt1989/TTF/releases">Releases</a>
+      <a href="https://github.com/cgt1989/TTF/blob/main/docs/METHODS.md">Methods</a>
+      <a href="https://github.com/cgt1989/TTF/blob/main/docs/ARCHITECTURE.md">Architecture</a>
+      <a href="https://github.com/cgt1989/TTF/blob/main/README.es.md">Español</a>
+    </nav>
+  </div>
+</footer>
+
+<script src="assets/site.js"></script>
+</body>
+</html>

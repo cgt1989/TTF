@@ -2,7 +2,7 @@
 
 # Target Trial Facilitator (TTF)
 
-**Español** | [English](README.md)
+**Español** | [English](README.md) | [Sitio web del proyecto (en inglés)](https://cgt1989.github.io/TTF/)
 
 [![Versión](https://img.shields.io/badge/versi%C3%B3n-v2.0.0-2a78d6)](https://github.com/cgt1989/TTF/releases)
 [![Licencia: MIT](https://img.shields.io/badge/licencia-MIT-green)](LICENSE)
