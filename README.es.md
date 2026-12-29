@@ -5,6 +5,7 @@
 **Español** | [English](README.md) | [Sitio web del proyecto (en inglés)](https://cgt1989.github.io/TTF/)
 
 [![Versión](https://img.shields.io/badge/versi%C3%B3n-v2.0.0-2a78d6)](https://github.com/cgt1989/TTF/releases)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25771105.svg)](https://doi.org/10.5281/zenodo.25771105)
 [![Licencia: MIT](https://img.shields.io/badge/licencia-MIT-green)](LICENSE)
 [![Pruebas y ejecutable](https://github.com/cgt1989/TTF/actions/workflows/build.yml/badge.svg)](https://github.com/cgt1989/TTF/actions/workflows/build.yml)
 [![Python 3.10 o superior](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
@@ -253,7 +254,11 @@ Comentarios y sugerencias: carlos.gonzalezt@postgrado.uv.cl
 
 ## Licencia y cita
 
-TTF se distribuye bajo licencia MIT (véase [LICENSE](LICENSE)). Para citar el software use los metadatos de [CITATION.cff](CITATION.cff) (botón *Cite this repository* de GitHub).
+TTF se distribuye bajo licencia MIT (véase [LICENSE](LICENSE)). Para citar el software use los metadatos de [CITATION.cff](CITATION.cff) (botón *Cite this repository* de GitHub) o la siguiente referencia:
+
+> González-Torres C, Madrid E, Minonzio JG, Muñoz L. Target Trial Facilitator (TTF): a guided application for the reproducible analysis of observational data under the target trial emulation framework [software]. Version 2.0.0. Zenodo; 2026. doi:10.5281/zenodo.25771105
+
+Este DOI identifica la versión 2.0.0. Para referirse al conjunto de versiones de TTF, use [10.5281/zenodo.25771104](https://doi.org/10.5281/zenodo.25771104).
 
 ## Referencias metodológicas principales
 

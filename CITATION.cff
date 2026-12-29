@@ -25,9 +25,9 @@ authors:
     affiliation: Universidad de Valparaíso
     orcid: 'https://orcid.org/0000-0001-5836-7460'
 repository-code: 'https://github.com/cgt1989/TTF'
-# doi: [PENDIENTE] DOI de Zenodo de la version 2.0.0. Va comentado porque
-# CFF exige un DOI valido; un valor que no lo sea rompe el boton
-# "Cite this repository" de GitHub.
+# DOI de Zenodo de la version 2.0.0. Debe actualizarse con cada nueva version.
+# DOI del conjunto de versiones: 10.5281/zenodo.25771104
+doi: 10.5281/zenodo.25771105
 abstract: >-
   Target Trial Facilitator (TTF) is an application for the reproducible
   analysis of observational studies that emulate a parallel-group target trial
@@ -48,7 +48,7 @@ keywords:
   - observational studies
 license: MIT
 version: 2.0.0
-# La fecha debe coincidir con la release v2.0.0 que archive Zenodo.
+# Fecha de la release v2.0.0 en GitHub.
 date-released: '2026-10-23'
 # Cuando el articulo sea aceptado, descomentar y completar:
 # preferred-citation:
