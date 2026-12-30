@@ -4,7 +4,7 @@
 
 [Español](README.es.md) | **English** | [Project website](https://cgt1989.github.io/TTF/)
 
-[![Version](https://img.shields.io/badge/version-v2.0.0-2a78d6)](https://github.com/cgt1989/TTF/releases)
+[![Version](https://img.shields.io/badge/version-v2.0.1-2a78d6)](https://github.com/cgt1989/TTF/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![Tests and Windows executable](https://github.com/cgt1989/TTF/actions/workflows/build.yml/badge.svg)](https://github.com/cgt1989/TTF/actions/workflows/build.yml)
 [![Python 3.10 or higher](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
@@ -15,7 +15,7 @@
 
 Web application for the reproducible analysis of observational studies by means of target trial emulation (TTE). TTF guides the investigator from the import of the data set to a complete methodological report, records every analytic decision, and exports scripts that reproduce the analysis in Python, R and Stata.
 
-Version v2.0.0 (October Release) implements the design described by the TARGET guideline (Cashin et al., JAMA 2025): emulation of a pragmatic parallel-group trial with individual assignment and adjustment for baseline confounders.
+Version v2.0.1 (December Release) implements the design described by the TARGET guideline (Cashin et al., JAMA 2025): emulation of a pragmatic parallel-group trial with individual assignment and adjustment for baseline confounders.
 
 ## Installation and use
 
@@ -236,7 +236,7 @@ app/streamlit_app.py interface (Frontend)
 packaging/           desktop launcher and PyInstaller specification (TTF.exe)
 ```
 
-## Limitations of version v2.0.0 (October Release)
+## Limitations of version v2.0.1 (December Release)
 
 * Planned but not implemented methods: optimal or full matching, IPWRA, AIPW, Super Learner, GBM and random forest for the PS, multiple imputation, SAV and DTA formats.
 * Designs with cloning, artificial censoring and weighting (grace periods, sustained strategies) and sequential trials are not implemented; the application warns when the design would require them.

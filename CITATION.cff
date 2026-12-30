@@ -25,7 +25,7 @@ authors:
     affiliation: Universidad de Valparaíso
     orcid: 'https://orcid.org/0000-0001-5836-7460'
 repository-code: 'https://github.com/cgt1989/TTF'
-# doi: [PENDIENTE] DOI de Zenodo de la version 2.0.0. Va comentado porque
+# doi: [PENDIENTE] DOI de Zenodo de la version 2.0.1. Va comentado porque
 # CFF exige un DOI valido; un valor que no lo sea rompe el boton
 # "Cite this repository" de GitHub.
 abstract: >-
@@ -47,9 +47,9 @@ keywords:
   - reproducibility
   - observational studies
 license: MIT
-version: 2.0.0
-# La fecha debe coincidir con la release v2.0.0 que archive Zenodo.
-date-released: '2026-10-23'
+version: 2.0.1
+# La fecha debe coincidir con la release v2.0.1 que archive Zenodo.
+date-released: '2026-12-30'
 # Cuando el articulo sea aceptado, descomentar y completar:
 # preferred-citation:
 #   type: article

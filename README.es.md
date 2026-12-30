@@ -4,7 +4,7 @@
 
 **Español** | [English](README.md) | [Sitio web del proyecto (en inglés)](https://cgt1989.github.io/TTF/)
 
-[![Versión](https://img.shields.io/badge/versi%C3%B3n-v2.0.0-2a78d6)](https://github.com/cgt1989/TTF/releases)
+[![Versión](https://img.shields.io/badge/versi%C3%B3n-v2.0.1-2a78d6)](https://github.com/cgt1989/TTF/releases)
 [![Licencia: MIT](https://img.shields.io/badge/licencia-MIT-green)](LICENSE)
 [![Pruebas y ejecutable](https://github.com/cgt1989/TTF/actions/workflows/build.yml/badge.svg)](https://github.com/cgt1989/TTF/actions/workflows/build.yml)
 [![Python 3.10 o superior](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
@@ -15,7 +15,7 @@
 
 Aplicación web para el análisis reproducible de estudios observacionales mediante emulación de un ensayo objetivo (*Target Trial Emulation*, TTE). TTF guía al investigador desde la importación de la base de datos hasta un informe metodológico completo, registra cada decisión analítica y exporta scripts que reproducen el análisis en Python, R y Stata.
 
-La versión v2.0.0 (October Release) implementa el diseño que describe la guía TARGET (Cashin et al., JAMA 2025): emulación de un ensayo pragmático de grupos paralelos con asignación individual y ajuste por confusores basales.
+La versión v2.0.1 (December Release) implementa el diseño que describe la guía TARGET (Cashin et al., JAMA 2025): emulación de un ensayo pragmático de grupos paralelos con asignación individual y ajuste por confusores basales.
 
 ## Instalación y uso
 
@@ -236,7 +236,7 @@ app/streamlit_app.py interfaz (Frontend)
 packaging/           lanzador de escritorio y especificación de PyInstaller (TTF.exe)
 ```
 
-## Limitaciones de la versión v2.0.0 (October Release)
+## Limitaciones de la versión v2.0.1 (December Release)
 
 * Métodos previstos pero no implementados: emparejamiento óptimo o completo (*full matching*), IPWRA, AIPW, Super Learner, GBM y random forest para el PS, imputación múltiple, formatos SAV y DTA.
 * No se implementan diseños con clonación, censura artificial y ponderación (periodos de gracia, estrategias sostenidas) ni ensayos secuenciales; la aplicación advierte cuando el diseño los requeriría.
