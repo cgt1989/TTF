@@ -60,23 +60,23 @@ def simulate_resources(clinical: pd.DataFrame, seed: int = 2026) -> pd.DataFrame
 
 
 def _p(name, value, unit, kind="cost", se_frac=0.10, notes=""):
-    return CostParameter(name=name, value=value, unit=unit, kind=kind, currency="CLP", price_year=2026, source=SYNTHETIC_SOURCE,
+    return CostParameter(name=name, value=value, unit=unit, kind=kind, currency="USD", price_year=2026, source=SYNTHETIC_SOURCE,
                          country="", notes=notes, distribution="gamma" if kind == "cost" else "beta",
                          se=round(value * se_frac, 6), low=round(value * 0.75, 6), high=round(value * 1.25, 6), synthetic=True)
 
 
 def demo_economics(resources_filename: str = "demo_nsclc_resources.csv") -> EconomicsConfig:
     params = [
-        _p("Afatinib, 28-day supply", 2_800_000, "per 28-day cycle"),
-        _p("Platinum-based chemotherapy cycle", 900_000, "per cycle (drugs and administration)"),
-        _p("Medical visit", 45_000, "per visit"),
-        _p("Laboratory test panel", 25_000, "per test"),
-        _p("Imaging study", 180_000, "per study"),
-        _p("Ward day", 350_000, "per day"),
-        _p("ICU day", 1_400_000, "per day"),
-        _p("Grade 3-4 adverse event", 1_200_000, "per event"),
-        _p("Second-line treatment course", 6_000_000, "per course"),
-        _p("Care after progression", 120_000, "per month alive after progression"),
+        _p("Afatinib, 28-day supply", 2_800, "per 28-day cycle"),
+        _p("Platinum-based chemotherapy cycle", 900, "per cycle (drugs and administration)"),
+        _p("Medical visit", 45, "per visit"),
+        _p("Laboratory test panel", 25, "per test"),
+        _p("Imaging study", 180, "per study"),
+        _p("Ward day", 350, "per day"),
+        _p("ICU day", 1_400, "per day"),
+        _p("Grade 3-4 adverse event", 1_200, "per event"),
+        _p("Second-line treatment course", 6_000, "per course"),
+        _p("Care after progression", 120, "per month alive after progression"),
     ]
     items = [
         CostItem("Afatinib", "treatment", "unit_x_quantity", "treatment_cycles", "Afatinib, 28-day supply", arm="treated", timing="spread"),
@@ -97,8 +97,8 @@ def demo_economics(resources_filename: str = "demo_nsclc_resources.csv") -> Econ
         enabled=False, objective="Cost per life year gained of first-line afatinib versus platinum-based chemotherapy "
                                  "(demonstration with simulated data)",
         population_description="Adults with EGFR-mutated advanced non-small cell lung cancer (simulated cohort)",
-        perspective="healthcare_system", horizon="3y", currency="CLP", price_year=2026,
-        cost_discount_rate=3.0, effect_discount_rate=3.0, wtp_thresholds=[10_000_000, 30_000_000])
+        perspective="healthcare_system", horizon="3y", currency="USD", price_year=2026,
+        cost_discount_rate=3.0, effect_discount_rate=3.0, wtp_thresholds=[10_000, 30_000])
     sens = SensitivityConfig(
         one_way=[SensitivityParameter(p.name, "cost_parameter", p.name, p.low, p.high) for p in params[:2] + params[5:9]] + [
             SensitivityParameter("Afatinib treatment duration (multiplier)", "item_quantity", "Afatinib", 0.8, 1.2),

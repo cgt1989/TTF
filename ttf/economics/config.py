@@ -40,7 +40,8 @@ PERSPECTIVE_CATEGORIES = {
 
 HORIZONS = ("1y", "3y", "5y", "10y", "lifetime", "custom", "observed")
 HORIZON_YEARS = {"1y": 1.0, "3y": 3.0, "5y": 5.0, "10y": 10.0}
-CURRENCIES = ("CLP", "USD", "EUR", "GBP", "custom")
+#: Currencies offered in the interface; the first one is the default.
+CURRENCIES = ("USD", "CLP", "EUR", "GBP", "custom")
 
 #: How a cost item is computed.
 #: * ``patient_value``        observed cost per patient in a data variable
@@ -104,7 +105,7 @@ class AnalysisSettings:
     horizon_custom_years: float | None = None
     #: Upper limit of a lifetime horizon (years from time zero); extrapolation is required.
     lifetime_years: float = 30.0
-    currency: str = "CLP"
+    currency: str = "USD"
     currency_custom: str = ""
     price_year: int | None = None
     conversions: list[CurrencyConversion] = field(default_factory=list)
@@ -261,6 +262,14 @@ class EconomicsConfig:
 
     def parameter(self, name: str | None) -> CostParameter | None:
         return next((p for p in self.cost_parameters if p.name == name), None) if name else None
+
+    def unconverted_currencies(self) -> list[str]:
+        """Currencies of the cost parameters and observed costs that lack a rate to the analysis currency."""
+        s = self.analysis_settings
+        used = [p.currency for p in self.cost_parameters if p.kind == "cost"]
+        used += [i.currency for i in self.cost_items if i.mode == "patient_value"]
+        rated = {c.currency for c in s.conversions if c.rate is not None}
+        return [c for c in dict.fromkeys(used) if c and c not in (s.currency_code, s.currency) and c not in rated]
 
     def item(self, name: str) -> CostItem | None:
         return next((i for i in self.cost_items if i.name == name), None)

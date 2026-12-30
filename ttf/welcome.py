@@ -16,7 +16,7 @@ AUTHORS = (
     "Carlos González-Torres",
     "Eva Madrid",
     "Jean-Gabriel Minonzio",
-    "Leonel Muñoz",
+    "Leonel Muñoz Sagredo",
 )
 INSTITUTION = "Universidad de Valparaíso"
 

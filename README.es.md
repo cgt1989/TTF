@@ -4,7 +4,7 @@
 
 **Español** | [English](README.md) | [Sitio web del proyecto (en inglés)](https://cgt1989.github.io/TTF/)
 
-[![Versión](https://img.shields.io/badge/versi%C3%B3n-v2.0.0-2a78d6)](https://github.com/cgt1989/TTF/releases)
+[![Versión](https://img.shields.io/badge/versi%C3%B3n-v2.0.1-2a78d6)](https://github.com/cgt1989/TTF/releases)
 [![Licencia: MIT](https://img.shields.io/badge/licencia-MIT-green)](LICENSE)
 [![Pruebas y ejecutable](https://github.com/cgt1989/TTF/actions/workflows/build.yml/badge.svg)](https://github.com/cgt1989/TTF/actions/workflows/build.yml)
 [![Python 3.10 o superior](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
@@ -15,7 +15,7 @@
 
 Aplicación web para el análisis reproducible de estudios observacionales mediante emulación de un ensayo objetivo (*Target Trial Emulation*, TTE). TTF guía al investigador desde la importación de la base de datos hasta un informe metodológico completo, registra cada decisión analítica y exporta scripts que reproducen el análisis en Python, R y Stata.
 
-La versión v2.0.0 (October Release) implementa el diseño que describe la guía TARGET (Cashin et al., JAMA 2025): emulación de un ensayo pragmático de grupos paralelos con asignación individual y ajuste por confusores basales.
+La versión v2.0.1 (December Release) implementa el diseño que describe la guía TARGET (Cashin et al., JAMA 2025): emulación de un ensayo pragmático de grupos paralelos con asignación individual y ajuste por confusores basales.
 
 ## Instalación y uso
 
@@ -109,10 +109,10 @@ La barra lateral indica el estado de cada etapa (✓ completada, ⚠ advertencia
 El paso 12, opcional, permite realizar un análisis de costo-efectividad (CEA) después de la emulación, siguiendo la secuencia *emulación del ensayo objetivo → efectividad clínica → costos → efectividad incremental → ICER → incertidumbre*. El módulo es exclusivamente de costo-efectividad: la efectividad se expresa con desenlaces clínicos observables (supervivencia global, años de vida, tiempo medio de supervivencia restringido, supervivencia libre de progresión, años libres de progresión, muertes, progresiones, hospitalizaciones o eventos adversos evitados, o una variable numérica propia) y no se implementan años de vida ajustados por calidad, utilidades, análisis de costo-utilidad o de costo-beneficio, impacto presupuestario ni modelos de Markov, de supervivencia particionada o de microsimulación.
 
 * **Integración con la emulación.** El módulo reutiliza intervención, comparador, identificador, seguimiento, desenlace, eventos, pesos del análisis principal y centro; muestra esta información en modo de solo lectura y no vuelve a solicitarla. Costos y efectos se estiman en la misma población objetivo que el análisis clínico, que no se modifica.
-* **Asistente en 11 secciones**, cada una con un apartado *¿Qué es esto?*: perspectiva (sistema de salud, prestador, pagador, social o paciente, que determina las categorías de costo admitidas), horizonte temporal (1, 3, 5 o 10 años, toda la vida o personalizado), moneda y año de precios con tipos de cambio y ajuste por inflación, tasas de descuento (nunca asumidas), datos de costos, medida de efectividad, estimación de la efectividad, caso base, análisis de sensibilidad, análisis probabilístico, resultados e informe.
+* **Asistente en 11 secciones**, cada una con un apartado *¿Qué es esto?*: perspectiva (sistema de salud, prestador, pagador, social o paciente, que determina las categorías de costo admitidas), horizonte temporal (1, 3, 5 o 10 años, toda la vida o personalizado), moneda (dólares estadounidenses por defecto; se puede elegir pesos chilenos, euros, libras esterlinas u otra) y año de precios con tipos de cambio y ajuste por inflación, tasas de descuento (nunca asumidas), datos de costos, medida de efectividad, estimación de la efectividad, caso base, análisis de sensibilidad, análisis probabilístico, resultados e informe.
 * **Costos.** Uso de recursos o costos por paciente desde la base principal o desde un archivo vinculado por el identificador, costos unitarios multiplicados por cantidades, montos fijos por paciente y costos por unidad de tiempo con vida, libre de progresión o tras la progresión. Cada parámetro registra valor, unidad, moneda, año de precios, fuente, publicación, autor, año, DOI, URL, país y notas. Los datos económicos faltantes no se imputan: el análisis se detiene con el mensaje *Missing cost parameter* o *Missing effectiveness parameter*.
 * **Efectividad.** La razón de riesgos no se usa como efectividad incremental; la supervivencia se transforma en tiempo medio restringido o años de vida. Si el horizonte supera el seguimiento, se ajustan seis modelos paramétricos (exponencial, Weibull, Gompertz, log-normal, log-logístico y gamma generalizada) con AIC, BIC y la comparación visual de los periodos observado y extrapolado; TTF nunca elige el modelo.
-* **Resultados.** Costo y efectividad incrementales, ICER con su unidad generada automáticamente (por ejemplo, CLP por año de vida ganado), descripción de la dominancia sin recomendar estrategias, beneficio monetario neto para los umbrales que introduce el usuario, plano de costo-efectividad con cuadrantes rotulados, curva de aceptabilidad y botón *¿Cómo se calculó?*, que muestra fórmula, insumos, fuente de datos y supuestos de cada resultado.
+* **Resultados.** Costo y efectividad incrementales, ICER con su unidad generada automáticamente (por ejemplo, USD por año de vida ganado), descripción de la dominancia sin recomendar estrategias, beneficio monetario neto para los umbrales que introduce el usuario, plano de costo-efectividad con cuadrantes rotulados, curva de aceptabilidad y botón *¿Cómo se calculó?*, que muestra fórmula, insumos, fuente de datos y supuestos de cada resultado.
 * **Incertidumbre.** Se separan la incertidumbre muestral (contribuciones individuales de costos y efectos de los mismos pacientes), la de parámetros (distribuciones gamma, beta, normal o log-normal; 1.000 a 50.000 simulaciones con semilla) y la estructural (escenarios de modelo, horizonte y estructura de costos), además de análisis univariados con diagrama de tornado y de dos vías.
 * **Informe y reproducibilidad.** Informe de 20 secciones con la lista CHEERS 2022, especificación exportable en JSON y script de Python que reproduce la emulación y la evaluación económica. El capítulo de costo-efectividad se incorpora también al informe principal.
 
@@ -236,7 +236,7 @@ app/streamlit_app.py interfaz (Frontend)
 packaging/           lanzador de escritorio y especificación de PyInstaller (TTF.exe)
 ```
 
-## Limitaciones de la versión v2.0.0 (October Release)
+## Limitaciones de la versión v2.0.1 (December Release)
 
 * Métodos previstos pero no implementados: emparejamiento óptimo o completo (*full matching*), IPWRA, AIPW, Super Learner, GBM y random forest para el PS, imputación múltiple, formatos SAV y DTA.
 * No se implementan diseños con clonación, censura artificial y ponderación (periodos de gracia, estrategias sostenidas) ni ensayos secuenciales; la aplicación advierte cuando el diseño los requeriría.
@@ -247,7 +247,7 @@ packaging/           lanzador de escritorio y especificación de PyInstaller (TT
 
 ## Autores
 
-Carlos González-Torres, Eva Madrid, Jean-Gabriel Minonzio y Leonel Muñoz (Universidad de Valparaíso).
+Carlos González-Torres, Eva Madrid, Jean-Gabriel Minonzio y Leonel Muñoz Sagredo (Universidad de Valparaíso).
 
 Comentarios y sugerencias: carlos.gonzalezt@postgrado.uv.cl
 
