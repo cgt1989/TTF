@@ -89,3 +89,20 @@ def test_cost_effectiveness_step(app, lang):
     assert not any(e.value for e in at.error), [e.value for e in at.error]
     at.sidebar.radio(key="nav").set_value("report").run()
     assert not at.exception
+
+
+def test_currency_defaults_to_dollars_and_switch_asks_for_the_rate(app):
+    at = app
+    at.selectbox(key="lang").set_value("en").run()
+    at.sidebar.radio(key="nav").set_value("data").run()
+    at.button(key="load_demo").click().run()
+    at.sidebar.radio(key="nav").set_value("economics").run()
+    at.toggle(key="cea_enabled").set_value(True).run()
+    at.radio(key="cea_sub").set_value("currency").run()
+    assert at.selectbox(key="cea_cur").value == "USD"
+    at.selectbox(key="cea_cur").set_value("CLP").run()
+    assert not at.exception, [e.value for e in at.exception]
+    s = at.session_state["cfg"].economics.analysis_settings
+    assert s.currency == "CLP"
+    assert [(c.currency, c.rate) for c in s.conversions] == [("USD", None)]
+    assert any("exchange rate to CLP" in w.value for w in at.warning)

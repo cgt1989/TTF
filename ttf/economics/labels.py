@@ -14,6 +14,11 @@ HORIZON = {
     "lifetime": ("Lifetime", "Toda la vida"), "custom": ("Custom", "Personalizado"),
     "observed": ("Observed follow-up", "Seguimiento observado"),
 }
+CURRENCY = {
+    "USD": ("US dollar (USD)", "Dólar estadounidense (USD)"), "CLP": ("Chilean peso (CLP)", "Peso chileno (CLP)"),
+    "EUR": ("Euro (EUR)", "Euro (EUR)"), "GBP": ("Pound sterling (GBP)", "Libra esterlina (GBP)"),
+    "custom": ("Other currency", "Otra moneda"),
+}
 CATEGORY = {
     "treatment": ("Treatment", "Tratamiento"), "monitoring": ("Follow-up and monitoring", "Seguimiento y monitorización"),
     "hospitalization": ("Hospitalization", "Hospitalización"), "adverse_events": ("Adverse events", "Eventos adversos"),

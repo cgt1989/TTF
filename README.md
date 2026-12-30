@@ -78,7 +78,7 @@ Automated tests:
 python -m pytest
 ```
 
-Screenshots of the interface with the demonstration data: [docs/screenshots](docs/screenshots) (Spanish) and [docs/screenshots/en](docs/screenshots/en) (English). An example report generated automatically is available in [examples/demo_report_es.html](examples/demo_report_es.html) (in Spanish; the same command with `--lang en` produces it in English), and the exported scripts are in [examples/](examples).
+Screenshots of the interface with the demonstration data: [docs/screenshots](docs/screenshots) (Spanish) and [docs/screenshots/en](docs/screenshots/en) (English). An example report generated automatically is available in [examples/demo_report_en.html](examples/demo_report_en.html) (also [in Spanish](examples/demo_report_es.html), produced with `--lang es`), and the exported scripts are in [examples/](examples).
 
 <p align="center"><img src="docs/screenshots/en/survival.png" width="720" alt="Step 10: survival analysis"></p>
 
@@ -109,16 +109,16 @@ The sidebar shows the status of each stage (✓ completed, ⚠ warning, ✕ erro
 Step 12, which is optional, allows a cost-effectiveness analysis (CEA) after the emulation, following the sequence *target trial emulation → clinical effectiveness → costs → incremental effectiveness → ICER → uncertainty*. The module is restricted to cost-effectiveness: effectiveness is expressed with observable clinical outcomes (overall survival, life years, restricted mean survival time, progression-free survival, progression-free years, deaths, progressions, hospitalizations or adverse events avoided, or a numeric variable of the user) and quality-adjusted life years, utilities, cost-utility or cost-benefit analysis, budget impact, and Markov, partitioned survival or microsimulation models are not implemented.
 
 * **Integration with the emulation.** The module reuses intervention, comparator, identifier, follow-up, outcome, events, weights of the main analysis and center; it displays this information in read-only mode and does not request it again. Costs and effects are estimated in the same target population as the clinical analysis, which is not modified.
-* **Wizard in 11 sections**, each with a *What is this?* panel: perspective (health system, provider, payer, societal or patient, which determines the admitted cost categories), time horizon (1, 3, 5 or 10 years, lifetime or custom), currency and price year with exchange rates and inflation adjustment, discount rates (never assumed), cost data, effectiveness measure, effectiveness estimation, base case, sensitivity analysis, probabilistic analysis, results and report.
+* **Wizard in 11 sections**, each with a *What is this?* panel: perspective (health system, provider, payer, societal or patient, which determines the admitted cost categories), time horizon (1, 3, 5 or 10 years, lifetime or custom), currency (US dollars by default; Chilean pesos, euros, pounds sterling or a custom currency can be selected) and price year with exchange rates and inflation adjustment, discount rates (never assumed), cost data, effectiveness measure, effectiveness estimation, base case, sensitivity analysis, probabilistic analysis, results and report.
 * **Costs.** Resource use or costs per patient from the main data set or from a file linked by the identifier, unit costs multiplied by quantities, fixed amounts per patient, and costs per unit of time alive, progression-free or after progression. Each parameter records value, unit, currency, price year, source, publication, author, year, DOI, URL, country and notes. Missing economic data are not imputed: the analysis stops with the message *Missing cost parameter* or *Missing effectiveness parameter*.
 * **Effectiveness.** The hazard ratio is not used as incremental effectiveness; survival is transformed into restricted mean survival time or life years. If the horizon exceeds the follow-up, six parametric models are fitted (exponential, Weibull, Gompertz, log-normal, log-logistic and generalized gamma) with AIC, BIC and a visual comparison of the observed and extrapolated periods; TTF never selects the model.
-* **Results.** Incremental cost and effectiveness, ICER with its unit generated automatically (for example, CLP per life year gained), description of dominance without recommending strategies, net monetary benefit for the thresholds entered by the user, cost-effectiveness plane with labeled quadrants, acceptability curve, and a *How was this calculated?* button that shows the formula, inputs, data source and assumptions of each result.
+* **Results.** Incremental cost and effectiveness, ICER with its unit generated automatically (for example, USD per life year gained), description of dominance without recommending strategies, net monetary benefit for the thresholds entered by the user, cost-effectiveness plane with labeled quadrants, acceptability curve, and a *How was this calculated?* button that shows the formula, inputs, data source and assumptions of each result.
 * **Uncertainty.** Sampling uncertainty (individual contributions of costs and effects of the same patients), parameter uncertainty (gamma, beta, normal or log-normal distributions; 1,000 to 50,000 simulations with a seed) and structural uncertainty (model, horizon and cost structure scenarios) are kept separate, in addition to one-way analyses with a tornado diagram and two-way analyses.
 * **Report and reproducibility.** A 20-section report with the CHEERS 2022 checklist, an exportable specification in JSON and a Python script that reproduces the emulation and the economic evaluation. The cost-effectiveness chapter is also incorporated into the main report.
 
 <p align="center"><img src="docs/screenshots/en/cea_base.png" width="720" alt="Step 12: base case of the cost-effectiveness analysis"></p>
 
-The example [examples/demo_report_cea_es.html](examples/demo_report_cea_es.html) (in Spanish) uses the simulated cohort and a synthetic resource-use file ([examples/demo_nsclc_resources.csv](examples/demo_nsclc_resources.csv), configuration in `examples/demo_config_cea.json`). The unit costs are synthetic demonstration values, not real prices, and all results state so. From the command line:
+The example [examples/demo_report_cea_en.html](examples/demo_report_cea_en.html) (also [in Spanish](examples/demo_report_cea_es.html)) uses the simulated cohort and a synthetic resource-use file ([examples/demo_nsclc_resources.csv](examples/demo_nsclc_resources.csv), configuration in `examples/demo_config_cea.json`). The unit costs are synthetic demonstration values, not real prices, and all results state so. From the command line:
 
 ```bash
 ttf-run examples/demo_config_cea.json examples/demo_nsclc.csv --costs examples/demo_nsclc_resources.csv --out results --lang en
@@ -187,7 +187,7 @@ The matched sample is represented by weights (1 for matched treated participants
 
 <p align="center"><img src="docs/screenshots/en/matching.png" width="720" alt="Step 8: propensity score matching"></p>
 
-The report [examples/demo_report_psm_es.html](examples/demo_report_psm_es.html) (in Spanish) shows a complete analysis with matching (configuration in `examples/demo_config_psm.json`). In the simulated data there are almost two treated participants per comparator, so 1:1 matching without replacement would leave about half of the treated unmatched. The example therefore uses 1:1 matching with replacement, a caliper of 0.2 and bootstrap intervals. A total of 587 of 600 treated participants were matched with 210 distinct comparators, and the maximum SMD decreased from 0.38 to 0.13. The hazard ratio was 0.69 (robust 95% CI 0.55 to 0.87; bootstrap 0.52 to 0.78). The report warns about residual imbalance in five terms and that a single comparator came to represent 19 treated participants.
+The report [examples/demo_report_psm_en.html](examples/demo_report_psm_en.html) (also [in Spanish](examples/demo_report_psm_es.html)) shows a complete analysis with matching (configuration in `examples/demo_config_psm.json`). In the simulated data there are almost two treated participants per comparator, so 1:1 matching without replacement would leave about half of the treated unmatched. The example therefore uses 1:1 matching with replacement, a caliper of 0.2 and bootstrap intervals. A total of 587 of 600 treated participants were matched with 210 distinct comparators, and the maximum SMD decreased from 0.38 to 0.13. The hazard ratio was 0.69 (robust 95% CI 0.55 to 0.87; bootstrap 0.52 to 0.78). The report warns about residual imbalance in five terms and that a single comparator came to represent 19 treated participants.
 
 ## Methodological principles incorporated
 
@@ -247,7 +247,7 @@ packaging/           desktop launcher and PyInstaller specification (TTF.exe)
 
 ## Authors
 
-Carlos González-Torres, Eva Madrid, Jean-Gabriel Minonzio and Leonel Muñoz (Universidad de Valparaíso).
+Carlos González-Torres, Eva Madrid, Jean-Gabriel Minonzio and Leonel Muñoz Sagredo (Universidad de Valparaíso).
 
 Comments and suggestions: carlos.gonzalezt@postgrado.uv.cl
 

@@ -515,6 +515,8 @@ def page_data():
             c.data.sha256, c.data.n_rows, c.data.n_columns = meta["sha256"], meta["n_rows"], meta["n_columns"]
             c.data.date_formats = date_formats(df)
             c.report.language = ss.lang
+            if ss.lang == "en":
+                c.report.title = c.title
             lk, lmeta = load_data(simulate_resources(raw).to_csv(index=False).encode(), filename="demo_nsclc_resources.csv")
             c.economics = demo_economics()
             c.economics.cost_data.linked_sha256 = lmeta["sha256"]
@@ -1867,14 +1869,30 @@ def _cea_horizon():
                   "requiere elegir un modelo de extrapolación en la sección 6."))
 
 
+def _cea_currency_changed():
+    """Exchange rates refer to the analysis currency, so a change discards them and asks for the ones now needed."""
+    from ttf.economics.config import CurrencyConversion
+
+    s = eco().analysis_settings
+    s.currency = ss.cea_cur
+    if s.currency == "custom":
+        s.currency_custom = ss.get("cea_curc", s.currency_custom)
+    s.conversions = []
+    s.conversions = [CurrencyConversion(c) for c in eco().unconverted_currencies()]
+    ss.cea_ver = ss.get("cea_ver", 0) + 1
+
+
 def _cea_currency():
     from ttf.economics.config import CURRENCIES, CurrencyConversion, InflationAdjustment
+    from ttf.economics.labels import CURRENCY, lab
 
     s = eco().analysis_settings
     c1, c2, c3 = st.columns(3)
-    s.currency = c1.selectbox(tx("Currency", "Moneda"), list(CURRENCIES), index=list(CURRENCIES).index(s.currency), key="cea_cur")
+    s.currency = c1.selectbox(tx("Currency", "Moneda"), list(CURRENCIES), index=list(CURRENCIES).index(s.currency), key="cea_cur",
+                              format_func={k: lab(CURRENCY, k, ss.lang) for k in CURRENCIES}.get, on_change=_cea_currency_changed)
     if s.currency == "custom":
-        s.currency_custom = c2.text_input(tx("Currency code", "Código de la moneda"), s.currency_custom, key="cea_curc")
+        s.currency_custom = c2.text_input(tx("Currency code", "Código de la moneda"), s.currency_custom, key="cea_curc",
+                                          on_change=_cea_currency_changed)
     s.price_year = _int(c3.number_input(tx("Price year", "Año de precios"), 1950, 2100, s.price_year, key="cea_py", placeholder="—"))
     ver = ss.get("cea_ver", 0)
     st.markdown(tx("**Currency conversion** (analysis units per unit of each currency)",
@@ -1886,6 +1904,17 @@ def _cea_currency():
                                          "source": st.column_config.TextColumn(tx("source", "fuente"))})
     s.conversions = [CurrencyConversion(str(r["currency"]).strip(), _float(r["rate"]), str(_nan(r["source"]) or ""))
                      for _, r in conv.iterrows() if _nan(r["currency"])]
+    missing = ", ".join(eco().unconverted_currencies())
+    if missing:
+        st.warning(tx(f"There are costs in {missing}. Enter the exchange rate to {s.currency_code} and its source: TTF does not assume "
+                      "exchange rates, and the analysis stops until the rate is entered.",
+                      f"Hay costos en {missing}. Introduzca el tipo de cambio a {s.currency_code} y su fuente: TTF no asume tipos de "
+                      "cambio y el análisis se detiene hasta que se introduzca."))
+    if s.wtp_thresholds:
+        st.caption(tx(f"The willingness-to-pay thresholds of section 7 are read in {s.currency_code} and are not converted when the "
+                      "currency changes; please review them.",
+                      f"Los umbrales de disposición a pagar de la sección 7 se interpretan en {s.currency_code} y no se convierten al "
+                      "cambiar la moneda; revíselos."))
     st.markdown(tx("**Inflation adjustment** (factor from each price year to the analysis price year)",
                    "**Ajuste por inflación** (factor desde cada año de precios al año de precios del análisis)"))
     inf = st.data_editor(pd.DataFrame([dataclasses.asdict(i) for i in s.inflation], columns=["price_year", "factor", "source"]),

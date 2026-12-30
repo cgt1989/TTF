@@ -357,7 +357,7 @@
       "horizon": "observed",
       "horizon_custom_years": null,
       "lifetime_years": 30.0,
-      "currency": "CLP",
+      "currency": "USD",
       "currency_custom": "",
       "price_year": null,
       "conversions": [],

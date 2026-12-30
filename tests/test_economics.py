@@ -14,7 +14,9 @@ from ttf.economics import effectiveness as EF
 from ttf.economics import extrapolation as X
 from ttf.economics import uncertainty as UN
 from ttf.economics.config import (
+    CURRENCIES,
     SURVIVAL_MODELS,
+    AnalysisSettings,
     CostItem,
     CostParameter,
     CurrencyConversion,
@@ -211,30 +213,45 @@ def test_horizon_beyond_follow_up_requires_a_chosen_model(cea):
 
 
 def test_currency_conversion_and_inflation(cea):
-    def usd(c):
+    def clp(c):
         p = c.economics.cost_parameters[0]
-        p.currency, p.value, p.price_year = "USD", 3000.0, 2024
-    _, b = _run(cea, usd)
+        p.currency, p.value, p.price_year = "CLP", 3_000_000.0, 2024
+    _, b = _run(cea, clp)
     assert {"ECON_NO_CONVERSION", "ECON_NO_INFLATION"} <= _codes(b)
 
-    def usd_ok(c):
-        usd(c)
+    def clp_ok(c):
+        clp(c)
         s = c.economics.analysis_settings
-        s.conversions = [CurrencyConversion("USD", 950.0)]
+        s.conversions = [CurrencyConversion("CLP", 0.001)]
         s.inflation = [InflationAdjustment(2024, 1.1)]
-    _, b2 = _run(cea, usd_ok)
+    _, b2 = _run(cea, clp_ok)
     _, b0 = _run(cea)
     assert not b2.blocked
     ratio = b2.arms[1].items["Afatinib"] / b0.arms[1].items["Afatinib"]
-    assert ratio == pytest.approx(3000 * 950 * 1.1 / 2_800_000)
+    assert ratio == pytest.approx(3_000_000 * 0.001 * 1.1 / 2_800)
+
+
+def test_currency_defaults_to_us_dollars_and_can_be_changed(cea):
+    assert CURRENCIES[0] == AnalysisSettings().currency == "USD"
+    assert "CLP" in CURRENCIES
+    _, b0 = _run(cea)
+
+    def to_clp(c):
+        c.economics.analysis_settings.currency = "CLP"
+        assert c.economics.unconverted_currencies() == ["USD"]
+        c.economics.analysis_settings.conversions = [CurrencyConversion("USD", 1000.0)]   # arbitrary rate for the test
+        assert c.economics.unconverted_currencies() == []
+    _, b = _run(cea, to_clp)
+    assert not b.blocked
+    assert b.icer == pytest.approx(1000 * b0.icer)
 
 
 def test_cost_item_modes(cea):
     def simple(c):
         e = c.economics
-        e.cost_parameters = [CostParameter("fixed", 1000.0, kind="cost", currency="CLP", price_year=2026),
+        e.cost_parameters = [CostParameter("fixed", 1000.0, kind="cost", currency="USD", price_year=2026),
                              CostParameter("doses", 3.0, kind="quantity"),
-                             CostParameter("monthly", 10.0, kind="cost", currency="CLP", price_year=2026)]
+                             CostParameter("monthly", 10.0, kind="cost", currency="USD", price_year=2026)]
         e.cost_items = [CostItem("A", "treatment", "per_patient", parameter="fixed", quantity_parameter="doses", arm="treated"),
                         CostItem("B", "monitoring", "per_time_alive", parameter="monthly")]
         e.analysis_settings.cost_discount_rate = 0.0
